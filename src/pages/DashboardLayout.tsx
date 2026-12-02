@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
 import { usePageTitle } from '../shared/hooks/usePageTitle';
 import { AppShell } from '../shared/ui/AppShell';
 
@@ -81,29 +80,5 @@ export function PendingCard({
       </div>
       <p className="mt-2 text-[13px] leading-[1.6] text-muted">{description}</p>
     </div>
-  );
-}
-
-/** Sección ya implementada: misma tarjeta, pero navegable. Se distingue de
- *  `PendingCard` por el borde sólido, para que el dashboard muestre de un
- *  vistazo qué se puede usar y qué todavía no. */
-export function SectionCard({
-  title,
-  description,
-  to,
-}: {
-  title: string;
-  description: string;
-  to: string;
-}) {
-  return (
-    <Link
-      to={to}
-      className="block rounded-[14px] border border-line bg-white p-6 transition-colors hover:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
-    >
-      <h3 className="text-base font-bold text-brand-deep">{title}</h3>
-      <p className="mt-[7px] text-[13px] leading-[1.6] text-muted">{description}</p>
-      <span className="mt-3 inline-block text-[13px] font-semibold text-brand-hover">Abrir →</span>
-    </Link>
   );
 }

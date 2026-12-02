@@ -8,7 +8,6 @@ import {
   formatMonth,
   formatPrice,
   formatRange,
-  formatShortDate,
   horizonRange,
   todayAR,
   indexOfDate,
@@ -167,10 +166,6 @@ describe('formato', () => {
     expect(formatRange('2026-11-15', '2026-11-21')).toBe('Del 15 al 21 de noviembre');
     expect(formatRange('2026-11-28', '2026-12-04')).toBe('Del 28 de noviembre al 4 de diciembre');
     expect(formatRange('2027-01-13', '2027-01-13')).toBe('El 13 de enero');
-  });
-
-  it('acorta la fecha para los encabezados de la grilla', () => {
-    expect(formatShortDate('2026-09-02')).toBe('2/9');
   });
 
   it('muestra el precio en pesos y sin decimales', () => {

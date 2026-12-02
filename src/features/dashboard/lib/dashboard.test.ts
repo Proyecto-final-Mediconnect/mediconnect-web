@@ -1,7 +1,6 @@
 import { withDeadlines } from '../../appointments/testing/withDeadlines';
 import { describe, expect, it } from 'vitest';
 import {
-  completedCount,
   currentOrNextAppointment,
   dayLabel,
   nextAppointment,
@@ -74,19 +73,6 @@ describe('nextAppointment', () => {
 
   it('sin turnos devuelve null', () => {
     expect(nextAppointment([], AHORA)).toBeNull();
-  });
-});
-
-describe('contadores', () => {
-  const turnos = [
-    turno({ id: 'a', scheduledAt: '2026-09-05T12:00:00Z' }),
-    turno({ id: 'b', scheduledAt: '2026-09-25T12:00:00Z' }),
-    turno({ id: 'c', scheduledAt: '2026-09-06T12:00:00Z', status: 'CANCELADO' }),
-    turno({ id: 'd', scheduledAt: '2026-08-01T12:00:00Z', status: 'COMPLETADO' }),
-  ];
-
-  it('cuenta los completados', () => {
-    expect(completedCount(turnos)).toBe(1);
   });
 });
 

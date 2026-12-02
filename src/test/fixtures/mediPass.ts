@@ -1,4 +1,4 @@
-import type { VitalBlock } from '../types/medipass';
+import type { VitalBlock } from '../../features/medipass/types/medipass';
 
 /**
  * Datos de ejemplo del MediPass para los tests. La web ya no muestra datos
