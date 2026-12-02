@@ -27,7 +27,7 @@ function initials(firstName: string, lastName: string): string {
  *   atiende así. Por eso se puede afirmar sin preguntarle a la API.
  * - "MATRÍCULA VERIFICADA" también es cierto: el backend solo lista
  *   profesionales con `status = 'VALIDADO'`.
- * - La calificación sale de las reseñas aprobadas (ENG-82), y sin reseñas lo dice
+ * - La calificación sale de las reseñas publicadas (ENG-82), y sin reseñas lo dice
  *   todavía no existen. Un número ahí sería mentirle al paciente que elige.
  * - El próximo turno pediría la disponibilidad de cada tarjeta, una consulta por
  *   profesional en el listado. Se ve en el calendario de reserva.
@@ -87,7 +87,7 @@ export function ProfessionalCardItem({
             <li className="rounded-full bg-surface-teal px-2.5 py-1 text-xs font-semibold text-brand-hover">
               Videoconsulta
             </li>
-            {/* La calificación sale de las reseñas aprobadas (ENG-82); sin
+            {/* La calificación sale de las reseñas publicadas (ENG-82); sin
                 reseñas lo dice, en vez de inventar un número. */}
             {professional.rating && professional.rating.count > 0 ? (
               <li className="inline-flex items-center gap-1 rounded-full bg-tag-warm px-2.5 py-1 text-xs font-semibold text-tag-warm-ink">

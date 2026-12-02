@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { describeDuration, formatClock, formatElapsed } from './elapsed';
+import { formatElapsed } from './elapsed';
 
 describe('formatElapsed', () => {
   it('cuenta minutos y segundos', () => {
@@ -22,28 +22,5 @@ describe('formatElapsed', () => {
 
   it('trunca los milisegundos sueltos hacia abajo', () => {
     expect(formatElapsed(1999)).toBe('00:01');
-  });
-});
-
-describe('describeDuration', () => {
-  it('redondea a minutos', () => {
-    expect(describeDuration(22 * 60_000)).toBe('22 minutos');
-    expect(describeDuration(21.6 * 60_000)).toBe('22 minutos');
-  });
-
-  it('el singular no lleva ese', () => {
-    expect(describeDuration(60_000)).toBe('1 minuto');
-  });
-
-  it('una consulta de segundos igual cuenta como un minuto', () => {
-    // "0 minutos" sonaría a que no pasó nada; el piso es 1.
-    expect(describeDuration(4000)).toBe('1 minuto');
-  });
-});
-
-describe('formatClock', () => {
-  it('rellena con cero a la izquierda', () => {
-    expect(formatClock(new Date(2026, 8, 3, 9, 5))).toBe('09:05');
-    expect(formatClock(new Date(2026, 8, 3, 18, 42))).toBe('18:42');
   });
 });

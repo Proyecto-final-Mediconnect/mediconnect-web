@@ -18,7 +18,7 @@ export type ProfessionalCard = {
   /** `null` si no cargó su precio de consulta. */
   price: number | null;
   currency: string;
-  /** Promedio de reseñas aprobadas (ENG-82). `null` sin reseñas; falta con un backend anterior. */
+  /** Promedio de reseñas publicadas (ENG-82). `null` sin reseñas; falta con un backend anterior. */
   rating?: RatingSummary | null;
 };
 
@@ -56,7 +56,7 @@ export type PublicProfessionalProfile = {
    * backend anterior.
    */
   cancellationPolicy?: CancellationPolicy;
-  /** Promedio de reseñas aprobadas (ENG-82). `null` sin reseñas; falta con un backend anterior. */
+  /** Promedio de reseñas publicadas (ENG-82). `null` sin reseñas; falta con un backend anterior. */
   rating?: RatingSummary | null;
 };
 

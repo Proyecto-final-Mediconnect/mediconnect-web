@@ -1,6 +1,5 @@
-import { formatPrice } from '../../appointments/lib/weeks';
 import type { Appointment } from '../../appointments/types/appointment';
-import type { CheckoutResult, PaymentStatus, PaymentStatusView } from '../types/payment';
+import type { CheckoutResult, PaymentStatusView } from '../types/payment';
 
 /**
  * Reglas del pago de un turno (ENG-63).
@@ -67,17 +66,6 @@ export function paymentOutcomeOf(
 }
 
 /** Nombre visible de cada estado de pago. */
-const STATUS_LABELS: Record<PaymentStatus, string> = {
-  PENDIENTE: 'Pago pendiente',
-  APROBADO: 'Pago aprobado',
-  RECHAZADO: 'Pago rechazado',
-  REEMBOLSADO: 'Pago reembolsado',
-};
-
-export function paymentStatusLabel(status: PaymentStatus): string {
-  return STATUS_LABELS[status];
-}
-
 /**
  * Si este turno admite un pago, y si no, por qué.
  *
@@ -137,11 +125,6 @@ export function amountLinesFor(appointment: Appointment): AmountLine[] {
     { label: `Consulta de ${appointment.durationMinutes} minutos`, amount: appointment.price },
     { label: 'Total', amount: appointment.price, isTotal: true },
   ];
-}
-
-/** Importe formateado de un turno, con su moneda. */
-export function formatAmount(appointment: Appointment): string {
-  return formatPrice(appointment.price, appointment.currency);
 }
 
 /** El turno de `id` dentro de la lista de "Mis turnos". */

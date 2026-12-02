@@ -161,11 +161,6 @@ export function upcomingAgenda(
   };
 }
 
-/** Consultas que ya se dieron. `COMPLETADO` lo marca el backend al cerrarlas. */
-export function completedCount(appointments: Appointment[]): number {
-  return appointments.filter((a) => a.status === 'COMPLETADO').length;
-}
-
 /**
  * Qué le falta al paciente.
  *

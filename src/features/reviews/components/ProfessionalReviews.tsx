@@ -3,7 +3,7 @@ import { formatAverage, formatReviewDate } from '../lib/reviews';
 import { Stars } from './Stars';
 
 /**
- * Las reseñas aprobadas en el perfil público (ENG-82), con el promedio arriba.
+ * Las reseñas publicadas en el perfil público (ENG-82), con el promedio arriba.
  * Sin reseñas, el estado vacío se queda: que no haya es información en sí.
  */
 export function ProfessionalReviews({

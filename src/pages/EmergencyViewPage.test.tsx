@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { EmergencyViewPage } from './EmergencyViewPage';
-import { MOCK_VITAL_BLOCK } from '../features/medipass/lib/mockMediPass';
+import { MOCK_VITAL_BLOCK } from '../test/fixtures/mediPass';
 
 /**
  * La vista de emergencia (ENG-135, ENG-73): pública, entra con el código que

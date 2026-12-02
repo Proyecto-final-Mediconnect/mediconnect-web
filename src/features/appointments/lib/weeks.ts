@@ -196,11 +196,6 @@ export function formatRange(from: string, to: string): string {
 }
 
 /** `2026-09-02` → `2/9`, para los encabezados angostos de la grilla. */
-export function formatShortDate(date: string): string {
-  const [, month, day] = date.split('-').map(Number);
-  return `${day}/${month}`;
-}
-
 /** Precio en pesos, sin decimales: los honorarios se cargan en enteros. */
 export function formatPrice(amount: number, currency: string): string {
   return formatMoney(amount, currency);

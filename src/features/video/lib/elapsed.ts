@@ -26,17 +26,3 @@ export function formatElapsed(ms: number): string {
 
   return hours > 0 ? `${hours}:${mm}:${ss}` : `${mm}:${ss}`;
 }
-
-/**
- * Duración de la consulta en texto largo, para el encabezado del resumen:
- * "22 minutos".
- */
-export function describeDuration(ms: number): string {
-  const minutes = Math.max(1, Math.round(ms / 60_000));
-  return `${minutes} minuto${minutes === 1 ? '' : 's'}`;
-}
-
-/** `Date` → `09:30`, hora local. */
-export function formatClock(date: Date): string {
-  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
-}
