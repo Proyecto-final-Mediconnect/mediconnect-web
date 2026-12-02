@@ -1,10 +1,14 @@
 import { z } from 'zod';
 import { LEGAL_REQUIRED_MESSAGE } from '../../legal/legal';
+import { normalizeDni } from '../../patient-profile/types/patientProfile';
+import { LICENSE_JURISDICTION_CODES } from '../../../shared/lib/licenseJurisdictions';
 
 /**
  * Validación del registro de profesional (ENG-43).
  * Espeja las reglas del backend: credenciales como el paciente + datos
- * profesionales (nombre, apellido, especialidad y número de matrícula).
+ * profesionales (nombre, apellido, especialidad y número de matrícula), más el
+ * DNI y la jurisdicción de la matrícula (ENG-243): sin los dos no se puede
+ * verificar la matrícula en el REFEPS.
  */
 export const registerProfessionalSchema = z
   .object({
@@ -34,6 +38,15 @@ export const registerProfessionalSchema = z
       .string()
       .trim()
       .regex(/^[A-Za-z0-9./-]{3,20}$/, 'El número de matrícula no tiene un formato válido'),
+    dni: z
+      .string()
+      .transform(normalizeDni)
+      .pipe(
+        z.string().regex(/^\d{7,8}$/, 'El DNI debe tener 7 u 8 dígitos (sin puntos ni letras)'),
+      ),
+    licenseJurisdiction: z.enum(LICENSE_JURISDICTION_CODES, {
+      error: 'Elegí la jurisdicción que otorgó tu matrícula',
+    }),
     acceptedLegal: z.boolean().refine((v) => v, LEGAL_REQUIRED_MESSAGE),
   })
   .refine((data) => data.password === data.passwordConfirmation, {

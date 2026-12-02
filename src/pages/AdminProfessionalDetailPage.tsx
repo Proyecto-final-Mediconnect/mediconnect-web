@@ -6,6 +6,7 @@ import { AccountStatusDialog } from '../features/admin/components/AccountStatusD
 import { ProfessionalStatusChip } from '../features/admin/components/ProfessionalStatusChip';
 import { useAdminProfessional } from '../features/admin/hooks/useAdmin';
 import { DashboardLayout } from './DashboardLayout';
+import { jurisdictionLabel } from '../shared/lib/licenseJurisdictions';
 
 const decimal = (n: number) => n.toLocaleString('es-AR', { maximumFractionDigits: 1 });
 
@@ -118,6 +119,16 @@ export function AdminProfessionalDetailPage() {
                   <div>
                     <dt className="text-muted">Matrícula</dt>
                     <dd className="font-semibold text-ink">{pro.licenseNumber}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted">Jurisdicción de la matrícula</dt>
+                    <dd className="font-semibold text-ink">
+                      {jurisdictionLabel(pro.licenseJurisdiction)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted">DNI</dt>
+                    <dd className="font-mono font-semibold text-ink">{pro.dni ?? 'Sin cargar'}</dd>
                   </div>
                   <div>
                     <dt className="text-muted">Especialidades</dt>

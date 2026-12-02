@@ -21,6 +21,8 @@ const PENDIENTE = {
   lastName: 'Pérez',
   email: 'ana@test.com',
   licenseNumber: 'MP-12345',
+  dni: '30123456',
+  licenseJurisdiction: 'CORDOBA',
   specialties: ['Clínica médica', 'Pediatría'],
   registeredAt: '2026-11-18T13:00:00.000Z',
   status: 'PENDIENTE_VALIDACION_MATRICULA',
@@ -90,17 +92,19 @@ describe('Matrículas', () => {
     cleanup();
   });
 
-  it('muestra los pendientes con la matrícula, el contador y el link al registro público', async () => {
+  it('muestra los pendientes con la matrícula, el DNI, la jurisdicción y el link al REFEPS', async () => {
     renderPage();
 
     const item = await screen.findByRole('listitem');
     expect(within(item).getByText('Ana Pérez')).toBeInTheDocument();
     expect(within(item).getByText('MP-12345')).toBeInTheDocument();
+    expect(item).toHaveTextContent('Jurisdicción: Córdoba · DNI: 30123456');
     expect(within(item).getByText('Clínica médica, Pediatría')).toBeInTheDocument();
     expect(item).toHaveTextContent('ana@test.com · Se registró el 18 de noviembre');
-    expect(
-      within(item).getByRole('link', { name: /Verificar en el registro público/ }),
-    ).toHaveAttribute('href', REGISTRO_PUBLICO_URL);
+    expect(within(item).getByRole('link', { name: /Verificar en el REFEPS/ })).toHaveAttribute(
+      'href',
+      REGISTRO_PUBLICO_URL,
+    );
     expect(screen.getByRole('tab', { name: /Pendientes/ })).toHaveTextContent('1');
   });
 

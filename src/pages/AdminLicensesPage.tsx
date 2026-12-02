@@ -9,11 +9,13 @@ import type {
 import { LicenseDecisionDialog } from '../features/admin/components/LicenseDecisionDialog';
 import { useLicenseQueue } from '../features/admin/hooks/useAdmin';
 import { DashboardLayout } from './DashboardLayout';
+import { jurisdictionLabel } from '../shared/lib/licenseJurisdictions';
 
 /**
  * El registro público donde se verifica una matrícula: SISA, del Ministerio de
  * Salud, con la consulta pública de profesionales (REFEPS). No admite un link
- * directo a un profesional, así que abre el buscador.
+ * directo a un profesional, así que abre el buscador: ahí se busca por el DNI
+ * que se muestra en la tarjeta (ENG-243), en la solapa REFEPS.
  */
 export const REGISTRO_PUBLICO_URL = 'https://sisa.msal.gov.ar/sisa/';
 
@@ -168,6 +170,16 @@ export function AdminLicensesPage() {
                     </p>
                   </div>
 
+                  <p className="text-sm text-ink">
+                    <span className="text-muted">Jurisdicción:</span>{' '}
+                    <span className="font-semibold">
+                      {jurisdictionLabel(pro.licenseJurisdiction)}
+                    </span>
+                    {' · '}
+                    <span className="text-muted">DNI:</span>{' '}
+                    <span className="font-mono font-semibold">{pro.dni ?? 'Sin cargar'}</span>
+                  </p>
+
                   <p className="text-sm text-muted">
                     {pro.email} · Se registró el {fechaDe(pro.registeredAt)}
                     {pro.decision &&
@@ -185,7 +197,7 @@ export function AdminLicensesPage() {
                         rel="noopener noreferrer"
                         className="text-sm font-semibold text-brand-hover hover:underline"
                       >
-                        Verificar en el registro público ↗
+                        Verificar en el REFEPS ↗
                       </a>
                       <span className="flex-1" />
                       <button
