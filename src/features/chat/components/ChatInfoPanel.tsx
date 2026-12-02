@@ -5,6 +5,7 @@ import type { Appointment } from '../../appointments/types/appointment';
 import { SideDrawer } from '../../../shared/ui/SideDrawer';
 import type { ChatCounterpart } from '../types/chat';
 import { Avatar } from './ChatFrame';
+import { AR_TIME_ZONE } from '../../../shared/lib/dates';
 
 const ROLE: Record<ChatCounterpart['rol'], string> = {
   PACIENTE: 'Paciente',
@@ -12,7 +13,7 @@ const ROLE: Record<ChatCounterpart['rol'], string> = {
 };
 
 const WEEKDAY = new Intl.DateTimeFormat('es-AR', {
-  timeZone: 'America/Argentina/Buenos_Aires',
+  timeZone: AR_TIME_ZONE,
   weekday: 'long',
 });
 

@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useMyMediPassHistory } from '../hooks/useMediPass';
 import type { MediPassAccess, MediPassAccessStatus } from '../types/medipass';
+import { AR_TIME_ZONE } from '../../../shared/lib/dates';
 
 const WHEN = new Intl.DateTimeFormat('es-AR', {
-  timeZone: 'America/Argentina/Buenos_Aires',
+  timeZone: AR_TIME_ZONE,
   weekday: 'short',
   day: 'numeric',
   month: 'short',
@@ -14,7 +15,7 @@ const WHEN = new Intl.DateTimeFormat('es-AR', {
 });
 
 const TIME = new Intl.DateTimeFormat('es-AR', {
-  timeZone: 'America/Argentina/Buenos_Aires',
+  timeZone: AR_TIME_ZONE,
   hour: '2-digit',
   minute: '2-digit',
   hourCycle: 'h23',

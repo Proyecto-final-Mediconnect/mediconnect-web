@@ -12,25 +12,25 @@ import {
 import { readEntryFields, shortHash } from './clinicalEntry';
 import { nombreDe, ordenarRecientesPrimero } from './filtrarEntradas';
 import { ENTRY_TYPE_LABELS, type ClinicalEntry } from '../types/clinicalRecord';
+import { AR_TIME_ZONE } from '../../../shared/lib/dates';
 
-const ZONA = 'America/Argentina/Buenos_Aires';
-const DIA = new Intl.DateTimeFormat('es-AR', { day: 'numeric', timeZone: ZONA });
+const DIA = new Intl.DateTimeFormat('es-AR', { day: 'numeric', timeZone: AR_TIME_ZONE });
 const MES_ANIO = new Intl.DateTimeFormat('es-AR', {
   month: 'short',
   year: 'numeric',
-  timeZone: ZONA,
+  timeZone: AR_TIME_ZONE,
 });
 const HORA = new Intl.DateTimeFormat('es-AR', {
   hour: '2-digit',
   minute: '2-digit',
   hourCycle: 'h23',
-  timeZone: ZONA,
+  timeZone: AR_TIME_ZONE,
 });
 const FECHA = new Intl.DateTimeFormat('es-AR', {
   day: 'numeric',
   month: 'long',
   year: 'numeric',
-  timeZone: ZONA,
+  timeZone: AR_TIME_ZONE,
 });
 
 /** El tipo en plural, para el resumen ("3 consultas · 1 corrección"). */

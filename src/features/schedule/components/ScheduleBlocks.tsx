@@ -1,6 +1,5 @@
 import { useState, type FormEvent } from 'react';
 import { useCreateBlock, useDeleteBlock, usePreviewBlock } from '../hooks/useSchedule';
-import { todayLocal } from '../lib/generateSlots';
 import {
   createBlockSchema,
   type AffectedAppointment,
@@ -10,6 +9,7 @@ import {
 import { BlockAppointmentsDialog } from './BlockAppointmentsDialog';
 import { TimeSelect } from '../../../shared/ui/TimeSelect';
 import { formatDate } from '../../appointments/lib/weeks';
+import { todayAR } from '../../../shared/lib/dates';
 
 interface ScheduleBlocksProps {
   blocks: ScheduleBlock[];
@@ -120,7 +120,7 @@ export function ScheduleBlocks({ blocks }: ScheduleBlocksProps) {
           <input
             type="date"
             value={form.blockDate}
-            min={todayLocal()}
+            min={todayAR()}
             onChange={(e) => setForm({ ...form, blockDate: e.target.value })}
             className={CAMPO}
             required

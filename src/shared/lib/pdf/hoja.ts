@@ -1,4 +1,5 @@
 import type { Content, ContentTable, TDocumentDefinitions } from 'pdfmake/interfaces';
+import { AR_TIME_ZONE } from '../dates';
 
 /**
  * Las piezas de las hojas en PDF (ENG-231): encabezado con el logo, indicadores,
@@ -27,8 +28,6 @@ export const MM = 72 / 25.4;
 /** Ancho útil de una hoja A4 con 15 mm de margen a cada lado. */
 export const ANCHO_UTIL = 595.28 - 30 * MM;
 
-const ZONA = 'America/Argentina/Buenos_Aires';
-
 const GENERADO = new Intl.DateTimeFormat('es-AR', {
   day: 'numeric',
   month: 'long',
@@ -36,14 +35,14 @@ const GENERADO = new Intl.DateTimeFormat('es-AR', {
   hour: '2-digit',
   minute: '2-digit',
   hourCycle: 'h23',
-  timeZone: ZONA,
+  timeZone: AR_TIME_ZONE,
 });
 
 const DIA_ISO = new Intl.DateTimeFormat('en-CA', {
   year: 'numeric',
   month: '2-digit',
   day: '2-digit',
-  timeZone: ZONA,
+  timeZone: AR_TIME_ZONE,
 });
 
 /** "24 de noviembre de 2026, 10:15": cuándo se generó el documento. */

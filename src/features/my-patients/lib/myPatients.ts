@@ -1,10 +1,11 @@
 import { formatDate } from '../../appointments/lib/weeks';
 import type { AppointmentMoment, MyPatientsOrder, SortDir } from '../types';
+import { AR_TIME_ZONE } from '../../../shared/lib/dates';
 
 /** Año de hoy en Argentina. */
 function currentYearAR(now: Date): string {
   return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Argentina/Buenos_Aires',
+    timeZone: AR_TIME_ZONE,
     year: 'numeric',
   }).format(now);
 }

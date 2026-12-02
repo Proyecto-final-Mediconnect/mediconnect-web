@@ -1,5 +1,6 @@
 import { isActive } from './myAppointments';
 import type { Appointment, AppointmentParty } from '../types/appointment';
+import { todayAR } from '../../../shared/lib/dates';
 
 /**
  * "Mis turnos" en una sola lista (ENG-178), con la misma lógica que la app
@@ -69,13 +70,6 @@ export function formatMonthYear(yearMonth: string): string {
   return `${MESES[Number(yearMonth.slice(5, 7)) - 1]} ${yearMonth.slice(0, 4)}`;
 }
 
-/** Hoy en el calendario argentino, `YYYY-MM-DD`, aunque quien mira esté en otro huso. */
-function hoyEnArgentina(now: Date): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Argentina/Buenos_Aires',
-  }).format(now);
-}
-
 /** `YYYY-MM` corrido `meses` hacia atrás (negativo) o adelante. */
 function mesRelativo(yearMonth: string, meses: number): string {
   const [y, m] = yearMonth.split('-').map(Number);
@@ -87,7 +81,7 @@ function mesRelativo(yearMonth: string, meses: number): string {
  *  mes del calendario argentino. */
 export function inPeriod(appointment: Appointment, period: Period, now: Date): boolean {
   if (period === 'todos') return true;
-  const hoy = hoyEnArgentina(now);
+  const hoy = todayAR(now);
   const mes = hoy.slice(0, 7);
   const delTurno = appointment.date.slice(0, 7);
 

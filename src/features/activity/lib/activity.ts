@@ -1,4 +1,5 @@
 import type { ProfessionalStats, StatsRate } from '../types';
+import { AR_TIME_ZONE } from '../../../shared/lib/dates';
 
 /** Los períodos de "Mi actividad": meses calendario enteros, el actual incluido. */
 export type ActivityPeriod = 'MES' | '3M' | '12M';
@@ -15,7 +16,7 @@ export const DEFAULT_ACTIVITY_PERIOD: ActivityPeriod = '3M';
 /** El mes de hoy en Argentina, `YYYY-MM`. */
 function currentMonthAR(now: Date): { y: number; m: number } {
   const [y, m] = new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Argentina/Buenos_Aires',
+    timeZone: AR_TIME_ZONE,
     year: 'numeric',
     month: '2-digit',
   })

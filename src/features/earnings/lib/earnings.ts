@@ -1,4 +1,5 @@
 import type { EarningRow, EarningState, EarningsOrder } from '../types';
+import { AR_TIME_ZONE, addDays, todayAR } from '../../../shared/lib/dates';
 
 /**
  * El mes de "Mis cobros" (ENG-194): `YYYY-MM`, con sus días primero y último.
@@ -20,7 +21,7 @@ export function shiftMonth(month: string, delta: number): string {
 /** El mes de hoy en Argentina. */
 export function currentMonth(now: Date = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Argentina/Buenos_Aires',
+    timeZone: AR_TIME_ZONE,
     year: 'numeric',
     month: '2-digit',
   }).format(now);
@@ -35,20 +36,6 @@ export function monthLabel(month: string): string {
     timeZone: 'UTC',
   }).format(new Date(Date.UTC(y, m - 1, 1)));
   return texto.charAt(0).toUpperCase() + texto.slice(1);
-}
-
-/** Hoy en Argentina, `YYYY-MM-DD`. */
-export function todayAR(now: Date = new Date()): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Argentina/Buenos_Aires',
-  }).format(now);
-}
-
-/** `YYYY-MM-DD` corrido `dias` días. */
-function shiftDay(day: string, dias: number): string {
-  const fecha = new Date(`${day}T12:00:00Z`);
-  fecha.setUTCDate(fecha.getUTCDate() + dias);
-  return fecha.toISOString().slice(0, 10);
 }
 
 /** Cómo se elige el período: un mes, los últimos días, el año o un rango a mano. */
@@ -79,9 +66,9 @@ export function periodRange(
     case 'MES':
       return monthRange(opts.mes);
     case '30D':
-      return { from: shiftDay(hoy, -29), to: hoy };
+      return { from: addDays(hoy, -29), to: hoy };
     case '90D':
-      return { from: shiftDay(hoy, -89), to: hoy };
+      return { from: addDays(hoy, -89), to: hoy };
     case 'ANIO':
       return { from: `${hoy.slice(0, 4)}-01-01`, to: hoy };
     case 'RANGO': {

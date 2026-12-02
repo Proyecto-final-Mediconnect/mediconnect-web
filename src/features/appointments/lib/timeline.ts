@@ -3,6 +3,7 @@ import { reprogramStepTitle } from './reprogramCause';
 import type { Appointment } from '../types/appointment';
 import { isActive } from './myAppointments';
 import { formatDate, formatPrice } from './weeks';
+import { AR_TIME_ZONE } from '../../../shared/lib/dates';
 
 /**
  * "Qué pasó" con un turno, de la reserva a la consulta (ENG-178), con los
@@ -23,16 +24,14 @@ export interface TimelineStep {
   tone: StepTone;
 }
 
-const AR = 'America/Argentina/Buenos_Aires';
-
 /** Un instante ISO en hora argentina: `21 de octubre · 21:35`. */
 export function cuando(iso: string | null | undefined): string | null {
   if (!iso) return null;
   const instante = new Date(iso);
   if (Number.isNaN(instante.getTime())) return null;
-  const fecha = new Intl.DateTimeFormat('en-CA', { timeZone: AR }).format(instante);
+  const fecha = new Intl.DateTimeFormat('en-CA', { timeZone: AR_TIME_ZONE }).format(instante);
   const hora = new Intl.DateTimeFormat('es-AR', {
-    timeZone: AR,
+    timeZone: AR_TIME_ZONE,
     hour: '2-digit',
     minute: '2-digit',
     hourCycle: 'h23',
@@ -44,7 +43,7 @@ export function cuando(iso: string | null | undefined): string | null {
  *  día, como el del pago de una reserva (ENG-229). */
 export function horaAR(iso: string): string {
   return new Intl.DateTimeFormat('es-AR', {
-    timeZone: AR,
+    timeZone: AR_TIME_ZONE,
     hour: '2-digit',
     minute: '2-digit',
     hourCycle: 'h23',

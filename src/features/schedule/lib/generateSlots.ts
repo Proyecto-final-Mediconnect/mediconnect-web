@@ -1,4 +1,5 @@
 import type { ScheduleBlock, ScheduleRule } from '../types/schedule';
+import { addDays, weekdayOf } from '../../../shared/lib/dates';
 
 /**
  * Generación de la agenda para la VISTA PREVIA (ENG-53).
@@ -31,43 +32,6 @@ export function toTime(minutes: number): string {
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
-/** Suma días a una fecha `YYYY-MM-DD` y devuelve otra `YYYY-MM-DD`. */
-export function addDays(date: string, days: number): string {
-  const [y, m, d] = date.split('-').map(Number);
-  const dt = new Date(Date.UTC(y, m - 1, d));
-  dt.setUTCDate(dt.getUTCDate() + days);
-  return dt.toISOString().slice(0, 10);
-}
-
-/**
- * Hoy en `YYYY-MM-DD` según el reloj del navegador.
- *
- * Se arma con las partes locales y no con `toISOString()`, que da la fecha UTC:
- * en Argentina, después de las 21:00, la preview arrancaría mostrando el día
- * siguiente. Acá "hoy" es el hoy del profesional que está mirando la pantalla.
- */
-export function todayLocal(): string {
-  const now = new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
-
-/** Día de la semana (0 = domingo) de una fecha `YYYY-MM-DD`. */
-export function weekdayOf(date: string): number {
-  const [y, m, d] = date.split('-').map(Number);
-  return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
-}
-
-/** Lunes de la semana que contiene a `date`. */
-export function mondayOf(date: string): string {
-  const weekday = weekdayOf(date);
-  // Domingo (0) pertenece a la semana que arrancó 6 días antes, no a la que
-  // arranca al día siguiente: sin este caso la preview del domingo saltaría a
-  // la semana que viene.
-  const offset = weekday === 0 ? -6 : 1 - weekday;
-  return addDays(date, offset);
-}
-
 /** Turnos que genera una franja, como horas de inicio. */
 export function slotsForRule(rule: ScheduleRule): string[] {
   const start = toMinutes(rule.startTime);
@@ -92,11 +56,7 @@ function isFullDay(block: ScheduleBlock): boolean {
 }
 
 /** ¿El turno [slot, slot+duración) pisa la franja bloqueada? */
-function slotHitsBlock(
-  slotStart: number,
-  slotEnd: number,
-  block: ScheduleBlock,
-): boolean {
+function slotHitsBlock(slotStart: number, slotEnd: number, block: ScheduleBlock): boolean {
   const blockStart = toMinutes(block.startTime!);
   const blockEnd = toMinutes(block.endTime!);
   return slotStart < blockEnd && blockStart < slotEnd;

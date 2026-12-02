@@ -1,10 +1,11 @@
+import { AR_TIME_ZONE } from '../../../shared/lib/dates';
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
 const RELATIVE = new Intl.RelativeTimeFormat('es-AR', { numeric: 'auto' });
 const DATE = new Intl.DateTimeFormat('es-AR', {
-  timeZone: 'America/Argentina/Buenos_Aires',
+  timeZone: AR_TIME_ZONE,
   day: 'numeric',
   month: 'short',
 });

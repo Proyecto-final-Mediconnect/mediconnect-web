@@ -12,12 +12,12 @@ import {
   periodRange,
   shiftMonth,
   STATE_OPTIONS,
-  todayAR,
   type PeriodKind,
 } from '../features/earnings/lib/earnings';
 import type { EarningsFilters, EarningsView } from '../features/earnings/types';
 import { Button } from '../shared/ui/Button';
 import { DashboardLayout } from './DashboardLayout';
+import { todayAR } from '../shared/lib/dates';
 
 const TONOS = {
   ok: 'bg-surface-teal text-brand-hover',
