@@ -3,10 +3,7 @@
  * sesión venció" (401 → al login) de "la base falló" (500 → mostrar el mensaje y
  * ofrecer reintentar), y react-query termina reintentando incluso los 401.
  *
- * Vive en `shared/` y no dentro de una feature porque lo usa más de una. La copia
- * local de `features/profile/api/apiError.ts` (ENG-48) hace exactamente esto y su
- * propio TODO pide consolidarla; se deja para el ticket que toque ese módulo, para
- * no meter un refactor de otra feature en este PR.
+ * Vive en `shared/` porque lo usan todas las features que llaman a la API.
  */
 export type ApiError = Error & { status: number };
 

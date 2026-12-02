@@ -1,10 +1,6 @@
-import type {
-  ProfessionalProfile,
-  ProfessionalProfileInput,
-} from '../types/professionalProfile';
-import { apiError } from './apiError';
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL as string;
+import type { ProfessionalProfile, ProfessionalProfileInput } from '../types/professionalProfile';
+import { apiError } from '../../../shared/api/apiError';
+import { apiFetch } from '../../../shared/api/apiFetch';
 
 /**
  * Actualiza el perfil (bio, precio, especialidades y formación).
@@ -27,10 +23,9 @@ export async function updateMyProfile(
     education: input.education,
   };
 
-  const response = await fetch(`${API_BASE_URL}/professionals/me`, {
+  const response = await apiFetch('/professionals/me', {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
-    credentials: 'include',
     body: JSON.stringify(body),
   });
 
@@ -42,9 +37,7 @@ export async function updateMyProfile(
     const message = data?.message;
     throw apiError(
       response.status,
-      Array.isArray(message)
-        ? message.join(' ')
-        : (message ?? 'No se pudo guardar tu perfil.'),
+      Array.isArray(message) ? message.join(' ') : (message ?? 'No se pudo guardar tu perfil.'),
     );
   }
 

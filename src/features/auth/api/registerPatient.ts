@@ -1,8 +1,7 @@
 import type { RegisterPatientInput, RegisterPatientResponse } from '../types/register';
 
 import { LEGAL_VERSION } from '../../legal/legal';
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL as string;
+import { API_BASE_URL } from '../../../shared/api/baseUrl';
 
 /**
  * Llama al endpoint de registro del backend (NestJS).

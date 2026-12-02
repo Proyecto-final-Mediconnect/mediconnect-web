@@ -1,6 +1,5 @@
 import { NETWORK_ERROR_MESSAGE } from '../api/apiFetch';
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL as string;
+import { API_BASE_URL } from '../api/baseUrl';
 
 export class ApiError extends Error {
   status: number;
