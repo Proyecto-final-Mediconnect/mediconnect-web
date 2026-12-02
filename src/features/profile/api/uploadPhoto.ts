@@ -1,7 +1,6 @@
 import type { ProfessionalProfile } from '../types/professionalProfile';
-import { apiError } from './apiError';
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL as string;
+import { apiError } from '../../../shared/api/apiError';
+import { apiFetch } from '../../../shared/api/apiFetch';
 
 /** Sube la foto de perfil (ya comprimida en el cliente) como multipart/form-data.
  *  No seteamos Content-Type a mano: el browser agrega el boundary correcto. */
@@ -9,9 +8,8 @@ export async function uploadPhoto(file: File): Promise<ProfessionalProfile> {
   const formData = new FormData();
   formData.append('photo', file);
 
-  const response = await fetch(`${API_BASE_URL}/professionals/me/photo`, {
+  const response = await apiFetch('/professionals/me/photo', {
     method: 'POST',
-    credentials: 'include',
     body: formData,
   });
 

@@ -12,8 +12,7 @@ import type {
   OpenEmergencySessionInput,
   VitalBlock,
 } from '../types/medipass';
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL as string;
+import { API_BASE_URL } from '../../../shared/api/baseUrl';
 
 /**
  * Un solo mensaje para "no existe" y "venció": distinguirlos le diría a quien

@@ -1,7 +1,6 @@
 import { apiFetch } from '../../../shared/api/apiFetch';
 import { toApiError, type ApiError } from '../../../shared/api/apiError';
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL as string;
+import { API_BASE_URL } from '../../../shared/api/baseUrl';
 
 /** Verificación en dos pasos con una app autenticadora (ENG-88). */
 
