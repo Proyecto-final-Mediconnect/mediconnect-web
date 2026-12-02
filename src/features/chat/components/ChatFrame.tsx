@@ -12,6 +12,7 @@ import type { Appointment } from '../../appointments/types/appointment';
 import { ACCEPT_ATTRIBUTE, attachmentProblem, formatSize } from '../lib/attachments';
 import { initialsOf } from '../lib/format';
 import type { ChatCounterpart } from '../types/chat';
+import { AR_TIME_ZONE } from '../../../shared/lib/dates';
 
 /** El mismo límite que valida el backend (`MESSAGE_MAX_LENGTH`). */
 export const MESSAGE_MAX_LENGTH = 2000;
@@ -25,7 +26,7 @@ const ROLE: Record<ChatCounterpart['rol'], string> = {
 };
 
 const NEXT_DATE = new Intl.DateTimeFormat('es-AR', {
-  timeZone: 'America/Argentina/Buenos_Aires',
+  timeZone: AR_TIME_ZONE,
   weekday: 'short',
   day: 'numeric',
   month: 'short',

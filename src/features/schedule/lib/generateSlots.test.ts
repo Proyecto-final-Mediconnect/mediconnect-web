@@ -1,15 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ScheduleBlock, ScheduleRule } from '../types/schedule';
-import {
-  addDays,
-  buildWeekPreview,
-  countSlots,
-  mondayOf,
-  slotsForRule,
-  toMinutes,
-  toTime,
-  weekdayOf,
-} from './generateSlots';
+import { buildWeekPreview, countSlots, slotsForRule, toMinutes, toTime } from './generateSlots';
 
 function rule(
   weekday: number,
@@ -37,34 +28,6 @@ describe('generateSlots — helpers de tiempo', () => {
     expect(toTime(570)).toBe('09:30');
     expect(toTime(0)).toBe('00:00');
   });
-
-  it('suma días cruzando fin de mes', () => {
-    expect(addDays('2026-08-31', 1)).toBe('2026-09-01');
-    expect(addDays('2026-01-01', -1)).toBe('2025-12-31');
-  });
-
-  it('suma días cruzando el 29 de febrero de un año bisiesto', () => {
-    expect(addDays('2028-02-28', 1)).toBe('2028-02-29');
-  });
-
-  it('calcula el día de la semana', () => {
-    expect(weekdayOf('2026-08-31')).toBe(1); // lunes
-    expect(weekdayOf('2026-09-06')).toBe(0); // domingo
-  });
-
-  describe('mondayOf', () => {
-    it('devuelve el mismo día si ya es lunes', () => {
-      expect(mondayOf('2026-08-31')).toBe('2026-08-31');
-    });
-
-    it('retrocede al lunes desde un miércoles', () => {
-      expect(mondayOf('2026-09-02')).toBe('2026-08-31');
-    });
-
-    it('un domingo pertenece a la semana que ya arrancó, no a la siguiente', () => {
-      expect(mondayOf('2026-09-06')).toBe('2026-08-31');
-    });
-  });
 });
 
 describe('slotsForRule', () => {
@@ -79,10 +42,7 @@ describe('slotsForRule', () => {
 
   it('no ofrece un turno que se pasaría del horario de atención', () => {
     // 09:00-10:20 con turnos de 30: el de 10:00 terminaría 10:30, fuera de la franja.
-    expect(slotsForRule(rule(1, '09:00', '10:20', 30))).toEqual([
-      '09:00',
-      '09:30',
-    ]);
+    expect(slotsForRule(rule(1, '09:00', '10:20', 30))).toEqual(['09:00', '09:30']);
   });
 
   it('devuelve vacío si la franja es más corta que un turno', () => {

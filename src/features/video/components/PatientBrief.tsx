@@ -6,9 +6,10 @@ import {
   usePatientVital,
 } from '../../clinical-records/hooks/useClinicalRecord';
 import { ENTRY_TYPE_LABELS } from '../../clinical-records/types/clinicalRecord';
+import { AR_TIME_ZONE } from '../../../shared/lib/dates';
 
 const FECHA = new Intl.DateTimeFormat('es-AR', {
-  timeZone: 'America/Argentina/Buenos_Aires',
+  timeZone: AR_TIME_ZONE,
   day: 'numeric',
   month: 'short',
   year: 'numeric',

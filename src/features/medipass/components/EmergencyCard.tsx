@@ -11,12 +11,13 @@ import {
 import { emergencyCardUrl } from '../lib/medipass';
 import { emergencyCardPdf } from '../lib/emergencyCardPdf';
 import type { EmergencyCardCreated } from '../types/medipass';
+import { AR_TIME_ZONE } from '../../../shared/lib/dates';
 
 const FECHA = new Intl.DateTimeFormat('es-AR', {
   day: 'numeric',
   month: 'long',
   year: 'numeric',
-  timeZone: 'America/Argentina/Buenos_Aires',
+  timeZone: AR_TIME_ZONE,
 });
 
 /**

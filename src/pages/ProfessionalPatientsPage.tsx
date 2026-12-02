@@ -18,6 +18,7 @@ import type {
 import { useDebouncedValue } from '../shared/hooks/useDebouncedValue';
 import { Button } from '../shared/ui/Button';
 import { DashboardLayout } from './DashboardLayout';
+import { AR_TIME_ZONE } from '../shared/lib/dates';
 
 const BUSCADOR =
   'w-full rounded-full border border-line-strong bg-white py-2 pl-10 pr-4 text-sm text-ink placeholder:text-muted-soft focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand';
@@ -28,7 +29,7 @@ const SELECT =
 /** Hoy en Argentina, `YYYY-MM-DD`, para el nombre del archivo. */
 function hoyAR(): string {
   return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Argentina/Buenos_Aires',
+    timeZone: AR_TIME_ZONE,
   }).format(new Date());
 }
 
