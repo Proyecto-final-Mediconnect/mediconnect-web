@@ -1,10 +1,11 @@
 import { awaitsPatientChoice, isActive } from '../../appointments/lib/myAppointments';
-import { formatDate, todayAR } from '../../appointments/lib/weeks';
+import { formatDate } from '../../appointments/lib/weeks';
 import type { Appointment, AppointmentParty } from '../../appointments/types/appointment';
 import type { PatientProfile } from '../../patient-profile/types/patientProfile';
 import type { ProfessionalProfile } from '../../profile/types/professionalProfile';
 import type { Schedule } from '../../schedule/types/schedule';
 import { firstJoinable, joinWindowFor } from '../../video/lib/joinWindow';
+import { todayAR } from '../../../shared/lib/dates';
 
 /**
  * Lógica de los paneles por rol (ENG-44).

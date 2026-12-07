@@ -1,5 +1,5 @@
 import { formatMoney } from '../../../shared/lib/formatMoney';
-import { addDays, weekdayOf } from '../../schedule/lib/generateSlots';
+import { addDays, todayAR, weekdayOf } from '../../../shared/lib/dates';
 
 /**
  * Ventana de fechas de la pantalla de reserva (ENG-54).
@@ -7,9 +7,6 @@ import { addDays, weekdayOf } from '../../schedule/lib/generateSlots';
  * Reusa los helpers de fecha de ENG-53 en vez de reescribirlos: son funciones
  * puras y ya testeadas, y dos implementaciones de "sumar un día" es exactamente
  * el tipo de duplicación que después se desincroniza.
- * TODO: cuando ENG-53 y ENG-54 estén mergeados, mover `addDays` / `mondayOf` /
- * `todayLocal` a `shared/lib/dates` — hoy son de la feature `schedule` y esto es
- * un import cruzado entre features.
  *
  * ---------------------------------------------------------------------------
  * Por qué esto dejó de ir de lunes a domingo
@@ -64,17 +61,6 @@ export interface DateRange {
  */
 export function horizonRange(horizonDays: number, today = todayAR()): DateRange {
   return { from: today, to: addDays(today, horizonDays - 1) };
-}
-
-/**
- * Hoy en el calendario argentino, `YYYY-MM-DD`, aunque el navegador esté en otro
- * huso: es el "hoy" que usa el backend para armar el horizonte. Se calcula al
- * llamarla; `BookAppointment` la usa una vez al abrir la pantalla.
- */
-export function todayAR(now = new Date()): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Argentina/Buenos_Aires',
-  }).format(now);
 }
 
 /** Recorta la página `page` de la lista completa de días. */

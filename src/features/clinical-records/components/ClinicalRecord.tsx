@@ -27,6 +27,7 @@ import { hoyIso, nombreDeArchivo } from '../../../shared/lib/pdf/hoja';
 import { TONO_TIPO } from '../lib/entryTone';
 import { CorrectedChip, TypeChip } from './entryType';
 import { RecordFilters } from './RecordFilters';
+import { AR_TIME_ZONE } from '../../../shared/lib/dates';
 
 /**
  * Historia clínica de un paciente (ENG-58, ENG-59, ENG-60), con la
@@ -441,7 +442,7 @@ function EncabezadoImpreso({
             day: 'numeric',
             month: 'long',
             year: 'numeric',
-            timeZone: 'America/Argentina/Buenos_Aires',
+            timeZone: AR_TIME_ZONE,
           })}
           <br />
           {visibles === total
@@ -510,7 +511,7 @@ function EntryRow({
     hour: '2-digit',
     minute: '2-digit',
     hour12: false,
-    timeZone: 'America/Argentina/Buenos_Aires',
+    timeZone: AR_TIME_ZONE,
   });
 
   return (

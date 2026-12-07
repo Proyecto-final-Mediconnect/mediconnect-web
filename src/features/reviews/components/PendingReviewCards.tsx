@@ -4,9 +4,10 @@ import { useDismissPendingReview, usePendingReviews } from '../hooks/useReviews'
 import type { PendingReview } from '../types';
 import { ReviewForm } from './ReviewForm';
 import { StarInput } from './Stars';
+import { AR_TIME_ZONE } from '../../../shared/lib/dates';
 
 const FECHA = new Intl.DateTimeFormat('es-AR', {
-  timeZone: 'America/Argentina/Buenos_Aires',
+  timeZone: AR_TIME_ZONE,
   day: 'numeric',
   month: 'long',
 });

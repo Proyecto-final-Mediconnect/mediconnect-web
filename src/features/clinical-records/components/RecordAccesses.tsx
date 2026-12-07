@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useMyClinicalRecordAccesses } from '../hooks/useClinicalRecord';
+import { AR_TIME_ZONE } from '../../../shared/lib/dates';
 
 const CUANDO = new Intl.DateTimeFormat('es-AR', {
-  timeZone: 'America/Argentina/Buenos_Aires',
+  timeZone: AR_TIME_ZONE,
   weekday: 'short',
   day: 'numeric',
   month: 'short',

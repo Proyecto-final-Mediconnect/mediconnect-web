@@ -1,32 +1,31 @@
 import type { ChatMessage } from '../types/chat';
-
-const TIME_ZONE = 'America/Argentina/Buenos_Aires';
+import { AR_TIME_ZONE } from '../../../shared/lib/dates';
 
 const DAY_KEY = new Intl.DateTimeFormat('en-CA', {
-  timeZone: TIME_ZONE,
+  timeZone: AR_TIME_ZONE,
   year: 'numeric',
   month: '2-digit',
   day: '2-digit',
 });
 const HOUR = new Intl.DateTimeFormat('es-AR', {
-  timeZone: TIME_ZONE,
+  timeZone: AR_TIME_ZONE,
   hour: '2-digit',
   minute: '2-digit',
   hourCycle: 'h23',
 });
 const SHORT_DATE = new Intl.DateTimeFormat('es-AR', {
-  timeZone: TIME_ZONE,
+  timeZone: AR_TIME_ZONE,
   day: 'numeric',
   month: 'short',
 });
 const LONG_DATE = new Intl.DateTimeFormat('es-AR', {
-  timeZone: TIME_ZONE,
+  timeZone: AR_TIME_ZONE,
   weekday: 'long',
   day: 'numeric',
   month: 'long',
 });
 const LONG_DATE_WITH_YEAR = new Intl.DateTimeFormat('es-AR', {
-  timeZone: TIME_ZONE,
+  timeZone: AR_TIME_ZONE,
   day: 'numeric',
   month: 'long',
   year: 'numeric',

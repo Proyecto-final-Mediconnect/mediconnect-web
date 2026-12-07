@@ -13,19 +13,19 @@ import {
 } from '../../../shared/lib/pdf/hoja';
 import { paymentMethodLabel } from './receipt';
 import type { PaymentReceipt } from '../types/payment';
+import { AR_TIME_ZONE } from '../../../shared/lib/dates';
 
-const AR = 'America/Argentina/Buenos_Aires';
 const FECHA = new Intl.DateTimeFormat('es-AR', {
   day: 'numeric',
   month: 'long',
   year: 'numeric',
-  timeZone: AR,
+  timeZone: AR_TIME_ZONE,
 });
 const HORA = new Intl.DateTimeFormat('es-AR', {
   hour: '2-digit',
   minute: '2-digit',
   hourCycle: 'h23',
-  timeZone: AR,
+  timeZone: AR_TIME_ZONE,
 });
 
 function instante(iso: string | null | undefined): Date | null {

@@ -1,4 +1,5 @@
 import type { RatingSummary } from '../types';
+import { AR_TIME_ZONE } from '../../../shared/lib/dates';
 
 /** "4,7": con coma, como se escribe en castellano. */
 export function formatAverage(average: number): string {
@@ -12,7 +13,7 @@ export function ratingLabel(rating: RatingSummary | null | undefined): string {
 }
 
 const FECHA = new Intl.DateTimeFormat('es-AR', {
-  timeZone: 'America/Argentina/Buenos_Aires',
+  timeZone: AR_TIME_ZONE,
   day: 'numeric',
   month: 'short',
   year: 'numeric',
