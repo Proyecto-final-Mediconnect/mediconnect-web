@@ -7,6 +7,7 @@ import { useRegisterProfessional } from '../hooks/useRegisterProfessional';
 import { registerProfessionalSchema } from '../types/registerProfessional';
 import { LegalConsentField } from '../../legal/components/LegalConsentField';
 import { LICENSE_JURISDICTIONS } from '../../../shared/lib/licenseJurisdictions';
+import { useSpecialties } from '../../catalog/hooks/useSpecialties';
 
 type FieldKey =
   | 'email'
@@ -14,7 +15,7 @@ type FieldKey =
   | 'passwordConfirmation'
   | 'firstName'
   | 'lastName'
-  | 'specialty'
+  | 'specialtyId'
   | 'licenseNumber'
   | 'dni'
   | 'licenseJurisdiction'
@@ -29,7 +30,7 @@ export function ProfessionalRegisterForm() {
     passwordConfirmation: '',
     firstName: '',
     lastName: '',
-    specialty: '',
+    specialtyId: '',
     licenseNumber: '',
     dni: '',
     licenseJurisdiction: '',
@@ -49,6 +50,7 @@ export function ProfessionalRegisterForm() {
   }
 
   const { mutate, isPending, isSuccess, error } = useRegisterProfessional();
+  const specialties = useSpecialties();
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -135,15 +137,42 @@ export function ProfessionalRegisterForm() {
           error={errors.lastName}
         />
       </div>
-      <TextField
-        id="specialty"
-        name="specialty"
-        label="Especialidad"
-        placeholder="Cardiología"
-        value={values.specialty}
-        onChange={set('specialty')}
-        error={errors.specialty}
-      />
+      <div className="flex flex-col gap-1.5 text-left">
+        <label htmlFor="specialtyId" className="text-sm font-semibold text-brand-deep">
+          Especialidad
+        </label>
+        <select
+          id="specialtyId"
+          name="specialtyId"
+          value={values.specialtyId}
+          onChange={set('specialtyId')}
+          disabled={!specialties.data}
+          aria-invalid={!!errors.specialtyId}
+          aria-describedby={errors.specialtyId ? 'specialtyId-error' : undefined}
+          className={`w-full rounded-[10px] border bg-white px-4 py-3 text-[15px] font-medium text-ink outline-none transition-colors focus:border-brand focus:ring-2 focus:ring-brand/25 disabled:opacity-60 ${
+            errors.specialtyId ? 'border-danger' : 'border-line-strong'
+          }`}
+        >
+          <option value="">
+            {specialties.isPending ? 'Cargando especialidades…' : 'Elegí tu especialidad'}
+          </option>
+          {specialties.data?.map((specialty) => (
+            <option key={specialty.id} value={specialty.id}>
+              {specialty.name}
+            </option>
+          ))}
+        </select>
+        {specialties.isError && (
+          <p className="text-sm text-danger">
+            No pudimos cargar las especialidades. Recargá la página para intentar de nuevo.
+          </p>
+        )}
+        {errors.specialtyId && (
+          <p id="specialtyId-error" className="text-sm text-danger">
+            {errors.specialtyId}
+          </p>
+        )}
+      </div>
       <TextField
         id="licenseNumber"
         name="licenseNumber"

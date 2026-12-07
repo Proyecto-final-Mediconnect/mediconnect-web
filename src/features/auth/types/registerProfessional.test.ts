@@ -7,7 +7,7 @@ const valid = {
   passwordConfirmation: 'Password1',
   firstName: 'Ana',
   lastName: 'García',
-  specialty: 'Cardiología',
+  specialtyId: '22222222-2222-4222-8222-222222222222',
   licenseNumber: 'MP-12345',
   dni: '30123456',
   licenseJurisdiction: 'CORDOBA',
@@ -55,7 +55,7 @@ describe('registerProfessionalSchema', () => {
   });
 
   it('rechaza especialidad vacía', () => {
-    expect(registerProfessionalSchema.safeParse({ ...valid, specialty: '' }).success).toBe(false);
+    expect(registerProfessionalSchema.safeParse({ ...valid, specialtyId: '' }).success).toBe(false);
   });
 
   it('rechaza matrícula con formato inválido', () => {
