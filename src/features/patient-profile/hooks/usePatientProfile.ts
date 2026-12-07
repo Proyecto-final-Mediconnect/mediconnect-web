@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { isClientError } from '../../profile/api/apiError';
+import { isClientError } from '../../../shared/api/apiError';
 import { getMyProfile } from '../api/getMyProfile';
 import { updateMyProfile } from '../api/updateMyProfile';
 import { updateMyVitalInfo } from '../api/updateMyVitalInfo';

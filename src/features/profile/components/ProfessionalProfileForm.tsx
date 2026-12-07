@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Navigate } from 'react-router-dom';
 import { usePublicConfig } from '../../../shared/config/publicConfig';
-import { isUnauthorized } from '../api/apiError';
+import { isUnauthorized } from '../../../shared/api/apiError';
 import { compressImage } from '../lib/compressImage';
 import {
   useMyProfile,
@@ -45,12 +45,7 @@ const educationKey = (rows: EducationDraft[]) =>
   JSON.stringify(rows.map((r) => [r.degree.trim(), r.institution.trim(), r.year]));
 
 export function ProfessionalProfileForm() {
-  const {
-    data: profile,
-    isPending,
-    isError,
-    error,
-  } = useMyProfile();
+  const { data: profile, isPending, isError, error } = useMyProfile();
   const { data: specialties = [] } = useSpecialties();
   // La moneda de la plataforma la informa el backend (ENG-229).
   const currency = usePublicConfig()?.currency;
@@ -86,19 +81,14 @@ export function ProfessionalProfileForm() {
   useEffect(() => {
     if (profile && !seeded.current) {
       setBio(profile.bio ?? '');
-      setPrice(
-        profile.consultationPrice !== null
-          ? String(profile.consultationPrice)
-          : '',
-      );
+      setPrice(profile.consultationPrice !== null ? String(profile.consultationPrice) : '');
       const ids = profile.specialties.map((s) => s.id);
       setSelectedIds(ids);
       const drafts = toDraft(profile.education);
       setEducation(drafts);
       setOriginal({
         bio: profile.bio ?? '',
-        price:
-          profile.consultationPrice !== null ? String(profile.consultationPrice) : '',
+        price: profile.consultationPrice !== null ? String(profile.consultationPrice) : '',
         specialtyIds: ids,
         education: educationKey(drafts),
       });
@@ -219,9 +209,7 @@ export function ProfessionalProfileForm() {
     });
   }
 
-  const selectedSpecialties = specialties.filter((s) =>
-    selectedIds.includes(s.id),
-  );
+  const selectedSpecialties = specialties.filter((s) => selectedIds.includes(s.id));
   const priceNumber = price.trim() === '' ? null : Number(price);
 
   const sucio =
@@ -308,9 +296,7 @@ export function ProfessionalProfileForm() {
           detalle={`Hasta ${MAX_SPECIALTIES}. Son el filtro con el que los pacientes buscan en el catálogo.`}
         >
           <fieldset className="grid gap-3">
-            <legend className="sr-only">
-              Especialidades (elegí hasta {MAX_SPECIALTIES})
-            </legend>
+            <legend className="sr-only">Especialidades (elegí hasta {MAX_SPECIALTIES})</legend>
             <div className="flex flex-wrap gap-2">
               {specialties.map((s) => {
                 const active = selectedIds.includes(s.id);
@@ -348,7 +334,10 @@ export function ProfessionalProfileForm() {
           titulo="Formación"
           detalle="Tus títulos, residencias y posgrados. Se muestran en tu perfil público, del más reciente al más viejo."
         >
-          <EducationEditor rows={education} onChange={setEducation} error={errors.education}
+          <EducationEditor
+            rows={education}
+            onChange={setEducation}
+            error={errors.education}
             errorRow={educationErrorRow}
           />
         </Seccion>
@@ -464,13 +453,7 @@ function Seccion({
  * completar todo el formulario y no cambiar nada. Se dice acá, al lado de lo que
  * se está editando, y no solo en el panel.
  */
-function EstadoMatricula({
-  status,
-  licenseNumber,
-}: {
-  status: string;
-  licenseNumber: string;
-}) {
+function EstadoMatricula({ status, licenseNumber }: { status: string; licenseNumber: string }) {
   const validado = status === 'VALIDADO';
 
   const texto: Record<string, string> = {

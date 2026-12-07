@@ -1,6 +1,5 @@
 import { apiError } from './apiError';
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL as string;
+import { API_BASE_URL } from './baseUrl';
 
 /** Mensaje cuando el request ni siquiera llegó al servidor (sin red, servidor dormido). */
 export const NETWORK_ERROR_MESSAGE =

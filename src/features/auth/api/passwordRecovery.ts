@@ -3,8 +3,7 @@ import type {
   PasswordRecoveryResponse,
   ResetPasswordInput,
 } from '../types/passwordRecovery';
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL as string;
+import { API_BASE_URL } from '../../../shared/api/baseUrl';
 
 /** `code` que manda el backend cuando el cambio falló **después** de canjear el
  *  enlace del mail: el enlace ya se gastó y reintentar no sirve (ENG-142). */
