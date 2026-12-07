@@ -9,12 +9,36 @@ const valid = {
   lastName: 'García',
   specialty: 'Cardiología',
   licenseNumber: 'MP-12345',
+  dni: '30123456',
+  licenseJurisdiction: 'CORDOBA',
   acceptedLegal: true,
 };
 
 describe('registerProfessionalSchema', () => {
   it('acepta datos válidos', () => {
     expect(registerProfessionalSchema.safeParse(valid).success).toBe(true);
+  });
+
+  describe('DNI y jurisdicción (ENG-243)', () => {
+    it('acepta el DNI con puntos y lo deja solo con dígitos', () => {
+      const res = registerProfessionalSchema.safeParse({ ...valid, dni: '30.123.456' });
+      expect(res.success && res.data.dni).toBe('30123456');
+    });
+
+    it('rechaza un DNI que no tiene 7 u 8 dígitos y apunta al campo', () => {
+      const res = registerProfessionalSchema.safeParse({ ...valid, dni: '123' });
+      expect(res.success).toBe(false);
+      if (!res.success) expect(res.error.issues[0]?.path).toEqual(['dni']);
+    });
+
+    it('pide elegir la jurisdicción', () => {
+      const res = registerProfessionalSchema.safeParse({ ...valid, licenseJurisdiction: '' });
+      expect(res.success).toBe(false);
+      if (!res.success) {
+        expect(res.error.issues[0]?.path).toEqual(['licenseJurisdiction']);
+        expect(res.error.issues[0]?.message).toBe('Elegí la jurisdicción que otorgó tu matrícula');
+      }
+    });
   });
 
   it('rechaza email con formato inválido', () => {
