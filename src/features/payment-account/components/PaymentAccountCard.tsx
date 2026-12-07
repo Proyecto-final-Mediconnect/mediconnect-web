@@ -60,10 +60,12 @@ export function PaymentAccountCard() {
       className="grid gap-3 rounded-[14px] border border-line bg-white p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-base font-bold text-brand-deep">Cuenta de cobro</h2>
+        <h2 className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">
+          Cuenta de cobro
+        </h2>
         {view && (
           <span
-            className={`rounded-full px-2.5 py-1 text-xs font-bold ${ESTADOS[view.status].tono}`}
+            className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${ESTADOS[view.status].tono}`}
           >
             {ESTADOS[view.status].chip}
           </span>
@@ -101,7 +103,7 @@ export function PaymentAccountCard() {
                 type="checkbox"
                 checked={acepta}
                 onChange={(e) => setAcepta(e.target.checked)}
-                className="mt-0.5"
+                className="mt-0.5 size-[18px] shrink-0 accent-brand"
               />
               <span>
                 Acepto los términos de cobro: MediConnect descuenta su comisión de cada pago (10 %
