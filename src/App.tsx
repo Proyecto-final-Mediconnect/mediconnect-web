@@ -1,11 +1,6 @@
+import { lazy } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { RequireAuth } from './features/auth/components/RequireAuth';
-import { VideoConsultationPreviewPage } from './dev/VideoConsultationPreviewPage';
-import { AdminDashboardPage } from './pages/AdminDashboardPage';
-import { AdminLicensesPage } from './pages/AdminLicensesPage';
-import { AdminPlatformPage } from './pages/AdminPlatformPage';
-import { AdminProfessionalDetailPage } from './pages/AdminProfessionalDetailPage';
-import { AdminProfessionalsPage } from './pages/AdminProfessionalsPage';
 import { AppointmentConfirmedPage } from './pages/AppointmentConfirmedPage';
 import { AppointmentDetailPage } from './pages/AppointmentDetailPage';
 import { BookAppointmentPage } from './pages/BookAppointmentPage';
@@ -36,7 +31,39 @@ import { PatientProfessionalProfilePage } from './pages/PatientProfessionalProfi
 import { PatientProfilePage } from './pages/PatientProfilePage';
 import { RegisterPage } from './pages/RegisterPage';
 import { ResetPasswordPage } from './pages/ResetPasswordPage';
-import { VideoConsultationPage } from './pages/VideoConsultationPage';
+
+/**
+ * Pantallas que se bajan recién cuando se abren (`lazy`): las del administrador,
+ * que usa una sola persona, y la videoconsulta, que trae la integración con Daily.
+ * El resto va en el paquete principal: separarlas todas agrega una espera en
+ * cada navegación y casi no achica la primera carga, que es React, el router y
+ * Sentry.
+ */
+const VideoConsultationPreviewPage = lazy(() =>
+  import('./dev/VideoConsultationPreviewPage').then((m) => ({
+    default: m.VideoConsultationPreviewPage,
+  })),
+);
+const AdminDashboardPage = lazy(() =>
+  import('./pages/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage })),
+);
+const AdminLicensesPage = lazy(() =>
+  import('./pages/AdminLicensesPage').then((m) => ({ default: m.AdminLicensesPage })),
+);
+const AdminPlatformPage = lazy(() =>
+  import('./pages/AdminPlatformPage').then((m) => ({ default: m.AdminPlatformPage })),
+);
+const AdminProfessionalDetailPage = lazy(() =>
+  import('./pages/AdminProfessionalDetailPage').then((m) => ({
+    default: m.AdminProfessionalDetailPage,
+  })),
+);
+const AdminProfessionalsPage = lazy(() =>
+  import('./pages/AdminProfessionalsPage').then((m) => ({ default: m.AdminProfessionalsPage })),
+);
+const VideoConsultationPage = lazy(() =>
+  import('./pages/VideoConsultationPage').then((m) => ({ default: m.VideoConsultationPage })),
+);
 
 function App() {
   return (

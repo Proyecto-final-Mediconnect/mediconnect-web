@@ -142,6 +142,19 @@ services:
       # (no todos los navegadores aceptan comodines en este header) y la
       # delegación la completa el `allow` del iframe (`DailyPrebuiltFrame`).
       # Compartir pantalla (`display-capture`) va igual.
+      # Caché. Vite nombra `/assets/*` con un hash del contenido: un archivo nunca
+      # cambia bajo el mismo nombre, así que se guarda un año y la segunda visita
+      # no lo vuelve a bajar. El HTML y los archivos sin hash (logo, favicon) se
+      # revalidan siempre, o un deploy no se vería hasta vaciar la caché.
+      # Para el mismo header, Render aplica el último path que coincide: por eso
+      # `/*` va antes que `/assets/*`. Igual que el resto, mientras no haya
+      # Blueprint hay que cargarlos a mano en Settings → Headers.
+      - path: /*
+        name: Cache-Control
+        value: no-cache
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=31536000, immutable
       - path: /*
         name: Permissions-Policy
         value: camera=(self "https://mediconnecttesis.daily.co"), microphone=(self "https://mediconnecttesis.daily.co"), display-capture=(self "https://mediconnecttesis.daily.co"), geolocation=()
