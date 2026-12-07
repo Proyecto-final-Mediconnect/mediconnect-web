@@ -310,8 +310,9 @@ export function AppShell({ title, displayTitle = false, children }: AppShellProp
               ))}
 
               {/* La videoconsulta cierra el primer bloque: es lo que sigue a un
-                  turno, no una sección aparte. */}
-              {i === 0 && (
+                  turno, no una sección aparte. El administrador no tiene turnos,
+                  así que no la ve: le quedaba deshabilitada en el menú. */}
+              {i === 0 && tieneTurnos && (
                 <VideoconsultaLink appointmentId={proxima?.id ?? null} enVivo={enCurso !== null} />
               )}
             </div>
