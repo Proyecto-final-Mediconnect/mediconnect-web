@@ -6,7 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { MediPassPage } from './MediPassPage';
-import { MOCK_VITAL_BLOCK } from '../features/medipass/lib/mockMediPass';
+import { MOCK_VITAL_BLOCK } from '../test/fixtures/mediPass';
 
 /**
  * El MediPass del paciente con la API (ENG-135): el código y el bloque vital

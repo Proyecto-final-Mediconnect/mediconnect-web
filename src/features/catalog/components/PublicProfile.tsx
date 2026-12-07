@@ -203,7 +203,7 @@ function Cabecera({
           </p>
         )}
 
-        {/* La calificación, solo si hay reseñas aprobadas (ENG-82). Sin ellas el
+        {/* La calificación, solo si hay reseñas publicadas (ENG-82). Sin ellas el
             hueco no se nota: el bloque de datos es una fila flexible, no una
             grilla de tres columnas fijas. */}
         <dl className="mt-5 flex flex-wrap gap-x-11 gap-y-4">
