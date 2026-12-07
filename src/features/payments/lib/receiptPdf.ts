@@ -1,3 +1,5 @@
+import type { PublicConfig } from '../../../shared/config/publicConfig';
+import { chargeLines } from './checkout';
 import type { TDocumentDefinitions } from 'pdfmake/interfaces';
 import { formatLongDate } from '../../appointments/lib/myAppointments';
 import { formatPrice } from '../../appointments/lib/weeks';
@@ -45,11 +47,14 @@ export function receiptPdf({
   receipt,
   confirmedAt,
   appointment,
+  commission,
   ahora,
 }: {
   receipt: PaymentReceipt;
   confirmedAt: string | null | undefined;
   appointment: Appointment;
+  /** Quién paga la comisión (`GET /config`): el mismo desglose que en pantalla. */
+  commission?: PublicConfig['commission'];
   ahora?: Date;
 }): TDocumentDefinitions {
   const fechaPago = instante(confirmedAt);
@@ -105,7 +110,12 @@ export function receiptPdf({
               concepto: 'N.º de operación de MercadoPago',
               valor: receipt.operationId ?? '—',
             },
-            { concepto: 'Importe', valor: importe, destacado: true },
+            // ENG-212: consulta, cargo de servicio y total, como en pantalla.
+            ...chargeLines(receipt.amount, 'Consulta', commission, 'Total pagado').map((linea) => ({
+              concepto: linea.label,
+              valor: linea.display ?? formatPrice(linea.amount, receipt.currency),
+              ...(linea.isTotal ? { destacado: true } : {}),
+            })),
           ]),
         ),
       ),

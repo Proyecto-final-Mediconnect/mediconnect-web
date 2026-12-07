@@ -26,6 +26,7 @@ import {
 import { reprogramHeadline, showsReason } from '../lib/reprogramCause';
 import { appointmentTimeline, cuando, type TimelineStep } from '../lib/timeline';
 import { formatPrice } from '../lib/weeks';
+import { EarningsBreakdown } from './EarningsBreakdown';
 import type { Appointment } from '../types/appointment';
 import { CancelAppointmentDialog } from './agenda/CancelAppointmentDialog';
 import { FullRefundDialog } from './agenda/FullRefundDialog';
@@ -233,6 +234,15 @@ export function AppointmentDetail({
           <Dato titulo="Modalidad">Videoconsulta</Dato>
           <Dato titulo="Precio">{formatPrice(appointment.price, appointment.currency)}</Dato>
         </dl>
+
+        {/* ENG-212: solo el profesional del turno recibe `earnings`. */}
+        {!isPatient && appointment.earnings && (
+          <EarningsBreakdown
+            price={appointment.price}
+            currency={appointment.currency}
+            earnings={appointment.earnings}
+          />
+        )}
 
         {choosing && (
           <div

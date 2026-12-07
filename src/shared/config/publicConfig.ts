@@ -22,6 +22,15 @@ export interface PublicConfig {
     maxFullRefundHours: number;
     minPartialRefundPercent: number;
   };
+  /**
+   * Comisión de la plataforma (ENG-212, ADR-019 §2). La paga el profesional:
+   * el paciente paga el precio publicado. Los porcentajes no se repiten en la web.
+   */
+  commission: {
+    firstConsultationPercent: number;
+    followUpPercent: number;
+    paidBy: 'PROFESIONAL';
+  };
 }
 
 export const PUBLIC_CONFIG_KEY = ['public-config'] as const;

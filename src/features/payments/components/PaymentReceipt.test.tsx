@@ -36,6 +36,17 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+describe('PaymentReceipt: desglose (ENG-212)', () => {
+  it('test_should_show_price_free_service_fee_and_total_given_paid_receipt', () => {
+    render(<PaymentReceipt receipt={receipt} confirmedAt="2026-11-15T15:00:00Z" />);
+
+    const fila = (titulo: string) => screen.getByText(titulo).closest('div');
+    expect(fila('Consulta')).toHaveTextContent(/18\.000/);
+    expect(fila('Cargo de servicio')).toHaveTextContent('Sin cargo');
+    expect(fila('Total pagado')).toHaveTextContent(/18\.000/);
+  });
+});
+
 describe('PaymentReceipt: comprobante en PDF', () => {
   it('sin el turno no ofrece descargarlo', () => {
     render(<PaymentReceipt receipt={receipt} confirmedAt="2026-11-15T15:00:00Z" />);

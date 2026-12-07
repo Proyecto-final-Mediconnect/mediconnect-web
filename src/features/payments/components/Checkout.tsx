@@ -6,12 +6,9 @@ import type { Appointment } from '../../appointments/types/appointment';
 import { horaAR } from '../../appointments/lib/timeline';
 import { useSession } from '../../auth/hooks/useSession';
 import { useStartCheckout } from '../hooks/usePayment';
+import { usePublicConfig } from '../../../shared/config/publicConfig';
 import { amountLinesFor, PAYMENT_METHODS, payabilityOf } from '../lib/checkout';
-import {
-  abrirPestanaDePago,
-  marcarPagoEnPestana,
-  olvidarPagoEnPestana,
-} from '../lib/checkoutTab';
+import { abrirPestanaDePago, marcarPagoEnPestana, olvidarPagoEnPestana } from '../lib/checkoutTab';
 import { PaymentWaiting } from './PaymentWaiting';
 
 /**
@@ -111,7 +108,7 @@ export function Checkout({
   }
 
   const profesional = counterpartOf(appointment, user?.id ?? null);
-  const lineas = amountLinesFor(appointment);
+  const lineas = amountLinesFor(appointment, usePublicConfig()?.commission);
   const pagable = payabilityOf(appointment);
 
   if (pagable.kind !== 'PAYABLE') {
@@ -255,7 +252,7 @@ export function Checkout({
                     : 'text-sm font-semibold text-ink'
                 }
               >
-                {formatPrice(linea.amount, appointment.currency)}
+                {linea.display ?? formatPrice(linea.amount, appointment.currency)}
               </dd>
             </div>
           ))}

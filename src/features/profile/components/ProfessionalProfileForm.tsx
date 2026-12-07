@@ -1,3 +1,4 @@
+import { PriceNetPreview } from './PriceNetPreview';
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { Navigate } from 'react-router-dom';
 import { usePublicConfig } from '../../../shared/config/publicConfig';
@@ -368,6 +369,7 @@ export function ProfessionalProfileForm() {
               <p className="text-[13px] text-danger">{errors.consultationPrice}</p>
             )}
           </div>
+          {currency && <PriceNetPreview price={priceNumber} currency={currency} />}
         </Seccion>
 
         {updateProfile.isError && (
