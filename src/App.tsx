@@ -4,6 +4,7 @@ import { VideoConsultationPreviewPage } from './dev/VideoConsultationPreviewPage
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
 import { AdminLicensesPage } from './pages/AdminLicensesPage';
 import { AdminPlatformPage } from './pages/AdminPlatformPage';
+import { AdminEarningsPage } from './pages/AdminEarningsPage';
 import { AdminProfessionalDetailPage } from './pages/AdminProfessionalDetailPage';
 import { AdminProfessionalsPage } from './pages/AdminProfessionalsPage';
 import { AppointmentConfirmedPage } from './pages/AppointmentConfirmedPage';
@@ -129,6 +130,15 @@ function App() {
         element={
           <RequireAuth allow={['ADMINISTRADOR']}>
             <AdminPlatformPage />
+          </RequireAuth>
+        }
+      />
+      {/* Recaudación por profesional (ENG-251). */}
+      <Route
+        path="/admin/recaudacion"
+        element={
+          <RequireAuth allow={['ADMINISTRADOR']}>
+            <AdminEarningsPage />
           </RequireAuth>
         }
       />

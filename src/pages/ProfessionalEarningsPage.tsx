@@ -8,19 +8,17 @@ import {
   earningChip,
   monthLabel,
   ORDER_OPTIONS,
-  PERIOD_OPTIONS,
   periodRange,
   releaseLabel,
-  shiftMonth,
   shortDateAR,
   STATE_OPTIONS,
   type PeriodKind,
 } from '../features/earnings/lib/earnings';
 import type { EarningsFilters, EarningsView, MyDebtsView } from '../features/earnings/types';
 import { formatMoney } from '../shared/lib/formatMoney';
+import { PeriodPicker } from '../features/earnings/components/PeriodPicker';
 import { Button } from '../shared/ui/Button';
 import { DashboardLayout } from './DashboardLayout';
-import { todayAR } from '../shared/lib/dates';
 
 const TONOS = {
   ok: 'bg-surface-teal text-brand-hover',
@@ -30,9 +28,6 @@ const TONOS = {
 
 const SELECT =
   'rounded-full border border-line-strong bg-white px-3.5 py-2 text-sm font-semibold text-brand-deep focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand';
-
-const FECHA =
-  'rounded-full border border-line-strong bg-white px-3.5 py-1.5 text-sm font-semibold text-brand-deep focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand';
 
 /**
  * Mis cobros (ENG-194): lo cobrado, lo reembolsado y el neto del período, y el
@@ -65,7 +60,6 @@ export function ProfessionalEarningsPage() {
   const { from, to } = valido ? periodo : { from: '', to: '' };
   const cobros = useMyEarnings(from, to, pagina, filtros, valido);
   const deudas = useMyDebts();
-  const esteMes = mes >= currentMonth();
   const hayFiltros = !!(filtros.estado || filtros.paciente);
 
   function cambiar(cambio: () => void) {
@@ -103,81 +97,16 @@ export function ProfessionalEarningsPage() {
           className="grid gap-3 rounded-[14px] border border-line bg-white p-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <label>
-                <span className="sr-only">Período</span>
-                <select
-                  value={tipo}
-                  onChange={(e) => cambiar(() => setTipo(e.target.value as PeriodKind))}
-                  className={SELECT}
-                >
-                  {PERIOD_OPTIONS.map((o) => (
-                    <option key={o.value} value={o.value}>
-                      {o.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              {tipo === 'MES' && (
-                <div
-                  role="group"
-                  aria-label="Mes"
-                  className="inline-flex items-center gap-1 rounded-full border border-line-strong bg-white p-0.5"
-                >
-                  <button
-                    type="button"
-                    onClick={() => cambiar(() => setMes((m) => shiftMonth(m, -1)))}
-                    aria-label="Mes anterior"
-                    className="rounded-full px-3 py-1 text-sm font-bold text-brand-deep hover:bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-                  >
-                    ‹
-                  </button>
-                  <span className="min-w-[140px] text-center text-sm font-semibold text-brand-deep">
-                    {monthLabel(mes)}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => cambiar(() => setMes((m) => shiftMonth(m, 1)))}
-                    disabled={esteMes}
-                    aria-label="Mes siguiente"
-                    className="rounded-full px-3 py-1 text-sm font-bold text-brand-deep hover:bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    ›
-                  </button>
-                </div>
-              )}
-
-              {tipo === 'RANGO' && (
-                <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
-                  <label className="flex items-center gap-2">
-                    Desde
-                    <input
-                      type="date"
-                      value={rango.desde}
-                      max={rango.hasta || todayAR()}
-                      onChange={(e) =>
-                        cambiar(() => setRango((r) => ({ ...r, desde: e.target.value })))
-                      }
-                      className={FECHA}
-                    />
-                  </label>
-                  <label className="flex items-center gap-2">
-                    Hasta
-                    <input
-                      type="date"
-                      value={rango.hasta}
-                      min={rango.desde || undefined}
-                      max={todayAR()}
-                      onChange={(e) =>
-                        cambiar(() => setRango((r) => ({ ...r, hasta: e.target.value })))
-                      }
-                      className={FECHA}
-                    />
-                  </label>
-                </div>
-              )}
-            </div>
+            <PeriodPicker
+              value={{ tipo, mes, ...rango }}
+              onChange={(p) =>
+                cambiar(() => {
+                  setTipo(p.tipo);
+                  setMes(p.mes);
+                  setRango({ desde: p.desde, hasta: p.hasta });
+                })
+              }
+            />
 
             <Button
               variant="secondary"
