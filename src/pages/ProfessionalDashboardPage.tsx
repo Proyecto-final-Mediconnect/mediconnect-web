@@ -19,6 +19,7 @@ import {
   recentCounterparts,
   upcomingAgenda,
 } from '../features/dashboard/lib/dashboard';
+import { SplitActivationBanner } from '../features/payment-account/components/SplitActivationBanner';
 import { useMyProfile } from '../features/profile/hooks/useProfile';
 import { useMySchedule } from '../features/schedule/hooks/useSchedule';
 import { useNow } from '../shared/hooks/useNow';
@@ -80,6 +81,8 @@ export function ProfessionalDashboardPage() {
       }
     >
       <div className="grid gap-8">
+        {/* ENG-255: sin cuenta de MercadoPago vinculada, con el split no recibe reservas. */}
+        <SplitActivationBanner linkTo="/profesional/cobros" />
         {tareas.length > 0 && <PendingTaskList tasks={tareas} />}
 
         <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_360px] 2xl:grid-cols-[minmax(0,1fr)_400px]">
