@@ -178,7 +178,7 @@ function Contenido({
         <Total
           etiqueta="Neto a profesionales"
           valor={monto(totals.neto)}
-          detalle={`Costo de MercadoPago ${monto(totals.costoMercadoPago)}${
+          detalle={`Cargo de MercadoPago ${monto(totals.costoMercadoPago)}${
             totals.aLiberar > 0 ? ` · ${monto(totals.aLiberar)} a liberar` : ''
           }`}
         />
