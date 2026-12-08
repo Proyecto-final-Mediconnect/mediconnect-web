@@ -1,0 +1,15 @@
+/** Estado de la cuenta de MercadoPago del profesional (ENG-209, ADR-019). */
+export type PaymentAccountStatus = 'SIN_VINCULAR' | 'VINCULADA' | 'REVOCADA' | 'ERROR';
+
+export interface PaymentAccountView {
+  /** Si el backend tiene configurada la vinculación en este entorno. */
+  available: boolean;
+  status: PaymentAccountStatus;
+  mpUserId: string | null;
+  linkedAt: string | null;
+  /** `false`: cuenta o credenciales de prueba. */
+  liveMode: boolean | null;
+}
+
+/** Cómo volvió de MercadoPago: `?vinculacion=` de la pantalla. */
+export type LinkOutcome = 'ok' | 'cancelado' | 'vencido' | 'en-uso' | 'error';
