@@ -117,13 +117,13 @@ export interface AppointmentEarnings {
   commissionPercent: number;
   isFirstConsultation: boolean;
   commission: number;
-  /** Precio − comisión, antes del costo de MercadoPago. */
+  /** Precio − comisión, antes del cargo de MercadoPago. */
   netBeforeMercadoPago: number;
   /** `null` hasta que MercadoPago acredita el pago. */
   mercadopagoFee: number | null;
   /** Deuda con la plataforma descontada de este cobro. */
   debtRecovered: number;
-  /** `null` hasta que MercadoPago informa su costo. */
+  /** `null` hasta que MercadoPago informa su cargo. */
   net: number | null;
 }
 
