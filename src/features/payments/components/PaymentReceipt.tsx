@@ -1,3 +1,5 @@
+import { usePublicConfig } from '../../../shared/config/publicConfig';
+import { chargeLines } from '../lib/checkout';
 import { useState } from 'react';
 import { cuando } from '../../appointments/lib/timeline';
 import { formatPrice } from '../../appointments/lib/weeks';
@@ -30,6 +32,7 @@ export function PaymentReceipt({
 }) {
   const fecha = cuando(confirmedAt);
   const pdf = useDescargaPdf();
+  const commission = usePublicConfig()?.commission;
 
   return (
     <section
@@ -49,11 +52,14 @@ export function PaymentReceipt({
         </span>
       </header>
       <dl className="grid gap-[11px] px-[22px] py-[18px] text-sm font-medium text-ink">
-        <Fila titulo="Importe">
-          <span className="font-bold text-brand-deep">
-            {formatPrice(receipt.amount, receipt.currency)}
-          </span>
-        </Fila>
+        {/* ENG-212: el mismo desglose que en el checkout. */}
+        {chargeLines(receipt.amount, 'Consulta', commission, 'Total pagado').map((linea) => (
+          <Fila key={linea.label} titulo={linea.label}>
+            <span className={linea.isTotal ? 'font-bold text-brand-deep' : undefined}>
+              {linea.display ?? formatPrice(linea.amount, receipt.currency)}
+            </span>
+          </Fila>
+        ))}
         <Fila titulo="Medio">{paymentMethodLabel(receipt.method)}</Fila>
         {fecha && <Fila titulo="Fecha">{fecha}</Fila>}
       </dl>
@@ -65,7 +71,7 @@ export function PaymentReceipt({
           <ExportPdfButton
             onClick={() =>
               void pdf.descargar(() => ({
-                doc: receiptPdf({ receipt, confirmedAt, appointment }),
+                doc: receiptPdf({ receipt, confirmedAt, appointment, commission }),
                 archivo: `${nombreDeArchivo('comprobante mediconnect', appointment.date)}.pdf`,
               }))
             }

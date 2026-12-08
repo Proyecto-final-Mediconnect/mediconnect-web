@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   amountLinesFor,
   canPay,
+  chargeLines,
   checkoutResultOf,
   findAppointment,
   payabilityOf,
@@ -10,6 +11,7 @@ import {
   paymentOutcomeOf,
 } from './checkout';
 import type { Appointment } from '../../appointments/types/appointment';
+import { TEST_PUBLIC_CONFIG } from '../../../shared/config/testPublicConfig';
 import type { PaymentStatusView } from '../types/payment';
 
 const AHORA = new Date('2026-09-03T12:00:00Z');
@@ -77,6 +79,29 @@ describe('amountLinesFor', () => {
 
     expect(total?.amount).toBe(12000);
     expect(lineas.filter((l) => !l.isTotal)).toHaveLength(1);
+  });
+
+  it('test_should_show_service_fee_as_free_given_commission_paid_by_professional', () => {
+    // ENG-212: la comisión la paga el profesional (lo dice `GET /config`).
+    const lineas = amountLinesFor(turno(), TEST_PUBLIC_CONFIG.commission);
+
+    expect(lineas).toEqual([
+      { label: 'Consulta de 30 minutos', amount: 12000 },
+      { label: 'Cargo de servicio', amount: 0, display: 'Sin cargo' },
+      { label: 'Total', amount: 12000, isTotal: true },
+    ]);
+  });
+});
+
+describe('chargeLines', () => {
+  it('test_should_use_given_labels_given_receipt', () => {
+    const lineas = chargeLines(18000, 'Consulta', TEST_PUBLIC_CONFIG.commission, 'Total pagado');
+
+    expect(lineas.map((l) => [l.label, l.display ?? l.amount])).toEqual([
+      ['Consulta', 18000],
+      ['Cargo de servicio', 'Sin cargo'],
+      ['Total pagado', 18000],
+    ]);
   });
 });
 

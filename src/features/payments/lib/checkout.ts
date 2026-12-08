@@ -1,4 +1,5 @@
 import type { Appointment } from '../../appointments/types/appointment';
+import type { PublicConfig } from '../../../shared/config/publicConfig';
 import type { CheckoutResult, PaymentStatusView } from '../types/payment';
 
 /**
@@ -107,24 +108,47 @@ export function canPay(appointment: Appointment, now: Date = new Date()): boolea
 }
 
 /**
- * Detalle del importe.
+ * Detalle del importe que ve el paciente (ENG-212).
  *
- * Hoy es una sola línea: **MediConnect no agrega ningún cargo propio**. Se
- * devuelve como lista igual porque el checkout de MercadoPago puede sumar costos
- * de financiación; esos los muestra MercadoPago en su pantalla.
+ * La comisión de MediConnect la paga el profesional (ADR-019 §2): el paciente
+ * paga el precio publicado, así que el cargo de servicio va "Sin cargo" y el
+ * total es el precio. Quién paga la comisión lo dice el backend (`GET /config`):
+ * mientras no llegó, no se afirma nada y se muestra solo consulta y total. Los
+ * costos de financiación de MercadoPago los muestra MercadoPago en su pantalla.
  */
 export interface AmountLine {
   label: string;
   amount: number;
+  /** Texto en lugar del monto ("Sin cargo"). */
+  display?: string;
   /** Renglón del total: se resalta y no se suma otra vez. */
   isTotal?: boolean;
 }
 
-export function amountLinesFor(appointment: Appointment): AmountLine[] {
+export function chargeLines(
+  price: number,
+  consultationLabel: string,
+  commission: PublicConfig['commission'] | undefined,
+  totalLabel = 'Total',
+): AmountLine[] {
   return [
-    { label: `Consulta de ${appointment.durationMinutes} minutos`, amount: appointment.price },
-    { label: 'Total', amount: appointment.price, isTotal: true },
+    { label: consultationLabel, amount: price },
+    ...(commission?.paidBy === 'PROFESIONAL'
+      ? [{ label: 'Cargo de servicio', amount: 0, display: 'Sin cargo' }]
+      : []),
+    { label: totalLabel, amount: price, isTotal: true },
   ];
+}
+
+export function amountLinesFor(
+  appointment: Appointment,
+  commission?: PublicConfig['commission'],
+): AmountLine[] {
+  return chargeLines(
+    appointment.price,
+    `Consulta de ${appointment.durationMinutes} minutos`,
+    commission,
+  );
 }
 
 /** El turno de `id` dentro de la lista de "Mis turnos". */

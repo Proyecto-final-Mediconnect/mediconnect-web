@@ -15,3 +15,12 @@ describe('formatMoney', () => {
     expect(formatMoney(15000, 'USD')).not.toMatch(/[A-Z]\d/);
   });
 });
+
+describe('formatMoney con centavos (ENG-212)', () => {
+  it('test_should_show_cents_only_when_present_given_two_decimals', () => {
+    expect(formatMoney(980.55, 'ARS', 2)).toBe('$980,55');
+    expect(formatMoney(1500, 'ARS', 2)).toBe('$1.500');
+    // Sin el parámetro, los precios siguen sin centavos.
+    expect(formatMoney(980.55, 'ARS')).toBe('$981');
+  });
+});

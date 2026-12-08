@@ -104,6 +104,27 @@ export interface Appointment {
    * reprogramar hasta acá. `null` si no está `CONFIRMADO`.
    */
   fullRefundUntil: string | null;
+  /**
+   * ENG-212: cuánto le queda al profesional de este turno. Solo viene para el
+   * profesional del turno; `null` para el paciente y en turnos anteriores a la
+   * comisión.
+   */
+  earnings?: AppointmentEarnings | null;
+}
+
+/** El desglose del turno para el profesional, calculado por el backend (ENG-212). */
+export interface AppointmentEarnings {
+  commissionPercent: number;
+  isFirstConsultation: boolean;
+  commission: number;
+  /** Precio − comisión, antes del cargo de MercadoPago. */
+  netBeforeMercadoPago: number;
+  /** `null` hasta que MercadoPago acredita el pago. */
+  mercadopagoFee: number | null;
+  /** Deuda con la plataforma descontada de este cobro. */
+  debtRecovered: number;
+  /** `null` hasta que MercadoPago informa su cargo. */
+  net: number | null;
 }
 
 /** El reembolso de un turno, tal como quedó registrado (ENG-174). */
