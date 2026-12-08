@@ -49,6 +49,7 @@ export function PaymentAccountCard() {
 
   const resultado = RESULTADOS[params.get('vinculacion') as LinkOutcome] ?? null;
   const view = cuenta.data;
+  const pendientes = view?.upcomingSplitAppointments ?? 0;
   // Un cuerpo sin `status` no es una cuenta: no se muestra nada inventado.
   if (cuenta.isPending || (view && !('status' in view))) return null;
 
@@ -160,8 +161,25 @@ export function PaymentAccountCard() {
         onConfirm={() => desvincular.mutate(undefined, { onSettled: () => setConfirmando(false) })}
         onCancel={() => setConfirmando(false)}
       >
-        Mientras no vincules otra cuenta, tus pacientes no van a poder pagar turnos nuevos. Los
-        turnos ya pagados no cambian.
+        <p>
+          Mientras no vincules otra cuenta, tus pacientes no van a poder pagar turnos nuevos.
+          {!pendientes && ' Los turnos ya pagados no cambian.'}
+        </p>
+        {pendientes > 0 && (
+          <p
+            role="alert"
+            className="mt-3 rounded-[12px] border border-tag-warm-dot/40 bg-tag-warm px-4 py-3 text-sm text-tag-warm-ink"
+          >
+            <span className="font-semibold">
+              {pendientes === 1
+                ? 'Tenés 1 turno pagado que todavía se puede cancelar.'
+                : `Tenés ${pendientes} turnos pagados que todavía se pueden cancelar.`}
+            </span>{' '}
+            Sin tu cuenta no podemos devolverlo desde ahí: si se cancela, MediConnect le devuelve la
+            plata al paciente y ese monto te queda como deuda, que se descuenta de tus próximos
+            cobros.
+          </p>
+        )}
       </ConfirmDialog>
     </section>
   );
