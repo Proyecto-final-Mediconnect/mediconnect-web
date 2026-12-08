@@ -420,7 +420,7 @@ describe('AppointmentDetail (ENG-178)', () => {
         String(input).includes(`/appointments/${A_REPROGRAMAR.id}/full-refund`),
       );
       expect(llamada?.[1]).toEqual(expect.objectContaining({ method: 'PATCH' }));
-      expect(await screen.findByText(/Te devolvemos/)).toBeInTheDocument();
+      expect(await screen.findByRole('button', { name: 'Cerrar aviso' })).toBeInTheDocument();
     });
 
     it('el profesional ve que el paciente tiene que elegir, sin botón de reembolso', async () => {
