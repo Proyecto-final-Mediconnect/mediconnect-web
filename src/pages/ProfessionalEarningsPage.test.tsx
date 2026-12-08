@@ -148,6 +148,24 @@ describe('ProfessionalEarningsPage (ENG-194)', () => {
     expect(screen.getByText(/lo que cobra MercadoPago por procesar el pago/)).toBeVisible();
   });
 
+  it('test_should_label_missing_commission_and_fee_given_pre_commission_payment', async () => {
+    const viejo = {
+      ...COBROS,
+      rows: [
+        { ...COBROS.rows[1], commission: null, commissionPercent: null, mercadopagoFee: null },
+      ],
+    };
+    renderPage(() => json(viejo));
+
+    const fila = (await screen.findByRole('cell', { name: 'Marina Quiroga' })).closest('tr')!;
+    expect(within(fila).getByText('Sin comisión')).toHaveAttribute(
+      'title',
+      'Pago anterior a la comisión de MediConnect',
+    );
+    expect(within(fila).getByText('Sin informar')).toBeVisible();
+    expect(within(fila).queryByText('—')).not.toBeInTheDocument();
+  });
+
   it('test_should_warn_about_debt_and_delist_date_given_open_debt', async () => {
     renderPage(() => json(COBROS), {
       totalBalance: 4500,

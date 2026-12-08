@@ -345,7 +345,12 @@ function Contenido({
                       </td>
                       <td className="px-5 py-3 text-right text-muted">
                         {fila.commission == null ? (
-                          '—'
+                          <span
+                            className="text-[12px]"
+                            title="Pago anterior a la comisión de MediConnect"
+                          >
+                            Sin comisión
+                          </span>
                         ) : (
                           <>
                             − {monto(fila.commission)}
@@ -354,7 +359,11 @@ function Contenido({
                         )}
                       </td>
                       <td className="px-5 py-3 text-right text-muted">
-                        {fila.mercadopagoFee == null ? '—' : `− ${monto(fila.mercadopagoFee)}`}
+                        {fila.mercadopagoFee == null ? (
+                          <span className="text-[12px]">Sin informar</span>
+                        ) : (
+                          `− ${monto(fila.mercadopagoFee)}`
+                        )}
                       </td>
                       <td className="px-5 py-3 text-right font-bold text-brand-deep">
                         {monto(fila.net)}
