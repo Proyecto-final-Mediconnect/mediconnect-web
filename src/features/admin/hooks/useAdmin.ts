@@ -1,4 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { getAdminEarnings } from '../api/adminEarningsApi';
 import {
   changeAccountStatus,
   decideLicense,
@@ -101,5 +102,16 @@ export function usePlatformStats(range: { from: string; to: string }) {
     queryFn: () => getPlatformStats(range),
     retry: false,
     placeholderData: (previous) => previous,
+  });
+}
+
+/** Recaudación por profesional del período (ENG-251). */
+export function useAdminEarnings(range: { from: string; to: string }, enabled = true) {
+  return useQuery({
+    queryKey: ['admin', 'earnings', range.from, range.to],
+    queryFn: () => getAdminEarnings(range),
+    retry: false,
+    placeholderData: keepPreviousData,
+    enabled,
   });
 }

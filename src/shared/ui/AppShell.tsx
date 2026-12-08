@@ -134,6 +134,7 @@ const NAV_ADMINISTRADOR: NavItem[][] = [
     { to: '/admin/profesionales', label: 'Profesionales', Icon: IconPacientes },
     { to: '/admin/matriculas', label: 'Matrículas', Icon: IconMatriculas },
     { to: '/admin/plataforma', label: 'Plataforma', Icon: IconPlataforma },
+    { to: '/admin/recaudacion', label: 'Recaudación', Icon: IconCobros },
   ],
 ];
 
