@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { getMyEarnings } from '../api/earningsApi';
+import { getMyDebts, getMyEarnings } from '../api/earningsApi';
 import type { EarningsFilters } from '../types';
 
 /** Cobros del período y filtros elegidos. Mantiene la vista anterior mientras carga la otra. */
@@ -16,4 +16,9 @@ export function useMyEarnings(
     placeholderData: keepPreviousData,
     enabled,
   });
+}
+
+/** Saldo adeudado a MediConnect, si hay (ENG-213). */
+export function useMyDebts() {
+  return useQuery({ queryKey: ['earnings', 'debts'] as const, queryFn: getMyDebts });
 }

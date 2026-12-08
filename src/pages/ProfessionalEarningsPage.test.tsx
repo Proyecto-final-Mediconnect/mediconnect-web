@@ -20,7 +20,18 @@ const COBROS = {
   from: '2026-11-01',
   to: '2026-11-30',
   currency: 'ARS',
-  totals: { cobrado: 36000, reembolsado: 9000, neto: 27000, pendiente: 0, turnos: 2 },
+  totals: {
+    cobrado: 36000,
+    reembolsado: 9000,
+    comision: 2700,
+    costoMercadoPago: 1620,
+    deudaRecuperada: 0,
+    neto: 22680,
+    pendiente: 0,
+    aLiberar: 15120,
+    liberado: 7560,
+    turnos: 2,
+  },
   rows: [
     {
       appointmentId: 't1',
@@ -31,9 +42,15 @@ const COBROS = {
       amount: 18000,
       refunded: 9000,
       refundPending: 0,
-      net: 9000,
+      commissionPercent: 10,
+      commission: 900,
+      mercadopagoFee: 540,
+      debtRecovered: 0,
+      net: 7560,
       state: 'REEMBOLSO_PARCIAL',
       refundPercent: 50,
+      releaseAt: '2026-11-15T13:00:00Z',
+      release: 'LIBERADO',
     },
     {
       appointmentId: 't2',
@@ -44,9 +61,15 @@ const COBROS = {
       amount: 18000,
       refunded: 0,
       refundPending: 0,
-      net: 18000,
+      commissionPercent: 10,
+      commission: 1800,
+      mercadopagoFee: 1080,
+      debtRecovered: 0,
+      net: 15120,
       state: 'COBRADO',
       refundPercent: null,
+      releaseAt: '2026-11-25T13:00:00Z',
+      release: 'A_LIBERAR',
     },
   ],
   pagina: 1,
@@ -63,9 +86,10 @@ function json(body: unknown, status = 200): Response {
   });
 }
 
-function renderPage(cobros: (url: string) => Response) {
+function renderPage(cobros: (url: string) => Response, deudas?: unknown) {
   vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
     const url = String(input);
+    if (url.includes('/me/debts') && deudas) return Promise.resolve(json(deudas));
     if (url.includes('/earnings')) return Promise.resolve(cobros(url));
     if (url.endsWith('/me') && !url.includes('/appointments')) return Promise.resolve(json(SESION));
     if (url.includes('/notifications'))
@@ -101,9 +125,71 @@ describe('ProfessionalEarningsPage (ENG-194)', () => {
     expect(await screen.findByRole('cell', { name: 'Julián Sosa' })).toBeVisible();
     expect(screen.getByText('Reembolsado 50 %')).toBeVisible();
     expect(screen.getByText('Cobrado', { selector: 'span' })).toBeVisible();
-    expect(screen.getByText(/27\.000/)).toBeVisible();
+    // ENG-213: neto, comisión y costos, y cuánto falta liberar.
+    expect(screen.getByText(/22\.680/)).toBeVisible();
+    expect(screen.getByText(/MediConnect \$\s?2\.700/)).toBeVisible();
+    expect(screen.getByText(/15\.120.* a liberar/)).toBeVisible();
     const fetches = vi.mocked(globalThis.fetch).mock.calls.map(([u]) => String(u));
     expect(fetches.some((u) => u.includes('from=2026-11-01&to=2026-11-30'))).toBe(true);
+  });
+
+  it('test_should_show_commission_fee_and_release_per_row_given_conciliation', async () => {
+    renderPage(() => json(COBROS));
+
+    const fila = (await screen.findByRole('cell', { name: 'Marina Quiroga' })).closest('tr')!;
+    expect(within(fila).getByText(/1\.800/)).toBeVisible();
+    expect(within(fila).getByText('10 %')).toBeVisible();
+    expect(within(fila).getByText(/1\.080/)).toBeVisible();
+    expect(within(fila).getByText(/15\.120/)).toBeVisible();
+    expect(within(fila).getByText(/Se libera el 25\/11/)).toBeVisible();
+    const otra = screen.getByRole('cell', { name: 'Julián Sosa' }).closest('tr')!;
+    expect(within(otra).getByText('Disponible')).toBeVisible();
+    expect(screen.getByRole('columnheader', { name: 'Cargo de MercadoPago' })).toBeVisible();
+    expect(screen.getByText(/lo que cobra MercadoPago por procesar el pago/)).toBeVisible();
+  });
+
+  it('test_should_warn_about_debt_and_delist_date_given_open_debt', async () => {
+    renderPage(() => json(COBROS), {
+      totalBalance: 4500,
+      nextDelistAt: '2026-12-05T03:00:00Z',
+      delisted: false,
+      recoveryCapPercent: 50,
+      debts: [],
+    });
+
+    const aviso = await screen.findByRole('status', { name: 'Saldo con MediConnect' });
+    expect(aviso).toHaveTextContent(/4\.500/);
+    expect(aviso).toHaveTextContent(
+      'Lo vamos descontando de tus próximos cobros, hasta el 50 % de cada uno',
+    );
+    expect(aviso).toHaveTextContent(/antes del 0?5\/12/);
+  });
+
+  it('test_should_alert_delisted_given_overdue_debt', async () => {
+    renderPage(() => json(COBROS), {
+      totalBalance: 4500,
+      nextDelistAt: '2026-11-15T03:00:00Z',
+      delisted: true,
+      recoveryCapPercent: 50,
+      debts: [],
+    });
+
+    expect(await screen.findByRole('alert', { name: 'Saldo con MediConnect' })).toHaveTextContent(
+      'Tu perfil no aparece en el catálogo hasta que se salde.',
+    );
+  });
+
+  it('test_should_not_warn_given_no_debt', async () => {
+    renderPage(() => json(COBROS), {
+      totalBalance: 0,
+      nextDelistAt: null,
+      delisted: false,
+      recoveryCapPercent: 50,
+      debts: [],
+    });
+    await screen.findByRole('cell', { name: 'Julián Sosa' });
+
+    expect(screen.queryByLabelText('Saldo con MediConnect')).not.toBeInTheDocument();
   });
 
   it('cambiar de mes pide el período nuevo', async () => {
