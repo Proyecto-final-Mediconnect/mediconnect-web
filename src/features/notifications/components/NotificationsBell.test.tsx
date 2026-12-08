@@ -65,6 +65,7 @@ function renderBell(initial: InAppInbox = INBOX) {
           <Route path="/paciente" element={<NotificationsBell />} />
           <Route path="/mensajes/:conversationId" element={<p>Pantalla del chat</p>} />
           <Route path="/medipass" element={<p>Pantalla del MediPass</p>} />
+          <Route path="/profesional/cobros" element={<p>Pantalla de Mis cobros</p>} />
           <Route
             path="/turnos/:appointmentId"
             element={
@@ -145,6 +146,31 @@ describe('NotificationsBell', () => {
     await user.click(screen.getByRole('button', { name: /^Sin leer: Abrieron tu MediPass/ }));
 
     expect(await screen.findByText('Pantalla del MediPass')).toBeInTheDocument();
+  });
+
+  it('el aviso de la cuenta de MercadoPago lleva a Mis cobros (ENG-257)', async () => {
+    const user = userEvent.setup();
+    renderBell({
+      unreadCount: 1,
+      notifications: [
+        {
+          id: 'n-cuenta',
+          type: 'CUENTA_MERCADOPAGO',
+          appointmentId: null,
+          title: 'Tu cuenta de MercadoPago se desvinculó',
+          body: 'Tu cuenta de MercadoPago se desvinculó de MediConnect. Volvé a vincularla en "Mis cobros" para seguir recibiendo reservas.',
+          createdAt: new Date().toISOString(),
+          readAt: null,
+        },
+      ],
+    });
+
+    await user.click(await screen.findByRole('button', { name: 'Avisos, 1 sin leer' }));
+    await user.click(
+      screen.getByRole('button', { name: /^Sin leer: Tu cuenta de MercadoPago se desvinculó/ }),
+    );
+
+    expect(await screen.findByText('Pantalla de Mis cobros')).toBeInTheDocument();
   });
 
   it('un aviso de turno lleva a ese turno (ENG-208)', async () => {
