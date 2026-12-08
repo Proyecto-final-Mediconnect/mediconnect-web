@@ -3,6 +3,7 @@ import { formatDate, formatPrice } from '../features/appointments/lib/weeks';
 import { cuando } from '../features/appointments/lib/timeline';
 import { downloadEarningsXlsx } from '../features/earnings/api/earningsApi';
 import { useMyDebts, useMyEarnings } from '../features/earnings/hooks/useEarnings';
+import { PaymentAccountCard } from '../features/payment-account/components/PaymentAccountCard';
 import {
   currentMonth,
   earningChip,
@@ -95,6 +96,7 @@ export function ProfessionalEarningsPage() {
       subtitle="Lo que cobraste por tus turnos, lo que se llevó cada parte y lo que te queda. El cobro va directo a tu cuenta de MercadoPago."
     >
       <div className="grid gap-5">
+        <PaymentAccountCard />
         {deudas.data && deudas.data.totalBalance > 0 && (
           <AvisoDeuda deuda={deudas.data} moneda={cobros.data?.currency ?? 'ARS'} />
         )}
