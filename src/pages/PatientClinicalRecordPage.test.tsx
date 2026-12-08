@@ -180,7 +180,7 @@ describe('PatientClinicalRecordPage', () => {
   it('sin turno en la lista se muestra igual, sin nombre', async () => {
     renderPage([turno('otro-paciente')]);
 
-    expect(await screen.findByText(/cada entrada queda sellada/i)).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Historia clínica' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Julián Sosa' })).not.toBeInTheDocument();
   });
 
