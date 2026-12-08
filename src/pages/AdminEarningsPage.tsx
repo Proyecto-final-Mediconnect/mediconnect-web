@@ -26,7 +26,7 @@ const COLUMNAS: { key: EarningsColumn; label: string; numero: boolean }[] = [
   { key: 'cobrado', label: 'Cobrado', numero: true },
   { key: 'reembolsado', label: 'Reembolsado', numero: true },
   { key: 'comision', label: 'Comisión', numero: true },
-  { key: 'costoMercadoPago', label: 'Costo MP', numero: true },
+  { key: 'costoMercadoPago', label: 'Cargo de MercadoPago', numero: true },
   { key: 'neto', label: 'Neto profesional', numero: true },
   { key: 'aLiberar', label: 'A liberar', numero: true },
   { key: 'saldoAdeudado', label: 'Saldo adeudado', numero: true },
@@ -306,6 +306,10 @@ function Contenido({
               </tfoot>
             </table>
           </div>
+          <p className="border-t border-line-soft px-5 py-3 text-xs text-muted">
+            <span className="font-semibold">Cargo de MercadoPago:</span> lo que cobra MercadoPago
+            por procesar cada pago. Lo descuenta solo, del lado del profesional.
+          </p>
         </section>
       )}
     </>
