@@ -235,8 +235,22 @@ export function AppointmentDetail({
           <Dato titulo="Precio">{formatPrice(appointment.price, appointment.currency)}</Dato>
         </dl>
 
-        {/* ENG-212: solo el profesional del turno recibe `earnings`. */}
-        {!isPatient && appointment.earnings && (
+        {/* ENG-212: solo el profesional del turno recibe `earnings`. En un turno
+            cancelado el desglose sobre el precio completo no es lo que le queda:
+            lo devuelto se ve en "Mis cobros". */}
+        {!isPatient && appointment.earnings && appointment.status === 'CANCELADO' && (
+          <p className="text-sm text-muted">
+            Turno cancelado: lo que te quedó después del reembolso está en{' '}
+            <Link
+              to="/profesional/cobros"
+              className="font-semibold text-brand-hover hover:underline"
+            >
+              Mis cobros
+            </Link>
+            .
+          </p>
+        )}
+        {!isPatient && appointment.earnings && appointment.status !== 'CANCELADO' && (
           <EarningsBreakdown
             price={appointment.price}
             currency={appointment.currency}
