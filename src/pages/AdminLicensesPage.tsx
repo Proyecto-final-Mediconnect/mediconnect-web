@@ -66,11 +66,7 @@ export function AdminLicensesPage() {
   };
 
   return (
-    <DashboardLayout
-      barTitle="Matrículas"
-      greeting="Matrículas"
-      subtitle="Validá la matrícula de cada profesional en el registro público antes de que aparezca en el catálogo."
-    >
+    <DashboardLayout barTitle="Matrículas">
       <div className="grid gap-4">
         {aviso && (
           <p

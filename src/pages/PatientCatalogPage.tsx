@@ -14,10 +14,7 @@ import { DashboardLayout } from './DashboardLayout';
  */
 export function PatientCatalogPage() {
   return (
-    <DashboardLayout
-      barTitle="Buscar profesionales"
-      subtitle="Todos tienen la matrícula verificada. Filtrá por especialidad y por precio para encontrar al que necesitás."
-    >
+    <DashboardLayout barTitle="Buscar profesionales">
       <CatalogView basePath="/buscar" />
     </DashboardLayout>
   );
