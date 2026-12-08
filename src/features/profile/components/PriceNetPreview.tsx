@@ -9,7 +9,7 @@ const DEBOUNCE_MS = 400;
 /**
  * ENG-212: mientras el profesional fija su precio, cuánto le queda de cada
  * consulta después de la comisión de MediConnect (ADR-019 §2). El cálculo y los
- * porcentajes son del backend. El costo de MercadoPago depende del plazo de
+ * porcentajes son del backend. El cargo de MercadoPago depende del plazo de
  * cobro que elija en su cuenta, así que no se estima: se aclara.
  */
 export function PriceNetPreview({ price, currency }: { price: number | null; currency: string }) {
@@ -64,7 +64,7 @@ export function PriceNetPreview({ price, currency }: { price: number | null; cur
         </div>
       </dl>
       <p className="text-muted">
-        El paciente paga {plata(data.price)}, sin cargos extra. A eso se le resta el costo de
+        El paciente paga {plata(data.price)}, sin cargos extra. A eso se le resta el cargo de
         MercadoPago, que depende del plazo de cobro que elijas en tu cuenta.
       </p>
     </div>

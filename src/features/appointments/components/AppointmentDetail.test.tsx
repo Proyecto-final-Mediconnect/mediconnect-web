@@ -288,7 +288,7 @@ describe('AppointmentDetail (ENG-178)', () => {
       net: 12519.45,
     };
 
-    it('el profesional ve la comisión, el costo de MercadoPago y el neto', async () => {
+    it('el profesional ve la comisión, el cargo de MercadoPago y el neto', async () => {
       mockApi({
         session: () => jsonResponse(PRO_SESSION),
         mine: () => jsonResponse([{ ...LATER, earnings: EARNINGS }]),
