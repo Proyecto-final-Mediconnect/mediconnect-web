@@ -95,11 +95,46 @@ describe('refundOutcomeText (ENG-65)', () => {
   const monto = (n: number) => `$${n}`;
 
   it.each([
-    ['PROCESADO', /Te devolvemos \$7500 por MercadoPago/],
+    ['PROCESADO', /Te devolvimos \$7500 por MercadoPago/],
     ['PENDIENTE', /todavía no la confirmó/],
     ['RECHAZADO', /no aceptó la devolución de \$7500/],
   ] as const)('%s', (status, texto) => {
     expect(refundOutcomeText({ amount: 7500, status }, monto)).toMatch(texto);
+  });
+
+  it('test_should_say_available_now_given_partial_refund_to_account_money', () => {
+    expect(
+      refundOutcomeText(
+        { amount: 30, percent: 30, status: 'PROCESADO', paymentMethod: 'account_money' },
+        monto,
+      ),
+    ).toBe(
+      'Listo: te devolvimos $30 (el 30 % de lo que pagaste) a tu cuenta de MercadoPago. Ya lo tenés disponible.',
+    );
+  });
+
+  it('test_should_warn_about_bank_delay_given_full_refund_to_card', () => {
+    const texto = refundOutcomeText(
+      { amount: 100, percent: 100, status: 'PROCESADO', paymentMethod: 'visa' },
+      monto,
+    );
+    expect(texto).toMatch(/todo lo que pagaste, \$100 a la tarjeta/);
+    expect(texto).toMatch(/próximo resumen/);
+  });
+
+  it('test_should_not_mention_card_given_cash_payment', () => {
+    expect(
+      refundOutcomeText(
+        { amount: 100, percent: 100, status: 'PROCESADO', paymentMethod: 'rapipago' },
+        monto,
+      ),
+    ).toMatch(/al mismo medio con el que pagaste/);
+  });
+
+  it('test_should_show_percent_given_pending_partial_refund', () => {
+    expect(refundOutcomeText({ amount: 30, percent: 30, status: 'PENDIENTE' }, monto)).toMatch(
+      /devolución de \$30 \(el 30 % de lo que pagaste\)/,
+    );
   });
 
   it('sin nada que devolver, o con un backend sin ENG-65, no dice nada', () => {

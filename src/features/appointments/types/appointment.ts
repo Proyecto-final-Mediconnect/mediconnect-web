@@ -145,6 +145,9 @@ export interface CancellationRefund {
   percent: number;
   amount: number;
   status: RefundOutcome | null;
+  /** `payment_method_id` de MercadoPago (`account_money`, `visa`…). Falta con
+   *  un backend anterior, o si no hubo pago. */
+  paymentMethod?: string | null;
 }
 
 /** Lo que devuelve `PATCH /appointments/:id/cancel`. `refund` falta con un

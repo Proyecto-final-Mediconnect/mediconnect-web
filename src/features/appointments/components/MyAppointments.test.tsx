@@ -361,10 +361,10 @@ describe('MyAppointments (ENG-178)', () => {
       await u.click(screen.getByRole('button', { name: 'Sí, cancelar el turno' }));
 
       expect(
-        await screen.findByText(/Te devolvemos .*15\.000 por MercadoPago/),
+        await screen.findByText(/Te devolvimos .*15\.000 por MercadoPago/),
       ).toBeInTheDocument();
       await u.click(screen.getByRole('button', { name: 'Entendido' }));
-      expect(screen.queryByText(/Te devolvemos/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/Te devolvimos/)).not.toBeInTheDocument();
     });
   });
 });

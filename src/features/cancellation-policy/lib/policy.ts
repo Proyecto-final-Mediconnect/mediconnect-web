@@ -101,19 +101,47 @@ export function refundQuoteText(percent: number, monto: string): string {
   return `Según la política del profesional, te corresponde ${cuanto} (${monto}). Te lo devolvemos por MercadoPago, al mismo medio con el que pagaste.`;
 }
 
-/** Qué pasó con la devolución, después de cancelar (ENG-65). `null` si no había nada que devolver. */
+/** Pagos en efectivo (cupón): MercadoPago los devuelve a la cuenta, no a una tarjeta. */
+const SIN_TARJETA = new Set(['rapipago', 'pagofacil']);
+
+/** Qué pasó con la devolución, después de cancelar (ENG-65). `null` si no había nada que devolver.
+ *
+ * El texto cambia según cuánto se devuelve (todo o una parte) y a dónde: con
+ * dinero en cuenta MercadoPago lo acredita al toque; con tarjeta lo ve el banco
+ * y puede tardar. Sin el medio (backend anterior) no promete plazos.
+ */
 export function refundOutcomeText(
-  refund: { amount: number; status: 'PROCESADO' | 'PENDIENTE' | 'RECHAZADO' | null } | undefined,
+  refund:
+    | {
+        amount: number;
+        percent?: number;
+        status: 'PROCESADO' | 'PENDIENTE' | 'RECHAZADO' | null;
+        paymentMethod?: string | null;
+      }
+    | undefined,
   monto: (amount: number) => string,
 ): string | null {
   if (!refund || refund.status === null) return null;
 
+  const cuanto =
+    refund.percent === undefined || refund.percent === MAX_REFUND_PERCENT
+      ? monto(refund.amount)
+      : `${monto(refund.amount)} (el ${refund.percent} % de lo que pagaste)`;
+
   switch (refund.status) {
-    case 'PROCESADO':
-      return `Te devolvemos ${monto(refund.amount)} por MercadoPago, al mismo medio con el que pagaste. Puede tardar unos días en verse.`;
+    case 'PROCESADO': {
+      const total = refund.percent === MAX_REFUND_PERCENT ? 'todo lo que pagaste, ' : '';
+      if (refund.paymentMethod === 'account_money') {
+        return `Listo: te devolvimos ${total}${cuanto} a tu cuenta de MercadoPago. Ya lo tenés disponible.`;
+      }
+      if (refund.paymentMethod && !SIN_TARJETA.has(refund.paymentMethod)) {
+        return `Listo: te devolvimos ${total}${cuanto} a la tarjeta con la que pagaste. El banco puede tardar unos días en mostrarlo, o verse en el próximo resumen.`;
+      }
+      return `Te devolvimos ${total}${cuanto} por MercadoPago, al mismo medio con el que pagaste. Puede tardar unos días en verse.`;
+    }
     case 'PENDIENTE':
-      return `Pedimos la devolución de ${monto(refund.amount)}, pero MercadoPago todavía no la confirmó. La seguimos nosotros.`;
+      return `Pedimos la devolución de ${cuanto}, pero MercadoPago todavía no la confirmó. La seguimos nosotros: no tenés que hacer nada.`;
     case 'RECHAZADO':
-      return `MercadoPago no aceptó la devolución de ${monto(refund.amount)}. La vamos a resolver a mano.`;
+      return `MercadoPago no aceptó la devolución de ${cuanto}. La vamos a resolver a mano y te la devolvemos igual.`;
   }
 }
