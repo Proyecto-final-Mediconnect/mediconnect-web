@@ -354,17 +354,23 @@ describe('MyAppointments (ENG-178)', () => {
           jsonResponse({
             ...PAID,
             status: 'CANCELADO',
-            refund: { percent: 100, amount: 15000, status: 'PROCESADO' },
+            refund: {
+              percent: 100,
+              amount: 15000,
+              status: 'PROCESADO',
+              paymentMethod: 'account_money',
+            },
           }),
       });
 
       await u.click(screen.getByRole('button', { name: 'Sí, cancelar el turno' }));
 
-      expect(
-        await screen.findByText(/Te devolvimos .*15\.000 por MercadoPago/),
-      ).toBeInTheDocument();
-      await u.click(screen.getByRole('button', { name: 'Entendido' }));
-      expect(screen.queryByText(/Te devolvimos/)).not.toBeInTheDocument();
+      const aviso = await screen.findByRole('status');
+      expect(aviso).toHaveTextContent(/Te devolvimos .*15\.000/);
+      expect(aviso).toHaveTextContent('Devolución total');
+      expect(aviso).toHaveTextContent('Está en tu cuenta de MercadoPago');
+      await u.click(screen.getByRole('button', { name: 'Cerrar aviso' }));
+      expect(screen.queryByText('Devolución total')).not.toBeInTheDocument();
     });
   });
 });

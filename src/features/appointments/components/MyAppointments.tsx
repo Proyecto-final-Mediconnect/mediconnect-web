@@ -21,6 +21,7 @@ import { AppointmentDetail } from './AppointmentDetail';
 import { AgendaToolbar } from './agenda/AgendaToolbar';
 import { CancelAppointmentDialog } from './agenda/CancelAppointmentDialog';
 import { DateBadge } from './agenda/DateBadge';
+import type { OutcomeNotice } from '../../cancellation-policy/lib/policy';
 import { RefundOutcomeBanner } from './agenda/RefundOutcomeBanner';
 import { StatusChip } from './agenda/StatusChip';
 
@@ -45,7 +46,7 @@ export function MyAppointments() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [filters, setFilters] = useState<AgendaFilters>(EMPTY_AGENDA_FILTERS);
   const [toCancel, setToCancel] = useState<Appointment | null>(null);
-  const [refundOutcome, setRefundOutcome] = useState<string | null>(null);
+  const [refundOutcome, setRefundOutcome] = useState<OutcomeNotice | null>(null);
 
   if (appointments.isPending) {
     return (
@@ -183,7 +184,7 @@ export function MyAppointments() {
   return (
     <div className="grid gap-6">
       {refundOutcome && (
-        <RefundOutcomeBanner text={refundOutcome} onClose={() => setRefundOutcome(null)} />
+        <RefundOutcomeBanner notice={refundOutcome} onClose={() => setRefundOutcome(null)} />
       )}
 
       {list}
