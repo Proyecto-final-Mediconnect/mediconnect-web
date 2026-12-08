@@ -31,6 +31,7 @@ import type { Appointment } from '../types/appointment';
 import { CancelAppointmentDialog } from './agenda/CancelAppointmentDialog';
 import { FullRefundDialog } from './agenda/FullRefundDialog';
 import { ProfessionalCancelDialog } from './agenda/ProfessionalCancelDialog';
+import type { OutcomeNotice } from '../../cancellation-policy/lib/policy';
 import { RefundOutcomeBanner } from './agenda/RefundOutcomeBanner';
 import { NoShowDialog } from './agenda/NoShowDialog';
 import { TechnicalFailureDialog } from './agenda/TechnicalFailureDialog';
@@ -74,7 +75,7 @@ export function AppointmentDetail({
   const [toProCancel, setToProCancel] = useState<Appointment | null>(null);
   const [toFullRefund, setToFullRefund] = useState<Appointment | null>(null);
   const [toFailure, setToFailure] = useState<Appointment | null>(null);
-  const [refundOutcome, setRefundOutcome] = useState<string | null>(null);
+  const [refundOutcome, setRefundOutcome] = useState<OutcomeNotice | null>(null);
 
   const appointment = appointments.data?.find((a) => a.id === appointmentId) ?? null;
   const isPatient = appointment?.patient?.id === userId;
@@ -201,7 +202,7 @@ export function AppointmentDetail({
       )}
 
       {refundOutcome && (
-        <RefundOutcomeBanner text={refundOutcome} onClose={() => setRefundOutcome(null)} />
+        <RefundOutcomeBanner notice={refundOutcome} onClose={() => setRefundOutcome(null)} />
       )}
 
       <section
