@@ -300,6 +300,20 @@ describe('AppointmentDetail (ENG-178)', () => {
       expect(within(desglose).getByText('$12.519,45')).toBeInTheDocument();
     });
 
+    it('test_should_not_show_breakdown_given_cancelled_appointment', async () => {
+      mockApi({
+        session: () => jsonResponse(PRO_SESSION),
+        mine: () => jsonResponse([{ ...LATER, status: 'CANCELADO', earnings: EARNINGS }]),
+      });
+      renderDetail(LATER.id);
+
+      expect(await screen.findByRole('link', { name: 'Mis cobros' })).toHaveAttribute(
+        'href',
+        '/profesional/cobros',
+      );
+      expect(screen.queryByRole('region', { name: 'Lo que te queda' })).toBeNull();
+    });
+
     it('sin `earnings` (paciente o turno anterior) no muestra el desglose', async () => {
       mockApi({ mine: () => jsonResponse(ALL) });
       renderDetail(LATER.id);

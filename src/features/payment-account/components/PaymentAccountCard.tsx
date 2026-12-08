@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { usePublicConfig } from '../../../shared/config/publicConfig';
 import { Button } from '../../../shared/ui/Button';
 import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog';
 import {
@@ -42,6 +43,9 @@ export function PaymentAccountCard() {
   const [params, setParams] = useSearchParams();
   const [acepta, setAcepta] = useState(false);
   const [confirmando, setConfirmando] = useState(false);
+  // Los porcentajes salen de `platform_settings` (vía /config): el texto que
+  // acepta el profesional no puede decir otros.
+  const comision = usePublicConfig()?.commission;
 
   const resultado = RESULTADOS[params.get('vinculacion') as LinkOutcome] ?? null;
   const view = cuenta.data;
@@ -106,9 +110,10 @@ export function PaymentAccountCard() {
                 className="mt-0.5 size-[18px] shrink-0 accent-brand"
               />
               <span>
-                Acepto los términos de cobro: MediConnect descuenta su comisión de cada pago (10 %
-                en la primera consulta de cada paciente y 5 % en las siguientes), y las deudas por
-                reembolsos se descuentan de mis próximos cobros.
+                Acepto los términos de cobro: MediConnect descuenta su comisión de cada pago
+                {comision &&
+                  ` (${porcentaje(comision.firstConsultationPercent)} en la primera consulta de cada paciente y ${porcentaje(comision.followUpPercent)} en las siguientes)`}
+                , y las deudas por reembolsos se descuentan de mis próximos cobros.
               </span>
             </label>
           )}
@@ -204,4 +209,8 @@ function Detalle({ view }: { view: PaymentAccountView }) {
         </p>
       );
   }
+}
+
+function porcentaje(valor: number): string {
+  return `${valor.toLocaleString('es-AR', { maximumFractionDigits: 2 })} %`;
 }
