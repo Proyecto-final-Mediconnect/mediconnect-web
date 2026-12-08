@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { formatDate, formatPrice } from '../features/appointments/lib/weeks';
 import { cuando } from '../features/appointments/lib/timeline';
 import { downloadEarningsXlsx } from '../features/earnings/api/earningsApi';
-import { useMyEarnings } from '../features/earnings/hooks/useEarnings';
+import { useMyDebts, useMyEarnings } from '../features/earnings/hooks/useEarnings';
 import {
   currentMonth,
   earningChip,
@@ -10,11 +10,14 @@ import {
   ORDER_OPTIONS,
   PERIOD_OPTIONS,
   periodRange,
+  releaseLabel,
   shiftMonth,
+  shortDateAR,
   STATE_OPTIONS,
   type PeriodKind,
 } from '../features/earnings/lib/earnings';
-import type { EarningsFilters, EarningsView } from '../features/earnings/types';
+import type { EarningsFilters, EarningsView, MyDebtsView } from '../features/earnings/types';
+import { formatMoney } from '../shared/lib/formatMoney';
 import { Button } from '../shared/ui/Button';
 import { DashboardLayout } from './DashboardLayout';
 import { todayAR } from '../shared/lib/dates';
@@ -39,9 +42,13 @@ const FECHA =
  * a mano. Estado, paciente y orden filtran la tabla, y los totales y el Excel
  * siguen a lo que se ve: "cuánto le cobré a Fulano este año".
  *
+ * Conciliación (ENG-213): por turno, la comisión de MediConnect, el costo de
+ * MercadoPago, la deuda descontada y el neto, y cuándo se libera la plata. Los
+ * números salen todos del backend; acá no se calcula nada. Si tiene un saldo
+ * con MediConnect (ADR-019 §5), se avisa arriba con la fecha de baja.
+ *
  * Solo muestra: el cobro va directo a la cuenta de MercadoPago del profesional,
- * sin comisiones ni liquidaciones de MediConnect. El período es por fecha de
- * acreditación del pago.
+ * sin liquidaciones de MediConnect. El período es por fecha de acreditación.
  */
 export function ProfessionalEarningsPage() {
   const [tipo, setTipo] = useState<PeriodKind>('MES');
@@ -57,6 +64,7 @@ export function ProfessionalEarningsPage() {
   const valido = 'from' in periodo;
   const { from, to } = valido ? periodo : { from: '', to: '' };
   const cobros = useMyEarnings(from, to, pagina, filtros, valido);
+  const deudas = useMyDebts();
   const esteMes = mes >= currentMonth();
   const hayFiltros = !!(filtros.estado || filtros.paciente);
 
@@ -84,9 +92,12 @@ export function ProfessionalEarningsPage() {
   return (
     <DashboardLayout
       barTitle="Mis cobros"
-      subtitle="Lo que cobraste por tus turnos y lo que se devolvió. El cobro va directo a tu cuenta de MercadoPago."
+      subtitle="Lo que cobraste por tus turnos, lo que se llevó cada parte y lo que te queda. El cobro va directo a tu cuenta de MercadoPago."
     >
       <div className="grid gap-5">
+        {deudas.data && deudas.data.totalBalance > 0 && (
+          <AvisoDeuda deuda={deudas.data} moneda={cobros.data?.currency ?? 'ARS'} />
+        )}
         <section
           aria-label="Período y filtros"
           className="grid gap-3 rounded-[14px] border border-line bg-white p-4"
@@ -310,15 +321,18 @@ function Contenido({
   actualizando: boolean;
 }) {
   const precio = (n: number) => formatPrice(n, datos.currency);
+  // El desglose va con centavos: los renglones tienen que sumar exacto.
+  const monto = (n: number) => formatMoney(n, datos.currency, 2);
   const { totals } = datos;
+  const descuentos = totals.comision + totals.costoMercadoPago + totals.deudaRecuperada;
 
   return (
     <>
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Total
           etiqueta="Cobrado"
           valor={precio(totals.cobrado)}
-          detalle={`${totals.turnos} turnos`}
+          detalle={`${totals.turnos} ${totals.turnos === 1 ? 'turno' : 'turnos'}`}
         />
         <Total
           etiqueta="Reembolsado"
@@ -329,7 +343,27 @@ function Contenido({
               : 'Devuelto a pacientes'
           }
         />
-        <Total etiqueta="Neto" valor={precio(totals.neto)} detalle="Lo que te queda" destacado />
+        <Total
+          etiqueta="Comisión y costos"
+          valor={monto(descuentos)}
+          detalle={[
+            `MediConnect ${monto(totals.comision)}`,
+            `MercadoPago ${monto(totals.costoMercadoPago)}`,
+            totals.deudaRecuperada > 0 ? `Saldo ${monto(totals.deudaRecuperada)}` : null,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        />
+        <Total
+          etiqueta="Neto"
+          valor={monto(totals.neto)}
+          detalle={
+            totals.aLiberar > 0
+              ? `${monto(totals.aLiberar)} a liberar · ${monto(totals.liberado)} disponible`
+              : 'Lo que te queda'
+          }
+          destacado
+        />
       </div>
 
       {totals.turnos === 0 ? (
@@ -349,7 +383,7 @@ function Contenido({
             Cobros por turno
           </h2>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] text-left text-sm">
+            <table className="w-full min-w-[960px] whitespace-nowrap text-left text-sm">
               <thead className="border-b border-line-soft text-[11px] uppercase tracking-[0.1em] text-muted">
                 <tr>
                   <th className="px-5 py-3 font-semibold">Cobro</th>
@@ -357,6 +391,8 @@ function Contenido({
                   <th className="px-5 py-3 font-semibold">Paciente</th>
                   <th className="px-5 py-3 text-right font-semibold">Monto</th>
                   <th className="px-5 py-3 text-right font-semibold">Reembolso</th>
+                  <th className="px-5 py-3 text-right font-semibold">Comisión</th>
+                  <th className="px-5 py-3 text-right font-semibold">Costo MP</th>
                   <th className="px-5 py-3 text-right font-semibold">Neto</th>
                   <th className="px-5 py-3 font-semibold">Estado</th>
                 </tr>
@@ -364,6 +400,7 @@ function Contenido({
               <tbody className="divide-y divide-line-soft tabular-nums">
                 {datos.rows.map((fila) => {
                   const chip = earningChip(fila);
+                  const liberacion = releaseLabel(fila);
                   return (
                     <tr key={fila.appointmentId}>
                       <td className="px-5 py-3 text-muted">{cuando(fila.paidAt)}</td>
@@ -375,8 +412,26 @@ function Contenido({
                       <td className="px-5 py-3 text-right text-muted">
                         {fila.refunded > 0 ? `− ${precio(fila.refunded)}` : '—'}
                       </td>
+                      <td className="px-5 py-3 text-right text-muted">
+                        {fila.commission == null ? (
+                          '—'
+                        ) : (
+                          <>
+                            − {monto(fila.commission)}
+                            <span className="block text-[11px]">{fila.commissionPercent} %</span>
+                          </>
+                        )}
+                      </td>
+                      <td className="px-5 py-3 text-right text-muted">
+                        {fila.mercadopagoFee == null ? '—' : `− ${monto(fila.mercadopagoFee)}`}
+                      </td>
                       <td className="px-5 py-3 text-right font-bold text-brand-deep">
-                        {precio(fila.net)}
+                        {monto(fila.net)}
+                        {fila.debtRecovered > 0 && (
+                          <span className="block text-[11px] font-normal text-muted">
+                            Saldo descontado − {monto(fila.debtRecovered)}
+                          </span>
+                        )}
                       </td>
                       <td className="px-5 py-3">
                         <span
@@ -384,6 +439,9 @@ function Contenido({
                         >
                           {chip.label}
                         </span>
+                        {liberacion && (
+                          <span className="mt-1 block text-[11px] text-muted">{liberacion}</span>
+                        )}
                       </td>
                     </tr>
                   );
@@ -405,6 +463,35 @@ function Contenido({
         </section>
       )}
     </>
+  );
+}
+
+/**
+ * Saldo con MediConnect por reembolsos que cubrió la plataforma (ADR-019 §5):
+ * cuánto es, cuánto se descuenta de cada cobro y qué pasa si no se salda.
+ */
+function AvisoDeuda({ deuda, moneda }: { deuda: MyDebtsView; moneda: string }) {
+  const saldo = formatMoney(deuda.totalBalance, moneda, 2);
+  return (
+    <section
+      role={deuda.delisted ? 'alert' : 'status'}
+      aria-label="Saldo con MediConnect"
+      className="grid gap-1 rounded-[14px] border border-line bg-tag-warm px-5 py-4 text-tag-warm-ink"
+    >
+      <p className="text-[11px] font-semibold uppercase tracking-[0.12em]">Saldo con MediConnect</p>
+      <p className="text-sm leading-[1.6]">
+        Debés <strong className="tabular-nums">{saldo}</strong> por reembolsos que cubrimos cuando
+        tu cuenta de MercadoPago no tenía saldo. Se descuenta hasta el {deuda.recoveryCapPercent} %
+        de cada cobro.
+      </p>
+      <p className="text-sm font-semibold leading-[1.6]">
+        {deuda.delisted
+          ? 'Tu perfil no aparece en el catálogo hasta que se salde.'
+          : deuda.nextDelistAt
+            ? `Si no se salda antes del ${shortDateAR(deuda.nextDelistAt)}, tu perfil deja de aparecer en el catálogo.`
+            : null}
+      </p>
+    </section>
   );
 }
 
@@ -447,8 +534,8 @@ function Total({
 function Esqueleto() {
   return (
     <div role="status" aria-label="Cargando tus cobros" className="grid gap-4">
-      <div className="grid gap-4 sm:grid-cols-3">
-        {[0, 1, 2].map((i) => (
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
           <div key={i} className="h-[112px] animate-pulse rounded-[14px] bg-line-soft" />
         ))}
       </div>
