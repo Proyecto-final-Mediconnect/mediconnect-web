@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
+import { QRCodeSVG } from 'qrcode.react';
 import { formatPrice } from '../../appointments/lib/weeks';
 import type { Appointment } from '../../appointments/types/appointment';
 import { useNow } from '../../../shared/hooks/useNow';
@@ -9,7 +10,11 @@ import { paymentOutcomeOf } from '../lib/checkout';
 import { escucharVueltas } from '../lib/checkoutTab';
 import { formatRestante, restanteParaPagar } from '../lib/waiting';
 import type { CheckoutResult } from '../types/payment';
-import type { CheckoutNotice } from './Checkout';
+import type { CheckoutNotice, PaymentMode } from './Checkout';
+
+/** El texto que acompaña al QR (ENG-211). */
+export const QR_INSTRUCTIONS =
+  'Escaneá con la cámara o con la app de MercadoPago y pagá desde el celular. Esta pantalla se actualiza sola cuando se acredite.';
 
 /**
  * La pestaña de MediConnect mientras el paciente paga en la de MercadoPago
@@ -19,6 +24,11 @@ import type { CheckoutNotice } from './Checkout';
  * avisa, pregunta en el momento. Con el turno `CONFIRMADO` pasa sola a "Listo".
  * Igual que `PaymentReturn`, **no confirma nada por su cuenta**: lo confirma el
  * webhook.
+ *
+ * Con `mode="qr"` (ENG-211, ADR-019 §6) muestra el mismo link de Checkout Pro
+ * como QR para pagar desde el celular: mismo cobro, misma consulta de estado y
+ * mismo webhook. El QR vence con la retención; vencida, ofrece generar otro o
+ * pagar en esta computadora.
  */
 export function PaymentWaiting({
   appointment,
@@ -26,12 +36,18 @@ export function PaymentWaiting({
   onReabrir,
   onPagarAca,
   onNoSalio,
+  mode = 'tab',
+  onRestart,
 }: {
   appointment: Appointment;
   checkoutUrl: string;
   onReabrir: (url: string) => void;
   onPagarAca: (url: string) => void;
   onNoSalio: (aviso: CheckoutNotice) => void;
+  /** Cómo se está pagando: en otra pestaña o escaneando el QR desde el celular. */
+  mode?: PaymentMode;
+  /** Pide un checkout nuevo (el QR venció): otro QR o pagar en esta computadora. */
+  onRestart?: (mode: PaymentMode) => void;
 }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -66,6 +82,12 @@ export function PaymentWaiting({
   }, [outcome, resultado, appointment.id, navigate, queryClient, onNoSalio]);
 
   const restante = restanteParaPagar(appointment.createdAt, now);
+  const qrExpired = mode === 'qr' && restante === 0;
+  // Con el QR no hay vuelta a esta pestaña que diga si el rechazo es de este
+  // intento o de uno anterior, y desde el celular se puede reintentar con otro
+  // medio: se avisa y se sigue esperando, sin sacar el QR.
+  const qrRejected =
+    mode === 'qr' && status.data?.status === 'RECHAZADO' && outcome === 'ESPERANDO';
 
   // El polling se corta con estos dos resultados: si no se muestran acá, la
   // pantalla queda en "Esperando el pago" para siempre. Mismos textos que
@@ -112,21 +134,30 @@ export function PaymentWaiting({
         </p>
       </div>
 
-      <div>
-        <h2
-          id="esperando-pago"
-          className="font-display text-[30px] leading-[1.1] text-white lg:text-[38px]"
-        >
-          Completá el pago en la pestaña de MercadoPago.
-        </h2>
-        <p className="mt-4 max-w-[540px] text-[15px] leading-[1.7] text-on-night">
-          Cuando MercadoPago nos avise que se acreditó{' '}
-          <strong className="font-bold text-white">
-            {formatPrice(appointment.price, appointment.currency)}
-          </strong>
-          , esta pantalla pasa sola a la confirmación. No hace falta que vuelvas a cargar nada.
-        </p>
-      </div>
+      {mode === 'qr' ? (
+        <QrPayment
+          checkoutUrl={checkoutUrl}
+          amount={formatPrice(appointment.price, appointment.currency)}
+          expired={qrExpired}
+          rejected={qrRejected}
+        />
+      ) : (
+        <div>
+          <h2
+            id="esperando-pago"
+            className="font-display text-[30px] leading-[1.1] text-white lg:text-[38px]"
+          >
+            Completá el pago en la pestaña de MercadoPago.
+          </h2>
+          <p className="mt-4 max-w-[540px] text-[15px] leading-[1.7] text-on-night">
+            Cuando MercadoPago nos avise que se acreditó{' '}
+            <strong className="font-bold text-white">
+              {formatPrice(appointment.price, appointment.currency)}
+            </strong>
+            , esta pantalla pasa sola a la confirmación. No hace falta que vuelvas a cargar nada.
+          </p>
+        </div>
+      )}
 
       {restante !== null && (
         <p className="text-sm text-on-night-strong">
@@ -145,20 +176,39 @@ export function PaymentWaiting({
       )}
 
       <div className="flex flex-wrap gap-3">
-        <button
-          type="button"
-          onClick={() => onReabrir(checkoutUrl)}
-          className="inline-flex items-center rounded-[9px] bg-brand px-5 py-3 text-sm font-bold text-ink-deep transition-colors hover:bg-brand-bright focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-bright focus-visible:ring-offset-2 focus-visible:ring-offset-night"
-        >
-          Volver a abrir MercadoPago
-        </button>
-        <button
-          type="button"
-          onClick={() => onPagarAca(checkoutUrl)}
-          className="inline-flex items-center rounded-[9px] border border-white/25 px-5 py-3 text-sm font-bold text-white transition-colors hover:border-brand-bright focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-bright focus-visible:ring-offset-2 focus-visible:ring-offset-night"
-        >
-          Pagar en esta pestaña
-        </button>
+        {mode === 'qr' ? (
+          qrExpired || qrRejected ? (
+            <>
+              <button type="button" onClick={() => onRestart?.('qr')} className={PRIMARY_BUTTON}>
+                Generar otro QR
+              </button>
+              <button type="button" onClick={() => onRestart?.('tab')} className={SECONDARY_BUTTON}>
+                Pagar en esta computadora
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              onClick={() => onPagarAca(checkoutUrl)}
+              className={SECONDARY_BUTTON}
+            >
+              Pagar en esta computadora
+            </button>
+          )
+        ) : (
+          <>
+            <button type="button" onClick={() => onReabrir(checkoutUrl)} className={PRIMARY_BUTTON}>
+              Volver a abrir MercadoPago
+            </button>
+            <button
+              type="button"
+              onClick={() => onPagarAca(checkoutUrl)}
+              className={SECONDARY_BUTTON}
+            >
+              Pagar en esta pestaña
+            </button>
+          </>
+        )}
       </div>
 
       <Link
@@ -168,5 +218,113 @@ export function PaymentWaiting({
         Pagar más tarde
       </Link>
     </section>
+  );
+}
+
+const PRIMARY_BUTTON =
+  'inline-flex items-center rounded-[9px] bg-brand px-5 py-3 text-sm font-bold text-ink-deep transition-colors hover:bg-brand-bright focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-bright focus-visible:ring-offset-2 focus-visible:ring-offset-night';
+
+const SECONDARY_BUTTON =
+  'inline-flex items-center rounded-[9px] border border-white/25 px-5 py-3 text-sm font-bold text-white transition-colors hover:border-brand-bright focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-bright focus-visible:ring-offset-2 focus-visible:ring-offset-night';
+
+/**
+ * El QR con el link de Checkout Pro y, para quien no lo puede escanear, el
+ * mismo link para copiar. Vencido no se muestra: el link ya no cobra.
+ */
+function QrPayment({
+  checkoutUrl,
+  amount,
+  expired,
+  rejected,
+}: {
+  checkoutUrl: string;
+  amount: string;
+  expired: boolean;
+  rejected: boolean;
+}) {
+  const [copied, setCopied] = useState(false);
+
+  function copy() {
+    void navigator.clipboard
+      ?.writeText(checkoutUrl)
+      .then(() => setCopied(true))
+      .catch(() => setCopied(false));
+  }
+
+  if (expired) {
+    return (
+      <div>
+        <h2
+          id="esperando-pago"
+          className="font-display text-[30px] leading-[1.1] text-white lg:text-[38px]"
+        >
+          El QR venció.
+        </h2>
+        <p className="mt-4 max-w-[540px] text-[15px] leading-[1.7] text-on-night">
+          Si ya pagaste desde el celular, esta pantalla se actualiza sola cuando se acredite. Si no,
+          generá otro QR o pagá en esta computadora mientras el horario siga reservado.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <div>
+        <h2
+          id="esperando-pago"
+          className="font-display text-[30px] leading-[1.1] text-white lg:text-[38px]"
+        >
+          Escaneá el QR para pagar {amount}.
+        </h2>
+        <p className="mt-4 max-w-[540px] text-[15px] leading-[1.7] text-on-night">
+          {QR_INSTRUCTIONS}
+        </p>
+        {rejected && (
+          <p
+            role="alert"
+            className="mt-4 max-w-[540px] rounded-[10px] border border-white/20 bg-white/5 px-4 py-3 text-[13px] leading-[1.6] text-on-night-strong"
+          >
+            MercadoPago rechazó el último intento de pago. Podés reintentar desde el celular con
+            otro medio, generar otro QR o pagar en esta computadora.
+          </p>
+        )}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-6">
+        <div className="rounded-[12px] bg-white p-3">
+          <QRCodeSVG
+            value={checkoutUrl}
+            size={208}
+            level="M"
+            marginSize={1}
+            fgColor="#0b4f6c"
+            bgColor="#ffffff"
+            role="img"
+            aria-label={`Código QR para pagar ${amount} con MercadoPago desde el celular`}
+            data-qr-value={checkoutUrl}
+          />
+        </div>
+
+        <div className="grid min-w-0 max-w-[300px] flex-1 gap-2.5">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-on-night-soft">
+            ¿No lo podés escanear?
+          </p>
+          <p className="text-[13px] leading-[1.6] text-on-night">
+            Copiá el link y abrilo en el celular.
+          </p>
+          <button
+            type="button"
+            onClick={copy}
+            className="inline-flex w-fit items-center rounded-[9px] border border-white/25 px-4 py-2 text-[13px] font-bold text-white transition-colors hover:border-brand-bright focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-bright focus-visible:ring-offset-2 focus-visible:ring-offset-night"
+          >
+            {copied ? 'Link copiado' : 'Copiar el link'}
+          </button>
+          <p className="select-all break-all font-mono text-[11px] leading-[1.5] text-on-night-faint">
+            {checkoutUrl}
+          </p>
+        </div>
+      </div>
+    </>
   );
 }
