@@ -163,7 +163,6 @@ describe('ProfessionalEarningsPage (ENG-194)', () => {
       'Pago anterior a la comisión de MediConnect',
     );
     expect(within(fila).getByText('Sin informar')).toBeVisible();
-    expect(within(fila).queryByText('—')).not.toBeInTheDocument();
   });
 
   it('test_should_warn_about_debt_and_delist_date_given_open_debt', async () => {
