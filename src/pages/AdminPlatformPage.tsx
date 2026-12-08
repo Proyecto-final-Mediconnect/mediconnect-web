@@ -37,11 +37,7 @@ export function AdminPlatformPage() {
   const stats = usePlatformStats(activityRange(periodo, now));
 
   return (
-    <DashboardLayout
-      barTitle="Plataforma"
-      greeting="Plataforma"
-      subtitle="Cómo se usa MediConnect y si la historia clínica sigue íntegra."
-    >
+    <DashboardLayout barTitle="Plataforma">
       <div className="grid gap-6">
         <div role="group" aria-label="Período" className="flex flex-wrap gap-2">
           {ACTIVITY_PERIODS.map((p) => {

@@ -86,10 +86,7 @@ export function ProfessionalEarningsPage() {
   }
 
   return (
-    <DashboardLayout
-      barTitle="Mis cobros"
-      subtitle="Lo que cobraste por tus turnos, lo que se llevó cada parte y lo que te queda. El cobro va directo a tu cuenta de MercadoPago."
-    >
+    <DashboardLayout barTitle="Mis cobros">
       <div className="grid gap-5">
         {/* ENG-255: el botón para vincular es la tarjeta de abajo. */}
         <SplitActivationBanner />
