@@ -112,6 +112,11 @@ export function NotificationsBell() {
                           // "Mis cobros" se ve el estado y se vuelve a vincular.
                           setOpen(false);
                           navigate('/profesional/cobros');
+                        } else if (n.type === 'CUENTA_MERCADOPAGO_ADMIN' && n.professionalId) {
+                          // ENG-259: al admin, la cuenta de cobro de un
+                          // profesional dejó de servir; va a su detalle.
+                          setOpen(false);
+                          navigate(`/admin/profesionales/${n.professionalId}`);
                         } else if (n.appointmentId) {
                           // ENG-208: un aviso de turno lleva a ese turno, donde
                           // están el detalle y lo que se puede hacer.

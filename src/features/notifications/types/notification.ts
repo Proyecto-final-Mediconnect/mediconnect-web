@@ -5,6 +5,8 @@ export interface InAppNotification {
   appointmentId: string | null;
   /** Conversación de un aviso de mensaje nuevo (ENG-70): tocarlo lleva al chat. */
   conversationId?: string | null;
+  /** Profesional de un aviso al admin de su cuenta de MercadoPago (ENG-259): tocarlo lleva a su detalle. */
+  professionalId?: string | null;
   title: string;
   body: string;
   /** ISO-8601. */

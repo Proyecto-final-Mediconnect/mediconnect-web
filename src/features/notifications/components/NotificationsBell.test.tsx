@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useParams } from 'react-router-dom';
 import { NotificationsBell } from './NotificationsBell';
 import type { InAppInbox } from '../types/notification';
 
@@ -41,6 +41,16 @@ function json(body: unknown, status = 200): Response {
 
 /** Un servidor falso con estado: el PATCH marca el aviso y la próxima lectura
  *  ya lo trae leído, como el backend de verdad. */
+function ProfessionalDetailProbe() {
+  const { professionalId } = useParams();
+  return (
+    <>
+      <p>Detalle del profesional {professionalId}</p>
+      <NotificationsBell />
+    </>
+  );
+}
+
 function renderBell(initial: InAppInbox = INBOX) {
   let inbox = structuredClone(initial);
   const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
@@ -66,6 +76,10 @@ function renderBell(initial: InAppInbox = INBOX) {
           <Route path="/mensajes/:conversationId" element={<p>Pantalla del chat</p>} />
           <Route path="/medipass" element={<p>Pantalla del MediPass</p>} />
           <Route path="/profesional/cobros" element={<p>Pantalla de Mis cobros</p>} />
+          <Route
+            path="/admin/profesionales/:professionalId"
+            element={<ProfessionalDetailProbe />}
+          />
           <Route
             path="/turnos/:appointmentId"
             element={
@@ -171,6 +185,35 @@ describe('NotificationsBell', () => {
     );
 
     expect(await screen.findByText('Pantalla de Mis cobros')).toBeInTheDocument();
+  });
+
+  it('el aviso al admin de la cuenta de MercadoPago lleva al detalle del profesional (ENG-259)', async () => {
+    const user = userEvent.setup();
+    renderBell({
+      unreadCount: 1,
+      notifications: [
+        {
+          id: 'n-cuenta-admin',
+          type: 'CUENTA_MERCADOPAGO_ADMIN',
+          appointmentId: null,
+          professionalId: 'pro-1',
+          title: 'La cuenta de MercadoPago de Ana García se desvinculó',
+          body: 'Con el split activo no puede cobrar y sale del catálogo hasta que la vuelva a vincular. Los reembolsos de sus turnos se hacen a mano.',
+          createdAt: new Date().toISOString(),
+          readAt: null,
+        },
+      ],
+    });
+
+    await user.click(await screen.findByRole('button', { name: 'Avisos, 1 sin leer' }));
+    await user.click(
+      screen.getByRole('button', {
+        name: /^Sin leer: La cuenta de MercadoPago de Ana García se desvinculó/,
+      }),
+    );
+
+    expect(await screen.findByText('Detalle del profesional pro-1')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Avisos' })).not.toBeInTheDocument();
   });
 
   it('un aviso de turno lleva a ese turno (ENG-208)', async () => {
