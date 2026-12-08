@@ -409,9 +409,10 @@ function AvisoDeuda({ deuda, moneda }: { deuda: MyDebtsView; moneda: string }) {
     >
       <p className="text-[11px] font-semibold uppercase tracking-[0.12em]">Saldo con MediConnect</p>
       <p className="text-sm leading-[1.6]">
-        Debés <strong className="tabular-nums">{saldo}</strong> por reembolsos que cubrimos cuando
-        tu cuenta de MercadoPago no tenía saldo. Se descuenta hasta el {deuda.recoveryCapPercent} %
-        de cada cobro.
+        Debés <strong className="tabular-nums">{saldo}</strong> por reembolsos que les hicimos a tus
+        pacientes cuando tu cuenta de MercadoPago no tenía saldo. Lo vamos descontando de tus
+        próximos cobros, hasta el {deuda.recoveryCapPercent} % de cada uno, o podés transferirlo y
+        avisarnos.
       </p>
       <p className="text-sm font-semibold leading-[1.6]">
         {deuda.delisted
