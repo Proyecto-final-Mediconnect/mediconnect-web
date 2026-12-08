@@ -5,7 +5,7 @@ import type { AppointmentEarnings } from '../types/appointment';
  * ENG-212 (ADR-019 §2 y §7): cuánto le queda al profesional de este turno.
  *
  * Todos los números vienen calculados del backend (`earnings` del turno), con el
- * mismo cálculo que guarda la conciliación: acá solo se muestran. El costo de
+ * mismo cálculo que guarda la conciliación: acá solo se muestran. El cargo de
  * MercadoPago se conoce recién cuando acredita el pago; antes no se estima.
  */
 export function EarningsBreakdown({
@@ -36,7 +36,7 @@ export function EarningsBreakdown({
         <Linea titulo={`Comisión de MediConnect (${earnings.commissionPercent} %, ${tipo})`}>
           − {plata(earnings.commission)}
         </Linea>
-        <Linea titulo="Costo de MercadoPago">
+        <Linea titulo="Cargo de MercadoPago">
           {earnings.mercadopagoFee === null
             ? 'Se informa al acreditarse el pago'
             : `− ${plata(earnings.mercadopagoFee)}`}
@@ -46,7 +46,7 @@ export function EarningsBreakdown({
         )}
         <div className="flex items-baseline justify-between gap-3 border-t border-line-soft pt-2.5">
           <dt className="font-semibold text-ink">
-            {earnings.net === null ? 'Te queda, antes del costo de MercadoPago' : 'Te queda'}
+            {earnings.net === null ? 'Te queda, antes del cargo de MercadoPago' : 'Te queda'}
           </dt>
           <dd className="text-[17px] font-bold text-brand-deep">
             {plata(earnings.net ?? earnings.netBeforeMercadoPago)}

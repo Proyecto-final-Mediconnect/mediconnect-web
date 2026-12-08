@@ -24,7 +24,7 @@ describe('EarningsBreakdown (ENG-212)', () => {
     render(<EarningsBreakdown price={15000} currency="ARS" earnings={ACREDITADO} />);
 
     expect(fila(/Comisión de MediConnect \(10 %, primera consulta\)/)).toHaveTextContent(/1\.500/);
-    expect(fila(/Costo de MercadoPago/)).toHaveTextContent(/980,55/);
+    expect(fila(/Cargo de MercadoPago/)).toHaveTextContent(/980,55/);
     expect(fila(/^Te queda$/)).toHaveTextContent(/12\.519,45/);
     expect(screen.queryByText(/Saldo pendiente/)).toBeNull();
   });
@@ -47,8 +47,8 @@ describe('EarningsBreakdown (ENG-212)', () => {
     );
 
     expect(fila(/consulta siguiente/)).toHaveTextContent(/750/);
-    expect(fila(/Costo de MercadoPago/)).toHaveTextContent('Se informa al acreditarse el pago');
-    expect(fila(/antes del costo de MercadoPago/)).toHaveTextContent(/14\.250/);
+    expect(fila(/Cargo de MercadoPago/)).toHaveTextContent('Se informa al acreditarse el pago');
+    expect(fila(/antes del cargo de MercadoPago/)).toHaveTextContent(/14\.250/);
   });
 
   it('test_should_show_debt_line_given_recovered_debt', () => {
