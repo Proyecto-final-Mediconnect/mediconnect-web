@@ -45,7 +45,8 @@ export async function getPublicConfig(): Promise<PublicConfig> {
 
 /**
  * La configuración, o `undefined` mientras carga (o si falló: se reintenta sola).
- * Cambia solo con un deploy del backend, así que se pide una vez por sesión.
+ * Cambia con un deploy del backend o cuando el administrador edita la comisión
+ * (ENG-258, que invalida esta query), así que se pide una vez por sesión.
  */
 export function usePublicConfig(): PublicConfig | undefined {
   return useQuery({

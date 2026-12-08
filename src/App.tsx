@@ -4,6 +4,7 @@ import { VideoConsultationPreviewPage } from './dev/VideoConsultationPreviewPage
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
 import { AdminLicensesPage } from './pages/AdminLicensesPage';
 import { AdminPlatformPage } from './pages/AdminPlatformPage';
+import { AdminCommissionsPage } from './pages/AdminCommissionsPage';
 import { AdminEarningsPage } from './pages/AdminEarningsPage';
 import { AdminProfessionalDetailPage } from './pages/AdminProfessionalDetailPage';
 import { AdminProfessionalsPage } from './pages/AdminProfessionalsPage';
@@ -139,6 +140,15 @@ function App() {
         element={
           <RequireAuth allow={['ADMINISTRADOR']}>
             <AdminEarningsPage />
+          </RequireAuth>
+        }
+      />
+      {/* Comisiones y reglas de deuda (ENG-258). */}
+      <Route
+        path="/admin/comisiones"
+        element={
+          <RequireAuth allow={['ADMINISTRADOR']}>
+            <AdminCommissionsPage />
           </RequireAuth>
         }
       />
