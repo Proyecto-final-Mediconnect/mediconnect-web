@@ -321,7 +321,7 @@ function Contenido({
                   <th className="px-5 py-3 text-right font-semibold">Monto</th>
                   <th className="px-5 py-3 text-right font-semibold">Reembolso</th>
                   <th className="px-5 py-3 text-right font-semibold">Comisión</th>
-                  <th className="px-5 py-3 text-right font-semibold">Costo MP</th>
+                  <th className="px-5 py-3 text-right font-semibold">Cargo de MercadoPago</th>
                   <th className="px-5 py-3 text-right font-semibold">Neto</th>
                   <th className="px-5 py-3 font-semibold">Estado</th>
                 </tr>
@@ -378,6 +378,10 @@ function Contenido({
               </tbody>
             </table>
           </div>
+          <p className="border-t border-line-soft px-5 py-3 text-xs text-muted">
+            <span className="font-semibold">Cargo de MercadoPago:</span> lo que cobra MercadoPago
+            por procesar el pago. Lo descuenta solo al acreditarse el cobro.
+          </p>
           {(pagina > 1 || datos.hayMas) && (
             <div className="flex items-center justify-between border-t border-line-soft px-5 py-3 text-sm">
               <Button variant="ghost" onClick={() => onPagina(pagina - 1)} disabled={pagina === 1}>

@@ -144,6 +144,8 @@ describe('ProfessionalEarningsPage (ENG-194)', () => {
     expect(within(fila).getByText(/Se libera el 25\/11/)).toBeVisible();
     const otra = screen.getByRole('cell', { name: 'Julián Sosa' }).closest('tr')!;
     expect(within(otra).getByText('Disponible')).toBeVisible();
+    expect(screen.getByRole('columnheader', { name: 'Cargo de MercadoPago' })).toBeVisible();
+    expect(screen.getByText(/lo que cobra MercadoPago por procesar el pago/)).toBeVisible();
   });
 
   it('test_should_warn_about_debt_and_delist_date_given_open_debt', async () => {
