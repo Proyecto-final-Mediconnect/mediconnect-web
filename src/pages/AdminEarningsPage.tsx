@@ -4,6 +4,7 @@ import {
   downloadAdminEarningsXlsx,
   type AdminEarningsView,
 } from '../features/admin/api/adminEarningsApi';
+import { ReconciliationIssues } from '../features/admin/components/ReconciliationIssues';
 import { useAdminEarnings } from '../features/admin/hooks/useAdmin';
 import {
   DEFAULT_SORT,
@@ -44,6 +45,9 @@ const COLUMNAS: { key: EarningsColumn; label: string; numero: boolean }[] = [
  * MercadoPago del profesional. "A liberar" es lo que MercadoPago todavía
  * retiene; "Saldo adeudado", lo que el profesional le debe a MediConnect por
  * reembolsos que cubrió (ADR-019 §5).
+ *
+ * Al pie, las diferencias con MercadoPago que encontró la conciliación diaria
+ * (ENG-254), que no dependen del período.
  */
 export function AdminEarningsPage() {
   const [periodo, setPeriodo] = useState<PeriodValue>(() => ({
@@ -136,6 +140,8 @@ export function AdminEarningsPage() {
             actualizando={recaudacion.isFetching}
           />
         )}
+
+        <ReconciliationIssues />
       </div>
     </DashboardLayout>
   );
@@ -211,7 +217,10 @@ function Contenido({
             Recaudación por profesional
           </h2>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[1040px] whitespace-nowrap text-left text-sm">
+            <table
+              aria-labelledby="recaudacion-por-profesional"
+              className="w-full min-w-[1040px] whitespace-nowrap text-left text-sm"
+            >
               <thead className="border-b border-line-soft text-[11px] uppercase tracking-[0.1em] text-muted">
                 <tr>
                   {COLUMNAS.map((c) => {

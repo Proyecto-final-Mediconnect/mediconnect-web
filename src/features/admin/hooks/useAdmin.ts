@@ -1,5 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getAdminEarnings } from '../api/adminEarningsApi';
+import { getReconciliationIssues } from '../api/adminReconciliationApi';
 import {
   changeAccountStatus,
   decideLicense,
@@ -113,5 +114,14 @@ export function useAdminEarnings(range: { from: string; to: string }, enabled = 
     retry: false,
     placeholderData: keepPreviousData,
     enabled,
+  });
+}
+
+/** Diferencias con MercadoPago abiertas (ENG-254). No dependen del período. */
+export function useReconciliationIssues() {
+  return useQuery({
+    queryKey: ['admin', 'reconciliation-issues'],
+    queryFn: getReconciliationIssues,
+    retry: false,
   });
 }
