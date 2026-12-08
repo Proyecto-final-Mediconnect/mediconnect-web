@@ -157,7 +157,9 @@ describe('ProfessionalEarningsPage (ENG-194)', () => {
 
     const aviso = await screen.findByRole('status', { name: 'Saldo con MediConnect' });
     expect(aviso).toHaveTextContent(/4\.500/);
-    expect(aviso).toHaveTextContent('hasta el 50 % de cada cobro');
+    expect(aviso).toHaveTextContent(
+      'Lo vamos descontando de tus próximos cobros, hasta el 50 % de cada uno',
+    );
     expect(aviso).toHaveTextContent(/antes del 0?5\/12/);
   });
 
