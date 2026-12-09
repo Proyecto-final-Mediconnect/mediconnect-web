@@ -17,6 +17,7 @@ import { Logo } from './Logo';
 import {
   IconAgenda,
   IconBuscar,
+  IconComisiones,
   IconHistoria,
   IconMatriculas,
   IconMensajes,
@@ -136,6 +137,7 @@ const NAV_ADMINISTRADOR: NavItem[][] = [
     { to: '/admin/matriculas', label: 'Matrículas', Icon: IconMatriculas },
     { to: '/admin/plataforma', label: 'Plataforma', Icon: IconPlataforma },
     { to: '/admin/recaudacion', label: 'Recaudación', Icon: IconCobros },
+    { to: '/admin/comisiones', label: 'Comisiones', Icon: IconComisiones },
     { to: '/admin/deudas', label: 'Deudas', Icon: IconDeudas },
   ],
 ];

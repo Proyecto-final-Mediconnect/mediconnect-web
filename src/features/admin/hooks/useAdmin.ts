@@ -1,6 +1,12 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { PUBLIC_CONFIG_KEY } from '../../../shared/config/publicConfig';
 import { getAdminDebts, settleAdminDebt } from '../api/adminDebtsApi';
 import { getAdminEarnings } from '../api/adminEarningsApi';
+import {
+  getPlatformSettings,
+  updatePlatformSettings,
+  type PlatformSettingsValues,
+} from '../api/adminSettingsApi';
 import {
   changeAccountStatus,
   decideLicense,
@@ -137,5 +143,35 @@ export function useAdminEarnings(range: { from: string; to: string }, enabled = 
     retry: false,
     placeholderData: keepPreviousData,
     enabled,
+  });
+}
+
+const SETTINGS_KEY = ['admin', 'settings'] as const;
+
+/** La comisión y las reglas de deuda vigentes (ENG-258). */
+export function usePlatformSettings() {
+  return useQuery({
+    queryKey: SETTINGS_KEY,
+    queryFn: getPlatformSettings,
+    retry: false,
+  });
+}
+
+/**
+ * Guarda la comisión y las reglas de deuda. Al terminar se vuelve a pedir la
+ * configuración pública y el desglose del precio del profesional, que muestran
+ * los porcentajes.
+ */
+export function useUpdatePlatformSettings() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (values: Partial<PlatformSettingsValues>) => updatePlatformSettings(values),
+    onSuccess: (settings) => queryClient.setQueryData(SETTINGS_KEY, settings),
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: SETTINGS_KEY }),
+        queryClient.invalidateQueries({ queryKey: PUBLIC_CONFIG_KEY }),
+        queryClient.invalidateQueries({ queryKey: ['price-preview'] }),
+      ]),
   });
 }
