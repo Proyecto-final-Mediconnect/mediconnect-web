@@ -29,11 +29,9 @@ export const registerProfessionalSchema = z
       .trim()
       .min(2, 'El apellido debe tener al menos 2 caracteres')
       .max(60, 'El apellido es demasiado largo'),
-    specialty: z
-      .string()
-      .trim()
-      .min(2, 'Ingresá tu especialidad')
-      .max(80, 'La especialidad es demasiado larga'),
+    // ENG-252: sale del catálogo (`GET /specialties`) y viaja el id, para que
+    // el backend la vincule al crear la cuenta.
+    specialtyId: z.string().min(1, 'Elegí tu especialidad'),
     licenseNumber: z
       .string()
       .trim()
