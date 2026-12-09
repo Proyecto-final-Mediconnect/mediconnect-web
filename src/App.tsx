@@ -31,6 +31,7 @@ import { PatientProfessionalProfilePage } from './pages/PatientProfessionalProfi
 import { PatientProfilePage } from './pages/PatientProfilePage';
 import { RegisterPage } from './pages/RegisterPage';
 import { ResetPasswordPage } from './pages/ResetPasswordPage';
+import { LazyRoute } from './shared/ui/LazyRoute';
 
 /**
  * Pantallas que se bajan recién cuando se abren (`lazy`): las del administrador,
@@ -135,7 +136,9 @@ function App() {
         path="/admin"
         element={
           <RequireAuth allow={['ADMINISTRADOR']}>
-            <AdminDashboardPage />
+            <LazyRoute title="Panel">
+              <AdminDashboardPage />
+            </LazyRoute>
           </RequireAuth>
         }
       />
@@ -144,7 +147,9 @@ function App() {
         path="/admin/profesionales"
         element={
           <RequireAuth allow={['ADMINISTRADOR']}>
-            <AdminProfessionalsPage />
+            <LazyRoute title="Profesionales">
+              <AdminProfessionalsPage />
+            </LazyRoute>
           </RequireAuth>
         }
       />
@@ -152,7 +157,9 @@ function App() {
         path="/admin/profesionales/:professionalId"
         element={
           <RequireAuth allow={['ADMINISTRADOR']}>
-            <AdminProfessionalDetailPage />
+            <LazyRoute title="Profesionales">
+              <AdminProfessionalDetailPage />
+            </LazyRoute>
           </RequireAuth>
         }
       />
@@ -161,7 +168,9 @@ function App() {
         path="/admin/plataforma"
         element={
           <RequireAuth allow={['ADMINISTRADOR']}>
-            <AdminPlatformPage />
+            <LazyRoute title="Plataforma">
+              <AdminPlatformPage />
+            </LazyRoute>
           </RequireAuth>
         }
       />
@@ -170,7 +179,9 @@ function App() {
         path="/admin/recaudacion"
         element={
           <RequireAuth allow={['ADMINISTRADOR']}>
-            <AdminEarningsPage />
+            <LazyRoute title="Recaudación">
+              <AdminEarningsPage />
+            </LazyRoute>
           </RequireAuth>
         }
       />
@@ -179,7 +190,9 @@ function App() {
         path="/admin/deudas"
         element={
           <RequireAuth allow={['ADMINISTRADOR']}>
-            <AdminDebtsPage />
+            <LazyRoute title="Deudas">
+              <AdminDebtsPage />
+            </LazyRoute>
           </RequireAuth>
         }
       />
@@ -188,7 +201,9 @@ function App() {
         path="/admin/matriculas"
         element={
           <RequireAuth allow={['ADMINISTRADOR']}>
-            <AdminLicensesPage />
+            <LazyRoute title="Matrículas">
+              <AdminLicensesPage />
+            </LazyRoute>
           </RequireAuth>
         }
       />
@@ -341,7 +356,9 @@ function App() {
         path="/turnos/:appointmentId/videoconsulta"
         element={
           <RequireAuth allow={['PACIENTE', 'PROFESIONAL']}>
-            <VideoConsultationPage />
+            <LazyRoute title="Videoconsulta">
+              <VideoConsultationPage />
+            </LazyRoute>
           </RequireAuth>
         }
       />
@@ -381,7 +398,14 @@ function App() {
           la construye. `import.meta.env.DEV` es false en el build, así que la
           ruta no existe en producción. */}
       {import.meta.env.DEV && (
-        <Route path="/dev/videoconsulta" element={<VideoConsultationPreviewPage />} />
+        <Route
+          path="/dev/videoconsulta"
+          element={
+            <LazyRoute>
+              <VideoConsultationPreviewPage />
+            </LazyRoute>
+          }
+        />
       )}
 
       <Route path="*" element={<Navigate to="/" replace />} />

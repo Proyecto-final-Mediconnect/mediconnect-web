@@ -1,7 +1,7 @@
 // Debe ir primero: inicializa Sentry antes del render para capturar también los
 // errores de arranque (ver `instrument.ts`).
 import './instrument';
-import { StrictMode, Suspense } from 'react';
+import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter } from 'react-router-dom';
@@ -34,16 +34,8 @@ createRoot(document.getElementById('root')!).render(
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
         <BrowserRouter>
-          {/* Mientras baja una pantalla de las que se cargan aparte (ver `App`). */}
-          <Suspense
-            fallback={
-              <p role="status" aria-live="polite" className="p-6 text-sm text-muted">
-                Cargando…
-              </p>
-            }
-          >
-            <App />
-          </Suspense>
+          {/* El `Suspense` de las pantallas que se cargan aparte va por ruta (ver `App`). */}
+          <App />
         </BrowserRouter>
       </QueryClientProvider>
     </ErrorBoundary>
