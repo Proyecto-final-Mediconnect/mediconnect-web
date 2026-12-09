@@ -107,6 +107,11 @@ export function NotificationsBell() {
                           // se ve quién está mirando y se le puede cortar.
                           setOpen(false);
                           navigate('/medipass');
+                        } else if (n.type === 'CUENTA_MERCADOPAGO') {
+                          // ENG-257: la cuenta de cobro dejó de servir; en
+                          // "Mis cobros" se ve el estado y se vuelve a vincular.
+                          setOpen(false);
+                          navigate('/profesional/cobros');
                         } else if (n.appointmentId) {
                           // ENG-208: un aviso de turno lleva a ese turno, donde
                           // están el detalle y lo que se puede hacer.
