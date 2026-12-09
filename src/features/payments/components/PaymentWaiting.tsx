@@ -242,13 +242,20 @@ function QrPayment({
   expired: boolean;
   rejected: boolean;
 }) {
-  const [copied, setCopied] = useState(false);
+  // Sin `navigator.clipboard` (HTTP, permisos) o si falla, se avisa: el link
+  // queda abajo para seleccionarlo a mano.
+  const [copy, setCopy] = useState<'idle' | 'copied' | 'failed'>('idle');
 
-  function copy() {
-    void navigator.clipboard
-      ?.writeText(checkoutUrl)
-      .then(() => setCopied(true))
-      .catch(() => setCopied(false));
+  function copyLink() {
+    const clipboard = navigator.clipboard as Clipboard | undefined;
+    if (!clipboard) {
+      setCopy('failed');
+      return;
+    }
+    clipboard.writeText(checkoutUrl).then(
+      () => setCopy('copied'),
+      () => setCopy('failed'),
+    );
   }
 
   if (expired) {
@@ -315,11 +322,18 @@ function QrPayment({
           </p>
           <button
             type="button"
-            onClick={copy}
+            onClick={copyLink}
             className="inline-flex w-fit items-center rounded-[9px] border border-white/25 px-4 py-2 text-[13px] font-bold text-white transition-colors hover:border-brand-bright focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-bright focus-visible:ring-offset-2 focus-visible:ring-offset-night"
           >
-            {copied ? 'Link copiado' : 'Copiar el link'}
+            Copiar el link
           </button>
+          <p role="status" aria-live="polite" className="text-[12px] leading-[1.5] text-on-night">
+            {copy === 'copied'
+              ? 'Link copiado.'
+              : copy === 'failed'
+                ? 'No se pudo copiar el link. Seleccionalo y copialo a mano.'
+                : ''}
+          </p>
           <p className="select-all break-all font-mono text-[11px] leading-[1.5] text-on-night-faint">
             {checkoutUrl}
           </p>

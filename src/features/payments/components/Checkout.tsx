@@ -82,6 +82,8 @@ export function Checkout({
   const [esperando, setEsperando] = useState<{ url: string; mode: PaymentMode } | null>(null);
   // Con qué se intentó por última vez: decide los textos de los botones al reintentar.
   const [lastMode, setLastMode] = useState<PaymentMode>('tab');
+  // Si ya se mostró un QR: sin uno, reintentar no es "generar otro".
+  const [qrShown, setQrShown] = useState(false);
   const [aviso, setAviso] = useState<CheckoutNotice | undefined>(avisoInicial);
   const qrAvailable = !useMediaQuery(HANDHELD_QUERY);
   // Con el link en mano el navegador ya se está yendo: el botón no vuelve a
@@ -134,7 +136,10 @@ export function Checkout({
     setAviso(undefined);
     setLastMode('qr');
     checkout.mutate(appointment.id, {
-      onSuccess: (link) => setEsperando({ url: link.checkoutUrl, mode: 'qr' }),
+      onSuccess: (link) => {
+        setQrShown(true);
+        setEsperando({ url: link.checkoutUrl, mode: 'qr' });
+      },
     });
   }
 
@@ -344,7 +349,9 @@ export function Checkout({
               {yendo && lastMode === 'qr'
                 ? 'Generando el QR…'
                 : reintento && lastMode === 'qr'
-                  ? 'Generar otro QR'
+                  ? qrShown
+                    ? 'Generar otro QR'
+                    : 'Reintentar con QR'
                   : 'Pagar con QR desde el celular'}
             </button>
           )}

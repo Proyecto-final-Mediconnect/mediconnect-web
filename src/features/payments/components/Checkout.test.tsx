@@ -365,6 +365,47 @@ describe('Pagar con QR desde el celular (ENG-211)', () => {
     expect(screen.getByRole('button', { name: /pagar en esta computadora/i })).toBeEnabled();
   });
 
+  it('test_should_offer_retry_with_qr_given_first_qr_attempt_failed', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderCheckout(turno({ createdAt: NOW.toISOString() }), {
+      pago: json({ message: 'No disponible.' }, 503),
+    });
+
+    await user.click(screen.getByRole('button', { name: /pagar con qr/i }));
+
+    // Nunca hubo un QR: no hay "otro" que generar.
+    expect(await screen.findByRole('alert')).toHaveTextContent('No disponible.');
+    expect(screen.getByRole('button', { name: 'Reintentar con QR' })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: /generar otro qr/i })).not.toBeInTheDocument();
+  });
+
+  it('test_should_announce_copied_link_given_clipboard_succeeds', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderCheckout(turno({ createdAt: NOW.toISOString() }));
+
+    await user.click(screen.getByRole('button', { name: /pagar con qr/i }));
+    await screen.findByRole('img', QR);
+    await user.click(screen.getByRole('button', { name: /copiar el link/i }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Link copiado.');
+    expect(screen.getByRole('status')).toHaveAttribute('aria-live', 'polite');
+    await expect(navigator.clipboard.readText()).resolves.toBe(LINK.checkoutUrl);
+  });
+
+  it('test_should_show_copy_error_given_clipboard_fails', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderCheckout(turno({ createdAt: NOW.toISOString() }));
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('NotAllowedError'));
+
+    await user.click(screen.getByRole('button', { name: /pagar con qr/i }));
+    await screen.findByRole('img', QR);
+    await user.click(screen.getByRole('button', { name: /copiar el link/i }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent(/no se pudo copiar el link/i);
+    // El link sigue a la vista para copiarlo a mano.
+    expect(screen.getByText(LINK.checkoutUrl)).toBeVisible();
+  });
+
   it('en celular o tablet no ofrece el QR: no se puede escanear la propia pantalla', () => {
     vi.stubGlobal(
       'matchMedia',
