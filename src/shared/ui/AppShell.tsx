@@ -23,6 +23,7 @@ import {
   IconMediPass,
   IconPacientes,
   IconPlataforma,
+  IconDeudas,
   IconPanel,
   IconPerfil,
   IconResenas,
@@ -135,6 +136,7 @@ const NAV_ADMINISTRADOR: NavItem[][] = [
     { to: '/admin/matriculas', label: 'Matrículas', Icon: IconMatriculas },
     { to: '/admin/plataforma', label: 'Plataforma', Icon: IconPlataforma },
     { to: '/admin/recaudacion', label: 'Recaudación', Icon: IconCobros },
+    { to: '/admin/deudas', label: 'Deudas', Icon: IconDeudas },
   ],
 ];
 
