@@ -5,6 +5,7 @@ import { AdminDashboardPage } from './pages/AdminDashboardPage';
 import { AdminLicensesPage } from './pages/AdminLicensesPage';
 import { AdminPlatformPage } from './pages/AdminPlatformPage';
 import { AdminCommissionsPage } from './pages/AdminCommissionsPage';
+import { AdminDebtsPage } from './pages/AdminDebtsPage';
 import { AdminEarningsPage } from './pages/AdminEarningsPage';
 import { AdminProfessionalDetailPage } from './pages/AdminProfessionalDetailPage';
 import { AdminProfessionalsPage } from './pages/AdminProfessionalsPage';
@@ -149,6 +150,15 @@ function App() {
         element={
           <RequireAuth allow={['ADMINISTRADOR']}>
             <AdminCommissionsPage />
+          </RequireAuth>
+        }
+      />
+      {/* Deudas de los profesionales (ENG-253). */}
+      <Route
+        path="/admin/deudas"
+        element={
+          <RequireAuth allow={['ADMINISTRADOR']}>
+            <AdminDebtsPage />
           </RequireAuth>
         }
       />

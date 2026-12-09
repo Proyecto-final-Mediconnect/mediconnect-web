@@ -23,4 +23,11 @@ describe('formatMoney con centavos (ENG-212)', () => {
     // Sin el parámetro, los precios siguen sin centavos.
     expect(formatMoney(980.55, 'ARS')).toBe('$981');
   });
+
+  it('test_should_pad_cents_to_two_digits_given_one_decimal', () => {
+    expect(formatMoney(4.3, 'ARS', 2)).toBe('$4,30');
+    expect(formatMoney(90.7, 'ARS', 2)).toBe('$90,70');
+    expect(formatMoney(-4.3, 'ARS', 2)).toBe('-$4,30');
+    expect(formatMoney(100.004, 'ARS', 2)).toBe('$100');
+  });
 });

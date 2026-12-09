@@ -79,11 +79,7 @@ export function AdminEarningsPage() {
   }
 
   return (
-    <DashboardLayout
-      barTitle="Recaudación"
-      greeting="Recaudación"
-      subtitle="Lo que se cobró por cada profesional, la comisión de MediConnect y lo que le quedó a cada uno."
-    >
+    <DashboardLayout barTitle="Recaudación">
       <div className="grid gap-5">
         <section
           aria-label="Período"

@@ -48,10 +48,10 @@ describe('Panel del administrador', () => {
   it('confirma con /admin/me quién administra', async () => {
     renderPage(() => json(ADMIN));
 
-    expect(await screen.findByRole('heading', { name: 'Administración' })).toBeInTheDocument();
-    expect(await screen.findByText(/Entraste como/)).toHaveTextContent(
-      'Entraste como admin@test.com.',
-    );
+    expect(screen.getByRole('heading', { name: 'Panel' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: /esperan la validación/ })).toBeInTheDocument();
+    // El título no se repite: la barra ya dice "Panel".
+    expect(screen.queryByRole('heading', { name: 'Administración' })).not.toBeInTheDocument();
   });
 
   it('muestra cuántos profesionales esperan la validación, con el link (ENG-192)', async () => {
@@ -76,8 +76,6 @@ describe('Panel del administrador', () => {
     const alerta = await screen.findByRole('alert');
     expect(alerta).toHaveTextContent('No tenés permiso para entrar acá.');
     await userEvent.click(screen.getByRole('button', { name: 'Reintentar' }));
-    expect(await screen.findByText(/Entraste como/)).toHaveTextContent(
-      'Entraste como admin@test.com.',
-    );
+    expect(await screen.findByRole('link', { name: /esperan la validación/ })).toBeInTheDocument();
   });
 });

@@ -161,6 +161,16 @@ export function IconCobros(p: IconProps) {
   );
 }
 
+/** Deudas: un recibo con el signo menos (ENG-253). */
+export function IconDeudas(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2z" />
+      <path d="M9 11h6" />
+    </Svg>
+  );
+}
+
 /** Pacientes: dos personas, la lista de pacientes del profesional (ENG-197). */
 export function IconPacientes(p: IconProps) {
   return (

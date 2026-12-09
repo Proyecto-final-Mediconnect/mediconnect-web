@@ -4,6 +4,7 @@ import { cuando } from '../features/appointments/lib/timeline';
 import { downloadEarningsXlsx } from '../features/earnings/api/earningsApi';
 import { useMyDebts, useMyEarnings } from '../features/earnings/hooks/useEarnings';
 import { PaymentAccountCard } from '../features/payment-account/components/PaymentAccountCard';
+import { SplitActivationBanner } from '../features/payment-account/components/SplitActivationBanner';
 import {
   currentMonth,
   earningChip,
@@ -85,11 +86,10 @@ export function ProfessionalEarningsPage() {
   }
 
   return (
-    <DashboardLayout
-      barTitle="Mis cobros"
-      subtitle="Lo que cobraste por tus turnos, lo que se llevó cada parte y lo que te queda. El cobro va directo a tu cuenta de MercadoPago."
-    >
+    <DashboardLayout barTitle="Mis cobros">
       <div className="grid gap-5">
+        {/* ENG-255: el botón para vincular es la tarjeta de abajo. */}
+        <SplitActivationBanner />
         <PaymentAccountCard />
         {deudas.data && deudas.data.totalBalance > 0 && (
           <AvisoDeuda deuda={deudas.data} moneda={cobros.data?.currency ?? 'ARS'} />
@@ -345,7 +345,12 @@ function Contenido({
                       </td>
                       <td className="px-5 py-3 text-right text-muted">
                         {fila.commission == null ? (
-                          '—'
+                          <span
+                            className="text-[12px]"
+                            title="Pago anterior a la comisión de MediConnect"
+                          >
+                            Sin comisión
+                          </span>
                         ) : (
                           <>
                             − {monto(fila.commission)}
@@ -354,7 +359,11 @@ function Contenido({
                         )}
                       </td>
                       <td className="px-5 py-3 text-right text-muted">
-                        {fila.mercadopagoFee == null ? '—' : `− ${monto(fila.mercadopagoFee)}`}
+                        {fila.mercadopagoFee == null ? (
+                          <span className="text-[12px]">Sin informar</span>
+                        ) : (
+                          `− ${monto(fila.mercadopagoFee)}`
+                        )}
                       </td>
                       <td className="px-5 py-3 text-right font-bold text-brand-deep">
                         {monto(fila.net)}

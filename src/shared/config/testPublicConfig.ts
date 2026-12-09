@@ -14,4 +14,5 @@ export const TEST_PUBLIC_CONFIG: PublicConfig = {
   medipass: { codeMinutes: 5, sessionMinutes: 30 },
   cancellationPolicy: { maxHours: 720, maxFullRefundHours: 24, minPartialRefundPercent: 30 },
   commission: { firstConsultationPercent: 10, followUpPercent: 5, paidBy: 'PROFESIONAL' },
+  paymentsSplit: { enabled: false, startsAt: null },
 };

@@ -66,7 +66,6 @@ export function PatientClinicalRecordPage() {
     <DashboardLayout
       barTitle="Historia clínica"
       greeting={nombre ?? undefined}
-      subtitle="Cada entrada queda sellada en la cadena y no se puede modificar."
       action={
         <Button type="button" onClick={() => setAltaAbierta(true)}>
           Agregar entrada

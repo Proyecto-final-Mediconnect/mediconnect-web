@@ -31,6 +31,13 @@ export interface PublicConfig {
     followUpPercent: number;
     paidBy: 'PROFESIONAL';
   };
+  /**
+   * Cobro con split (ENG-255, ADR-019 §9). Con `enabled`, quien no vinculó su
+   * cuenta de MercadoPago no aparece en el catálogo; `startsAt` es la fecha
+   * anunciada para prenderlo (ISO), o `null`. Opcional: un backend anterior no
+   * lo manda.
+   */
+  paymentsSplit?: { enabled: boolean; startsAt: string | null };
 }
 
 export const PUBLIC_CONFIG_KEY = ['public-config'] as const;
