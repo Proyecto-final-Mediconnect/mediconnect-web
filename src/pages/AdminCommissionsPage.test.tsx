@@ -186,4 +186,81 @@ describe('Comisiones', () => {
       'La comisión de la primera consulta no puede ser mayor a 50 %.',
     );
   });
+
+  it('test_should_reject_recovery_cap_given_zero', async () => {
+    const { spy } = renderPage();
+
+    await reemplazar('Tope de recupero de deuda', '0');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+
+    expect(screen.getByLabelText('Tope de recupero de deuda')).toHaveAccessibleDescription(
+      /mayor a 0 %/,
+    );
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(patches(spy)).toHaveLength(0);
+  });
+
+  it('test_should_show_maximum_given_100_percent', async () => {
+    renderPage();
+
+    await reemplazar('Comisión de la primera consulta', '100');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+
+    const input = screen.getByLabelText('Comisión de la primera consulta');
+    expect(input).toHaveAccessibleDescription(/No puede ser mayor a 50 %/);
+    expect(input).not.toHaveAccessibleDescription(/decimales/);
+  });
+
+  it('test_should_keep_save_disabled_given_same_number_written_differently', async () => {
+    renderPage();
+
+    await reemplazar('Comisión de la primera consulta', '10,00');
+    await reemplazar('Tope de recupero de deuda', '50.0');
+
+    expect(screen.getByRole('button', { name: 'Guardar cambios' })).toBeDisabled();
+  });
+
+  it('test_should_say_applies_now_to_open_debts_given_recovery_cap_change', async () => {
+    renderPage();
+
+    await reemplazar('Tope de recupero de deuda', '30');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+
+    const dialogo = await screen.findByRole('dialog');
+    expect(dialogo).toHaveTextContent('se aplica de inmediato, también a las deudas abiertas');
+    expect(dialogo).not.toHaveTextContent('reservas nuevas');
+
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Guardar' }));
+
+    const exito = await screen.findByRole('status', { name: '' });
+    expect(exito).toHaveTextContent('Guardamos los cambios.');
+    expect(exito).toHaveTextContent('se aplica de inmediato, también a las deudas abiertas');
+    expect(exito).not.toHaveTextContent('reservas nuevas');
+  });
+
+  it('test_should_say_applies_to_new_bookings_given_commission_change', async () => {
+    renderPage();
+
+    await reemplazar('Comisión de las consultas siguientes', '7');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+
+    const dialogo = await screen.findByRole('dialog');
+    expect(dialogo).toHaveTextContent('rigen para las reservas nuevas');
+    expect(dialogo).not.toHaveTextContent('de inmediato');
+  });
+
+  it('test_should_clear_save_error_given_field_edited_again', async () => {
+    renderPage({ patch: () => json({ message: 'No se pudo guardar.' }, 400) });
+
+    await reemplazar('Comisión de la primera consulta', '20');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
+    await userEvent.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Guardar' }),
+    );
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se pudo guardar.');
+
+    await userEvent.type(screen.getByLabelText('Comisión de la primera consulta'), '1');
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
 });

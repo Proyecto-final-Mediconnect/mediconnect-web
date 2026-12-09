@@ -17,40 +17,71 @@ const MAX_PERCENT = 50;
 const MIN_DIAS = 1;
 const MAX_DIAS = 365;
 
+/**
+ * Desde cuándo rige un cambio: las comisiones se congelan en el turno al
+ * reservar y el plazo de baja en la deuda al crearse; el tope de recupero se
+ * lee en cada recupero, así que alcanza también a las deudas abiertas.
+ */
+type Alcance = 'nuevas' | 'inmediato';
+
 const CAMPOS: {
   clave: Clave;
   label: string;
   ayuda: string;
   sufijo: '%' | 'días';
+  alcance: Alcance;
 }[] = [
   {
     clave: 'commissionFirstPercent',
     label: 'Comisión de la primera consulta',
     ayuda: 'La primera vez que un paciente se atiende con un profesional.',
     sufijo: '%',
+    alcance: 'nuevas',
   },
   {
     clave: 'commissionFollowupPercent',
     label: 'Comisión de las consultas siguientes',
     ayuda: 'Desde la segunda consulta del paciente con el mismo profesional.',
     sufijo: '%',
+    alcance: 'nuevas',
   },
   {
     clave: 'debtRecoveryCapPercent',
     label: 'Tope de recupero de deuda',
     ayuda: 'Lo máximo que se descuenta de cada cobro de un profesional que debe.',
     sufijo: '%',
+    alcance: 'inmediato',
   },
   {
     clave: 'debtDelistDays',
     label: 'Días hasta la baja del catálogo',
     ayuda: 'Cuánto tiene un profesional para saldar una deuda antes de salir del catálogo.',
     sufijo: 'días',
+    alcance: 'nuevas',
   },
 ];
 
-const PORCENTAJE = /^\d{1,2}([.,]\d{1,2})?$/;
+const TEXTO_ALCANCE: Record<Alcance, string> = {
+  nuevas:
+    'Las comisiones y el plazo de baja rigen para las reservas nuevas: los turnos ya reservados conservan su comisión y las deudas ya registradas, su plazo.',
+  inmediato: 'El tope de recupero se aplica de inmediato, también a las deudas abiertas.',
+};
+
+/** Los textos de alcance de los campos que cambiaron, sin repetir. */
+function alcancesDe(cambios: Partial<PlatformSettingsValues>): string[] {
+  const alcances = new Set(
+    CAMPOS.filter(({ clave }) => cambios[clave] !== undefined).map(({ alcance }) => alcance),
+  );
+  return (['nuevas', 'inmediato'] as const)
+    .filter((a) => alcances.has(a))
+    .map((a) => TEXTO_ALCANCE[a]);
+}
+
+const NUMERO = /^\d+([.,]\d+)?$/;
+const DOS_DECIMALES = /^\d+([.,]\d{1,2})?$/;
 const ENTERO = /^\d{1,3}$/;
+
+const aNumero = (texto: string) => Number(texto.trim().replace(',', '.'));
 
 function aFormulario(s: PlatformSettingsValues): Formulario {
   return {
@@ -68,11 +99,17 @@ function validar(form: Formulario): { errores: Errores; valores?: PlatformSettin
   for (const { clave, sufijo } of CAMPOS) {
     const texto = form[clave].trim();
     if (sufijo === '%') {
-      const n = Number(texto.replace(',', '.'));
-      if (!PORCENTAJE.test(texto)) {
-        errores[clave] = 'Ingresá un porcentaje con hasta 2 decimales.';
+      const n = aNumero(texto);
+      // El rango antes que el formato: con `100` importa el máximo, no los decimales.
+      if (!NUMERO.test(texto)) {
+        errores[clave] = 'Ingresá un porcentaje, por ejemplo 10 o 12,5.';
       } else if (n > MAX_PERCENT) {
         errores[clave] = `No puede ser mayor a ${MAX_PERCENT} %.`;
+      } else if (clave === 'debtRecoveryCapPercent' && n <= 0) {
+        // La base exige un tope mayor a 0 (el backend acepta desde 0,01).
+        errores[clave] = 'Tiene que ser mayor a 0 %.';
+      } else if (!DOS_DECIMALES.test(texto)) {
+        errores[clave] = 'Ingresá un porcentaje con hasta 2 decimales.';
       } else {
         valores[clave] = n;
       }
@@ -105,9 +142,10 @@ const conSufijo = (n: number, sufijo: '%' | 'días') => `${n.toLocaleString('es-
  * Comisiones (ENG-258): el administrador cambia los porcentajes de comisión y
  * las reglas de deuda de la plataforma (ADR-019 §2 y §5).
  *
- * Rigen para las reservas nuevas: la comisión queda congelada en cada turno al
- * reservarlo, así que los ya reservados no cambian. El backend valida lo mismo
- * que acá y deja cada cambio en la auditoría.
+ * Las comisiones y el plazo de baja rigen para lo nuevo (se congelan en el
+ * turno y en la deuda); el tope de recupero se aplica de inmediato, también a
+ * las deudas abiertas. El backend valida lo mismo que acá y deja cada cambio
+ * en la auditoría.
  */
 export function AdminCommissionsPage() {
   const settings = usePlatformSettings();
@@ -146,13 +184,16 @@ function Formulario({ vigente }: { vigente: PlatformSettings }) {
   const [form, setForm] = useState<Formulario>(() => aFormulario(vigente));
   const [errores, setErrores] = useState<Errores>({});
   const [pendientes, setPendientes] = useState<Partial<PlatformSettingsValues> | null>(null);
-  const [guardado, setGuardado] = useState(false);
+  const [guardado, setGuardado] = useState<Partial<PlatformSettingsValues> | null>(null);
 
-  const sinCambios = CAMPOS.every(({ clave }) => form[clave] === aFormulario(vigente)[clave]);
+  // Compara números, no textos: `10,0` es lo mismo que `10`.
+  const sinCambios = CAMPOS.every(
+    ({ clave }) => form[clave].trim() !== '' && aNumero(form[clave]) === vigente[clave],
+  );
 
   function enviar(e: FormEvent) {
     e.preventDefault();
-    setGuardado(false);
+    setGuardado(null);
     const { errores, valores } = validar(form);
     setErrores(errores);
     if (!valores) return;
@@ -162,10 +203,11 @@ function Formulario({ vigente }: { vigente: PlatformSettings }) {
 
   function confirmar() {
     if (!pendientes) return;
-    guardar.mutate(pendientes, {
+    const cambios = pendientes;
+    guardar.mutate(cambios, {
       onSuccess: (nuevo) => {
         setForm(aFormulario(nuevo));
-        setGuardado(true);
+        setGuardado(cambios);
       },
       onSettled: () => setPendientes(null),
     });
@@ -179,8 +221,9 @@ function Formulario({ vigente }: { vigente: PlatformSettings }) {
       className="grid gap-5 rounded-[14px] border border-line bg-white p-5"
     >
       <p className="rounded-[10px] bg-surface-teal px-4 py-3 text-[13px] leading-[1.6] text-brand-deep">
-        Los cambios aplican a las <strong>reservas nuevas</strong>. Los turnos ya reservados
-        conservan la comisión con la que se reservaron, y las deudas ya registradas, su plazo.
+        Las comisiones y el plazo de baja rigen para las <strong>reservas nuevas</strong>: los
+        turnos ya reservados conservan su comisión y las deudas ya registradas, su plazo. El tope de
+        recupero se aplica <strong>de inmediato</strong>, también a las deudas abiertas.
       </p>
 
       <div className="grid gap-5 sm:grid-cols-2">
@@ -192,7 +235,9 @@ function Formulario({ vigente }: { vigente: PlatformSettings }) {
             error={errores[campo.clave]}
             onChange={(value) => {
               setForm((f) => ({ ...f, [campo.clave]: value }));
-              setGuardado(false);
+              setGuardado(null);
+              // Que no quede a la vista el error del último guardado.
+              if (guardar.isError) guardar.reset();
             }}
           />
         ))}
@@ -204,9 +249,12 @@ function Formulario({ vigente }: { vigente: PlatformSettings }) {
         </p>
       )}
       {guardado && (
-        <p role="status" className="text-sm font-semibold text-brand">
-          Guardamos los cambios. Rigen desde la próxima reserva.
-        </p>
+        <div role="status" className="grid gap-1 text-sm text-brand">
+          <p className="font-semibold">Guardamos los cambios.</p>
+          {alcancesDe(guardado).map((texto) => (
+            <p key={texto}>{texto}</p>
+          ))}
+        </div>
       )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -243,7 +291,12 @@ function Formulario({ vigente }: { vigente: PlatformSettings }) {
             ),
           )}
         </ul>
-        <p className="mt-2">Aplica a las reservas nuevas; los turnos ya reservados no cambian.</p>
+        {pendientes &&
+          alcancesDe(pendientes).map((texto) => (
+            <p key={texto} className="mt-2">
+              {texto}
+            </p>
+          ))}
       </ConfirmDialog>
     </form>
   );
