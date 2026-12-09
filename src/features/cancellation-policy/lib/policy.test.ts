@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { TEST_PUBLIC_CONFIG } from '../../../shared/config/testPublicConfig';
-import { describePolicy, refundOutcomeText, refundQuoteText, validatePolicy } from './policy';
+import { describePolicy, refundOutcome, refundQuoteText, validatePolicy } from './policy';
 
 /** Los límites que informa hoy el backend (`GET /config`). */
 const LIMITS = TEST_PUBLIC_CONFIG.cancellationPolicy;
@@ -91,20 +91,52 @@ describe('refundQuoteText (ENG-65)', () => {
   });
 });
 
-describe('refundOutcomeText (ENG-65)', () => {
+describe('refundOutcome (ENG-65)', () => {
   const monto = (n: number) => `$${n}`;
 
   it.each([
-    ['PROCESADO', /Te devolvemos \$7500 por MercadoPago/],
-    ['PENDIENTE', /todavía no la confirmó/],
-    ['RECHAZADO', /no aceptó la devolución de \$7500/],
-  ] as const)('%s', (status, texto) => {
-    expect(refundOutcomeText({ amount: 7500, status }, monto)).toMatch(texto);
+    ['PROCESADO', 'ok', 'Te devolvimos $7500'],
+    ['PENDIENTE', 'pending', 'Devolución de $7500 en curso'],
+    ['RECHAZADO', 'error', 'No pudimos devolver $7500 automáticamente'],
+  ] as const)('%s', (status, tone, title) => {
+    expect(refundOutcome({ amount: 7500, status }, monto)).toMatchObject({ tone, title });
+  });
+
+  it('test_should_say_available_now_given_partial_refund_to_account_money', () => {
+    expect(
+      refundOutcome(
+        { amount: 30, percent: 30, status: 'PROCESADO', paymentMethod: 'account_money' },
+        monto,
+      ),
+    ).toEqual({
+      tone: 'ok',
+      title: 'Te devolvimos $30',
+      tag: '30 % de lo que pagaste',
+      detail: 'Está en tu cuenta de MercadoPago: ya lo tenés disponible.',
+    });
+  });
+
+  it('test_should_warn_about_bank_delay_given_full_refund_to_card', () => {
+    expect(
+      refundOutcome(
+        { amount: 100, percent: 100, status: 'PROCESADO', paymentMethod: 'visa' },
+        monto,
+      ),
+    ).toMatchObject({ tag: 'Devolución total', detail: expect.stringMatching(/próximo resumen/) });
+  });
+
+  it('test_should_not_mention_card_given_cash_payment', () => {
+    expect(
+      refundOutcome(
+        { amount: 100, percent: 100, status: 'PROCESADO', paymentMethod: 'rapipago' },
+        monto,
+      )?.detail,
+    ).toMatch(/mismo medio con el que pagaste/);
   });
 
   it('sin nada que devolver, o con un backend sin ENG-65, no dice nada', () => {
-    expect(refundOutcomeText({ amount: 0, status: null }, monto)).toBeNull();
-    expect(refundOutcomeText(undefined, monto)).toBeNull();
+    expect(refundOutcome({ amount: 0, status: null }, monto)).toBeNull();
+    expect(refundOutcome(undefined, monto)).toBeNull();
   });
 });
 

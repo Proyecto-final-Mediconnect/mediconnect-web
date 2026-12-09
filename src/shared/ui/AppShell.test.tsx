@@ -118,6 +118,8 @@ describe('AppShell', () => {
     expect(menu().getByRole('link', { name: 'Panel' })).toHaveAttribute('href', '/admin');
     expect(menu().queryByRole('link', { name: 'Mis turnos' })).not.toBeInTheDocument();
     expect(menu().queryByRole('link', { name: 'Buscar profesionales' })).not.toBeInTheDocument();
+    // Sin turnos no hay videoconsulta: antes le quedaba el ítem deshabilitado.
+    expect(menu().queryByText('Videoconsulta')).not.toBeInTheDocument();
     // No atiende ni se atiende: no tiene turnos que pedir.
     expect(
       vi.mocked(globalThis.fetch).mock.calls.some(([u]) => String(u).includes('/appointments/me')),
