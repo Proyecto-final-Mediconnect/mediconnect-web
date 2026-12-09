@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import type { OutcomeNotice } from '../../../cancellation-policy/lib/policy';
 import { ConfirmDialog } from '../../../../shared/ui/ConfirmDialog';
 import { useCancelAsProfessional } from '../../hooks/useAppointments';
 import { formatLongDate } from '../../lib/myAppointments';
@@ -25,7 +26,7 @@ export function ProfessionalCancelDialog({
   appointment: Appointment | null;
   onClose: () => void;
   /** Qué pasó, para mostrarlo después de cerrar. */
-  onCancelled: (message: string) => void;
+  onCancelled: (notice: OutcomeNotice) => void;
 }) {
   const cancel = useCancelAsProfessional();
   const [reason, setReason] = useState('');
@@ -61,8 +62,16 @@ export function ProfessionalCancelDialog({
             onSuccess: (result) => {
               onCancelled(
                 result.status === 'A_REPROGRAMAR'
-                  ? `Cancelaste el turno. Le avisamos a ${patient}: puede elegir otro horario tuyo sin volver a pagar o pedir el reembolso del 100 %.`
-                  : `Cancelaste la reserva. Le avisamos a ${patient}; como no estaba paga, no se le cobró nada.`,
+                  ? {
+                      tone: 'ok',
+                      title: 'Cancelaste el turno',
+                      detail: `Le avisamos a ${patient}: puede elegir otro horario tuyo sin volver a pagar o pedir el reembolso del 100 %.`,
+                    }
+                  : {
+                      tone: 'ok',
+                      title: 'Cancelaste la reserva',
+                      detail: `Le avisamos a ${patient}; como no estaba paga, no se le cobró nada.`,
+                    },
               );
               cerrar();
             },

@@ -369,7 +369,9 @@ function PanelRevision({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
-  const platformCurrency = usePublicConfig()?.currency;
+  const config = usePublicConfig();
+  const platformCurrency = config?.currency;
+  const paidByProfessional = config?.commission.paidBy === 'PROFESIONAL';
   const currency = rescheduling?.currency ?? professional?.currency ?? platformCurrency ?? '';
   const fullName = professional ? `${professional.firstName} ${professional.lastName}` : '—';
   // Al reprogramar, el precio es el que quedó congelado en el turno, no el
@@ -403,6 +405,8 @@ function PanelRevision({
         <Fila titulo="Hora">
           {turno ? <span className="font-bold text-brand-deep">{turno.startTime}</span> : '—'}
         </Fila>
+        {/* ENG-212: la comisión la paga el profesional; el paciente paga el precio. */}
+        {!rescheduling && paidByProfessional && <Fila titulo="Cargo de servicio">Sin cargo</Fila>}
       </dl>
 
       <div className="grid gap-3.5 px-[22px] py-[18px]">

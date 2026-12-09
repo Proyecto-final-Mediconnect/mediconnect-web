@@ -25,10 +25,7 @@ export function PrivacyPage() {
   const esPaciente = user?.role === 'PACIENTE';
 
   return (
-    <DashboardLayout
-      barTitle="Privacidad y datos"
-      subtitle="Tus derechos sobre tus datos personales, según la Ley 25.326."
-    >
+    <DashboardLayout barTitle="Privacidad y datos">
       <div className="grid max-w-[760px] gap-5">
         <DescargarDatos />
         <Rectificar rol={user?.role} />

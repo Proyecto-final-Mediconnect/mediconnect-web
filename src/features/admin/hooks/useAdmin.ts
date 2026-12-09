@@ -1,4 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { getAdminDebts, settleAdminDebt } from '../api/adminDebtsApi';
+import { getAdminEarnings } from '../api/adminEarningsApi';
 import {
   changeAccountStatus,
   decideLicense,
@@ -15,6 +17,29 @@ import {
 
 const LICENSES_KEY = ['admin', 'licenses'] as const;
 const PROFESSIONALS_KEY = ['admin', 'professionals'] as const;
+const DEBTS_KEY = ['admin', 'debts'] as const;
+
+/** Las deudas abiertas de los profesionales (ENG-253). */
+export function useAdminDebts() {
+  return useQuery({ queryKey: DEBTS_KEY, queryFn: getAdminDebts });
+}
+
+/**
+ * Registrar el pago manual de una deuda. Después se vuelven a pedir las deudas,
+ * la recaudación (saldo adeudado) y los profesionales (pueden volver al catálogo).
+ */
+export function useSettleDebt() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { id: string; note: string }) => settleAdminDebt(input.id, input.note),
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: DEBTS_KEY }),
+        queryClient.invalidateQueries({ queryKey: ['admin', 'earnings'] }),
+        queryClient.invalidateQueries({ queryKey: PROFESSIONALS_KEY }),
+      ]),
+  });
+}
 
 /** El administrador que entra al panel (ENG-240). */
 export function useAdminProfile() {
@@ -101,5 +126,16 @@ export function usePlatformStats(range: { from: string; to: string }) {
     queryFn: () => getPlatformStats(range),
     retry: false,
     placeholderData: (previous) => previous,
+  });
+}
+
+/** Recaudación por profesional del período (ENG-251). */
+export function useAdminEarnings(range: { from: string; to: string }, enabled = true) {
+  return useQuery({
+    queryKey: ['admin', 'earnings', range.from, range.to],
+    queryFn: () => getAdminEarnings(range),
+    retry: false,
+    placeholderData: keepPreviousData,
+    enabled,
   });
 }

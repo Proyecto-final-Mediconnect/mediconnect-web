@@ -50,6 +50,8 @@ function toPayload(input: RegisterProfessionalInput) {
     lastName: input.lastName,
     specialty: input.specialty,
     licenseNumber: input.licenseNumber,
+    dni: input.dni,
+    licenseJurisdiction: input.licenseJurisdiction,
     acceptedLegalVersion: LEGAL_VERSION,
   };
 }

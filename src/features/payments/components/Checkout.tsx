@@ -6,12 +6,10 @@ import type { Appointment } from '../../appointments/types/appointment';
 import { horaAR } from '../../appointments/lib/timeline';
 import { useSession } from '../../auth/hooks/useSession';
 import { useStartCheckout } from '../hooks/usePayment';
+import { usePublicConfig } from '../../../shared/config/publicConfig';
+import { useMediaQuery } from '../../../shared/hooks/useMediaQuery';
 import { amountLinesFor, PAYMENT_METHODS, payabilityOf } from '../lib/checkout';
-import {
-  abrirPestanaDePago,
-  marcarPagoEnPestana,
-  olvidarPagoEnPestana,
-} from '../lib/checkoutTab';
+import { abrirPestanaDePago, marcarPagoEnPestana, olvidarPagoEnPestana } from '../lib/checkoutTab';
 import { PaymentWaiting } from './PaymentWaiting';
 
 /**
@@ -24,6 +22,12 @@ import { PaymentWaiting } from './PaymentWaiting';
  * pide datos de tarjeta** (ADR-013): se cargan del lado de MercadoPago, que es lo
  * que deja a MediConnect fuera del alcance de PCI. Por eso acá no hay ni va a
  * haber campos de tarjeta, solo el resumen y el botón que lleva afuera.
+ *
+ * "Pagar con QR desde el celular" (ENG-211, ADR-019 §6) pide el **mismo** link
+ * sin abrir pestaña y lo muestra como QR en la espera: el paciente lo escanea y
+ * paga en la app de MercadoPago; esta pantalla se entera por la consulta de
+ * estado, como con la pestaña. Solo en pantallas de escritorio: ver
+ * {@link HANDHELD_QUERY}.
  *
  * La vuelta la maneja `PaymentReturn`. Si el pago no salió, vuelve a montar este
  * componente con `aviso` para que el paciente reintente.
@@ -38,6 +42,17 @@ const AVISOS: Record<CheckoutNotice, string> = {
   NO_COMPLETADO:
     'El pago no se completó. Tu turno sigue reservado: podés intentar de nuevo cuando quieras.',
 };
+
+/** Dónde se paga: en otra pestaña de esta computadora o escaneando un QR con el celular. */
+export type PaymentMode = 'tab' | 'qr';
+
+/**
+ * Celular o tablet: angosto o con puntero táctil. Ahí no se ofrece el QR, porque
+ * no tiene sentido escanear la propia pantalla y el checkout ya abre la app de
+ * MercadoPago del dispositivo. Al revés (ocultar en lo táctil, no mostrar en lo
+ * ancho) para que sin `matchMedia` se ofrezca, como en una PC.
+ */
+export const HANDHELD_QUERY = '(max-width: 767px), (pointer: coarse)';
 
 /** Sale de la SPA: el checkout es una página de MercadoPago, no una ruta nuestra. */
 function irA(url: string) {
@@ -64,8 +79,13 @@ export function Checkout({
   const { user } = useSession();
   const checkout = useStartCheckout();
   // El link de la pestaña de MercadoPago abierta: con él, se espera el pago.
-  const [esperando, setEsperando] = useState<string | null>(null);
+  const [esperando, setEsperando] = useState<{ url: string; mode: PaymentMode } | null>(null);
+  // Con qué se intentó por última vez: decide los textos de los botones al reintentar.
+  const [lastMode, setLastMode] = useState<PaymentMode>('tab');
+  // Si ya se mostró un QR: sin uno, reintentar no es "generar otro".
+  const [qrShown, setQrShown] = useState(false);
   const [aviso, setAviso] = useState<CheckoutNotice | undefined>(avisoInicial);
+  const qrAvailable = !useMediaQuery(HANDHELD_QUERY);
   // Con el link en mano el navegador ya se está yendo: el botón no vuelve a
   // habilitarse, para que no se pida otro checkout en el medio.
   const yendo = checkout.isPending || (checkout.isSuccess && esperando === null);
@@ -96,12 +116,13 @@ export function Checkout({
     // En el mismo click, o el navegador la bloquea como popup.
     const pestana = abrirPestana();
     setAviso(undefined);
+    setLastMode('tab');
     checkout.mutate(appointment.id, {
       onSuccess: (link) => {
         if (pestana && !pestana.closed) {
           marcarPagoEnPestana(appointment.id);
           pestana.location.href = link.checkoutUrl;
-          setEsperando(link.checkoutUrl);
+          setEsperando({ url: link.checkoutUrl, mode: 'tab' });
         } else {
           redirigir(link.checkoutUrl);
         }
@@ -110,8 +131,29 @@ export function Checkout({
     });
   }
 
+  /** Mismo link que `pagar`, sin abrir pestaña: se muestra como QR. */
+  function payWithQr() {
+    setAviso(undefined);
+    setLastMode('qr');
+    checkout.mutate(appointment.id, {
+      onSuccess: (link) => {
+        setQrShown(true);
+        setEsperando({ url: link.checkoutUrl, mode: 'qr' });
+      },
+    });
+  }
+
+  /** El QR venció: se pide otro checkout, sea para otro QR o para pagar acá. */
+  function restart(mode: PaymentMode) {
+    setEsperando(null);
+    checkout.reset();
+    if (mode === 'qr') payWithQr();
+    else pagar();
+  }
+
+  const reintento = Boolean(aviso || checkout.isError);
   const profesional = counterpartOf(appointment, user?.id ?? null);
-  const lineas = amountLinesFor(appointment);
+  const lineas = amountLinesFor(appointment, usePublicConfig()?.commission);
   const pagable = payabilityOf(appointment);
 
   if (pagable.kind !== 'PAYABLE') {
@@ -142,7 +184,9 @@ export function Checkout({
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_330px]">
         <PaymentWaiting
           appointment={appointment}
-          checkoutUrl={esperando}
+          checkoutUrl={esperando.url}
+          mode={esperando.mode}
+          onRestart={restart}
           onReabrir={reabrir}
           onPagarAca={(url) => {
             // Se paga en esta pestaña: no queda otra de MediConnect esperando, así
@@ -184,6 +228,8 @@ export function Checkout({
                 Los datos de tu tarjeta no pasan por MediConnect
               </strong>
               : se cargan del lado de MercadoPago y nosotros nunca los vemos ni los guardamos.
+              {qrAvailable &&
+                ' Si preferís pagar desde la app de MercadoPago del celular, elegí pagar con QR y escanealo.'}
             </p>
 
             <ul className="mt-5 flex flex-wrap gap-2">
@@ -255,7 +301,7 @@ export function Checkout({
                     : 'text-sm font-semibold text-ink'
                 }
               >
-                {formatPrice(linea.amount, appointment.currency)}
+                {linea.display ?? formatPrice(linea.amount, appointment.currency)}
               </dd>
             </div>
           ))}
@@ -284,12 +330,31 @@ export function Checkout({
             disabled={yendo}
             className="w-full rounded-[10px] bg-brand py-[15px] text-[15px] font-bold text-ink-deep transition-colors hover:bg-brand-hover hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {yendo
+            {yendo && lastMode === 'tab'
               ? 'Abriendo MercadoPago…'
-              : aviso || checkout.isError
-                ? 'Reintentar el pago'
+              : reintento
+                ? lastMode === 'qr'
+                  ? 'Pagar en esta computadora'
+                  : 'Reintentar el pago'
                 : `Pagar ${formatPrice(appointment.price, appointment.currency)}`}
           </button>
+
+          {qrAvailable && (
+            <button
+              type="button"
+              onClick={payWithQr}
+              disabled={yendo}
+              className="w-full rounded-[10px] border border-line bg-white py-[13px] text-[14px] font-bold text-brand-deep transition-colors hover:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {yendo && lastMode === 'qr'
+                ? 'Generando el QR…'
+                : reintento && lastMode === 'qr'
+                  ? qrShown
+                    ? 'Generar otro QR'
+                    : 'Reintentar con QR'
+                  : 'Pagar con QR desde el celular'}
+            </button>
+          )}
 
           <Link
             to="/mis-turnos"

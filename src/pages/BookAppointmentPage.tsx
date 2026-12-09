@@ -26,7 +26,7 @@ export function BookAppointmentPage() {
       subtitle={
         rescheduleId
           ? 'Elegí el nuevo horario. Es el mismo turno: no se vuelve a cobrar.'
-          : 'Elegí un horario disponible en la agenda del profesional.'
+          : undefined
       }
     >
       <BookAppointment professionalId={professionalId} rescheduleId={rescheduleId} />

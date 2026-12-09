@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import type { OutcomeNotice } from '../../../cancellation-policy/lib/policy';
 import { ConfirmDialog } from '../../../../shared/ui/ConfirmDialog';
 import { useReportTechnicalFailure } from '../../hooks/useAppointments';
 import { formatLongDate } from '../../lib/myAppointments';
@@ -20,7 +21,7 @@ export function TechnicalFailureDialog({
 }: {
   appointment: Appointment | null;
   onClose: () => void;
-  onReported: (message: string) => void;
+  onReported: (notice: OutcomeNotice) => void;
 }) {
   const report = useReportTechnicalFailure();
   const [reason, setReason] = useState('');
@@ -53,9 +54,11 @@ export function TechnicalFailureDialog({
           { appointmentId: appointment.id, reason: trimmed },
           {
             onSuccess: () => {
-              onReported(
-                `Informaste la falla técnica. Le avisamos a ${patient}: puede elegir otro horario tuyo sin volver a pagar o pedir el reembolso del 100 %.`,
-              );
+              onReported({
+                tone: 'ok',
+                title: 'Informaste la falla técnica',
+                detail: `Le avisamos a ${patient}: puede elegir otro horario tuyo sin volver a pagar o pedir el reembolso del 100 %.`,
+              });
               cerrar();
             },
           },

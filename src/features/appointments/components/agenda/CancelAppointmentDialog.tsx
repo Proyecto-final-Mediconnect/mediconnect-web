@@ -1,5 +1,5 @@
 import { RefundEstimate } from '../../../cancellation-policy/components/RefundEstimate';
-import { refundOutcomeText } from '../../../cancellation-policy/lib/policy';
+import { refundOutcome, type OutcomeNotice } from '../../../cancellation-policy/lib/policy';
 import { useCancelAppointment } from '../../hooks/useAppointments';
 import { formatLongDate } from '../../lib/myAppointments';
 import { formatPrice } from '../../lib/weeks';
@@ -18,7 +18,7 @@ export function CancelAppointmentDialog({
 }: {
   appointment: Appointment | null;
   onClose: () => void;
-  onCancelled: (refundOutcome: string | null) => void;
+  onCancelled: (notice: OutcomeNotice | null) => void;
 }) {
   const cancel = useCancelAppointment();
 
@@ -41,9 +41,7 @@ export function CancelAppointmentDialog({
         cancel.mutate(appointment.id, {
           onSuccess: (cancelled) => {
             onCancelled(
-              refundOutcomeText(cancelled.refund, (amount) =>
-                formatPrice(amount, cancelled.currency),
-              ),
+              refundOutcome(cancelled.refund, (amount) => formatPrice(amount, cancelled.currency)),
             );
             cerrar();
           },

@@ -19,6 +19,10 @@ export interface LicenseQueueItem {
   lastName: string;
   email: string;
   licenseNumber: string;
+  /** ENG-243. `null` en los que se registraron antes de pedirlo. */
+  dni: string | null;
+  /** Código de `LICENSE_JURISDICTIONS`, o `null` si no lo cargó. */
+  licenseJurisdiction: string | null;
   specialties: string[];
   /** ISO-8601: cuándo se registró. */
   registeredAt: string;
@@ -86,6 +90,10 @@ export interface AdminProfessionalRow {
   firstName: string;
   lastName: string;
   licenseNumber: string;
+  /** ENG-243. `null` en los que se registraron antes de pedirlo. */
+  dni: string | null;
+  /** Código de `LICENSE_JURISDICTIONS`, o `null` si no lo cargó. */
+  licenseJurisdiction: string | null;
   specialties: string[];
   status: ProfessionalStatus;
   registeredAt: string;
@@ -107,6 +115,10 @@ export interface AdminProfessionalDetail {
   lastName: string;
   email: string;
   licenseNumber: string;
+  /** ENG-243. `null` en los que se registraron antes de pedirlo. */
+  dni: string | null;
+  /** Código de `LICENSE_JURISDICTIONS`, o `null` si no lo cargó. */
+  licenseJurisdiction: string | null;
   specialties: string[];
   status: ProfessionalStatus;
   registeredAt: string;

@@ -44,6 +44,12 @@ const VideoConsultationPreviewPage = lazy(() =>
     default: m.VideoConsultationPreviewPage,
   })),
 );
+const AdminDebtsPage = lazy(() =>
+  import('./pages/AdminDebtsPage').then((m) => ({ default: m.AdminDebtsPage })),
+);
+const AdminEarningsPage = lazy(() =>
+  import('./pages/AdminEarningsPage').then((m) => ({ default: m.AdminEarningsPage })),
+);
 const AdminDashboardPage = lazy(() =>
   import('./pages/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage })),
 );
@@ -156,6 +162,24 @@ function App() {
         element={
           <RequireAuth allow={['ADMINISTRADOR']}>
             <AdminPlatformPage />
+          </RequireAuth>
+        }
+      />
+      {/* Recaudación por profesional (ENG-251). */}
+      <Route
+        path="/admin/recaudacion"
+        element={
+          <RequireAuth allow={['ADMINISTRADOR']}>
+            <AdminEarningsPage />
+          </RequireAuth>
+        }
+      />
+      {/* Deudas de los profesionales (ENG-253). */}
+      <Route
+        path="/admin/deudas"
+        element={
+          <RequireAuth allow={['ADMINISTRADOR']}>
+            <AdminDebtsPage />
           </RequireAuth>
         }
       />

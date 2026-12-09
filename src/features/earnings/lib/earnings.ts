@@ -109,3 +109,23 @@ export function earningChip(row: EarningRow): { label: string; tone: 'ok' | 'war
       return { label: 'Reembolso pendiente', tone: 'warn' };
   }
 }
+
+const AR_DATE = new Intl.DateTimeFormat('es-AR', {
+  day: '2-digit',
+  month: '2-digit',
+  timeZone: 'America/Argentina/Buenos_Aires',
+});
+
+/** Cuándo se puede usar la plata del cobro (ENG-213). `null` si MercadoPago no lo informó. */
+export function releaseLabel(row: Pick<EarningRow, 'release' | 'releaseAt'>): string | null {
+  if (row.release === 'LIBERADO') return 'Disponible';
+  if (row.release === 'A_LIBERAR' && row.releaseAt) {
+    return `Se libera el ${AR_DATE.format(new Date(row.releaseAt))}`;
+  }
+  return null;
+}
+
+/** Una fecha ISO como `dd/mm`, en hora de Argentina. */
+export function shortDateAR(iso: string): string {
+  return AR_DATE.format(new Date(iso));
+}

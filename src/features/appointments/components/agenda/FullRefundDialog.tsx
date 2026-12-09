@@ -1,4 +1,4 @@
-import { refundOutcomeText } from '../../../cancellation-policy/lib/policy';
+import { refundOutcome, type OutcomeNotice } from '../../../cancellation-policy/lib/policy';
 import { ConfirmDialog } from '../../../../shared/ui/ConfirmDialog';
 import { useRequestFullRefund } from '../../hooks/useAppointments';
 import { formatPrice } from '../../lib/weeks';
@@ -16,7 +16,7 @@ export function FullRefundDialog({
   appointment: Appointment | null;
   onClose: () => void;
   /** Qué pasó con la devolución, para mostrarlo después de cerrar. */
-  onRefunded: (message: string | null) => void;
+  onRefunded: (notice: OutcomeNotice | null) => void;
 }) {
   const refund = useRequestFullRefund();
 
@@ -38,9 +38,7 @@ export function FullRefundDialog({
         refund.mutate(appointment.id, {
           onSuccess: (result) => {
             onRefunded(
-              refundOutcomeText(result.refund, (amount) =>
-                formatPrice(amount, appointment.currency),
-              ),
+              refundOutcome(result.refund, (amount) => formatPrice(amount, appointment.currency)),
             );
             cerrar();
           },

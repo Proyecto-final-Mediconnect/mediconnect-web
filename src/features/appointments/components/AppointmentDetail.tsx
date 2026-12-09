@@ -26,10 +26,12 @@ import {
 import { reprogramHeadline, showsReason } from '../lib/reprogramCause';
 import { appointmentTimeline, cuando, type TimelineStep } from '../lib/timeline';
 import { formatPrice } from '../lib/weeks';
+import { EarningsBreakdown } from './EarningsBreakdown';
 import type { Appointment } from '../types/appointment';
 import { CancelAppointmentDialog } from './agenda/CancelAppointmentDialog';
 import { FullRefundDialog } from './agenda/FullRefundDialog';
 import { ProfessionalCancelDialog } from './agenda/ProfessionalCancelDialog';
+import type { OutcomeNotice } from '../../cancellation-policy/lib/policy';
 import { RefundOutcomeBanner } from './agenda/RefundOutcomeBanner';
 import { NoShowDialog } from './agenda/NoShowDialog';
 import { TechnicalFailureDialog } from './agenda/TechnicalFailureDialog';
@@ -73,7 +75,7 @@ export function AppointmentDetail({
   const [toProCancel, setToProCancel] = useState<Appointment | null>(null);
   const [toFullRefund, setToFullRefund] = useState<Appointment | null>(null);
   const [toFailure, setToFailure] = useState<Appointment | null>(null);
-  const [refundOutcome, setRefundOutcome] = useState<string | null>(null);
+  const [refundOutcome, setRefundOutcome] = useState<OutcomeNotice | null>(null);
 
   const appointment = appointments.data?.find((a) => a.id === appointmentId) ?? null;
   const isPatient = appointment?.patient?.id === userId;
@@ -200,7 +202,7 @@ export function AppointmentDetail({
       )}
 
       {refundOutcome && (
-        <RefundOutcomeBanner text={refundOutcome} onClose={() => setRefundOutcome(null)} />
+        <RefundOutcomeBanner notice={refundOutcome} onClose={() => setRefundOutcome(null)} />
       )}
 
       <section
@@ -233,6 +235,29 @@ export function AppointmentDetail({
           <Dato titulo="Modalidad">Videoconsulta</Dato>
           <Dato titulo="Precio">{formatPrice(appointment.price, appointment.currency)}</Dato>
         </dl>
+
+        {/* ENG-212: solo el profesional del turno recibe `earnings`. En un turno
+            cancelado el desglose sobre el precio completo no es lo que le queda:
+            lo devuelto se ve en "Mis cobros". */}
+        {!isPatient && appointment.earnings && appointment.status === 'CANCELADO' && (
+          <p className="text-sm text-muted">
+            Turno cancelado: lo que te quedó después del reembolso está en{' '}
+            <Link
+              to="/profesional/cobros"
+              className="font-semibold text-brand-hover hover:underline"
+            >
+              Mis cobros
+            </Link>
+            .
+          </p>
+        )}
+        {!isPatient && appointment.earnings && appointment.status !== 'CANCELADO' && (
+          <EarningsBreakdown
+            price={appointment.price}
+            currency={appointment.currency}
+            earnings={appointment.earnings}
+          />
+        )}
 
         {choosing && (
           <div

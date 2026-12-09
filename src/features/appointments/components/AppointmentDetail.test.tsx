@@ -277,6 +277,52 @@ describe('AppointmentDetail (ENG-178)', () => {
     );
   });
 
+  describe('lo que le queda al profesional (ENG-212)', () => {
+    const EARNINGS = {
+      commissionPercent: 10,
+      isFirstConsultation: true,
+      commission: 1500,
+      netBeforeMercadoPago: 13500,
+      mercadopagoFee: 980.55,
+      debtRecovered: 0,
+      net: 12519.45,
+    };
+
+    it('el profesional ve la comisión, el cargo de MercadoPago y el neto', async () => {
+      mockApi({
+        session: () => jsonResponse(PRO_SESSION),
+        mine: () => jsonResponse([{ ...LATER, earnings: EARNINGS }]),
+      });
+      renderDetail(LATER.id);
+
+      const desglose = await screen.findByRole('region', { name: 'Lo que te queda' });
+      expect(within(desglose).getByText(/Comisión de MediConnect/)).toBeInTheDocument();
+      expect(within(desglose).getByText('$12.519,45')).toBeInTheDocument();
+    });
+
+    it('test_should_not_show_breakdown_given_cancelled_appointment', async () => {
+      mockApi({
+        session: () => jsonResponse(PRO_SESSION),
+        mine: () => jsonResponse([{ ...LATER, status: 'CANCELADO', earnings: EARNINGS }]),
+      });
+      renderDetail(LATER.id);
+
+      expect(await screen.findByRole('link', { name: 'Mis cobros' })).toHaveAttribute(
+        'href',
+        '/profesional/cobros',
+      );
+      expect(screen.queryByRole('region', { name: 'Lo que te queda' })).toBeNull();
+    });
+
+    it('sin `earnings` (paciente o turno anterior) no muestra el desglose', async () => {
+      mockApi({ mine: () => jsonResponse(ALL) });
+      renderDetail(LATER.id);
+
+      await screen.findByRole('heading', { name: 'Ana Médica' });
+      expect(screen.queryByRole('region', { name: 'Lo que te queda' })).toBeNull();
+    });
+  });
+
   describe('el profesional cancela un turno (ENG-204)', () => {
     it('pide el motivo, avisa qué le pasa al paciente y lo manda al backend', async () => {
       const fetchSpy = mockApi({
@@ -374,7 +420,7 @@ describe('AppointmentDetail (ENG-178)', () => {
         String(input).includes(`/appointments/${A_REPROGRAMAR.id}/full-refund`),
       );
       expect(llamada?.[1]).toEqual(expect.objectContaining({ method: 'PATCH' }));
-      expect(await screen.findByText(/Te devolvemos/)).toBeInTheDocument();
+      expect(await screen.findByRole('button', { name: 'Cerrar aviso' })).toBeInTheDocument();
     });
 
     it('el profesional ve que el paciente tiene que elegir, sin botón de reembolso', async () => {

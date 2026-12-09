@@ -25,6 +25,8 @@ async function fillValidForm(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText('Apellido'), 'García');
   await user.type(screen.getByLabelText('Especialidad'), 'Cardiología');
   await user.type(screen.getByLabelText('Número de matrícula'), 'MP-12345');
+  await user.selectOptions(screen.getByLabelText('Jurisdicción de la matrícula'), 'CORDOBA');
+  await user.type(screen.getByLabelText('DNI'), '30.123.456');
   await user.type(screen.getByLabelText('Email'), 'pro@test.com');
   await user.type(screen.getByLabelText('Contraseña'), 'Password1');
   await user.type(screen.getByLabelText('Confirmar contraseña'), 'Password1');
@@ -76,5 +78,8 @@ describe('ProfessionalRegisterForm', () => {
     await user.click(screen.getByRole('button', { name: /crear cuenta profesional/i }));
 
     expect(await screen.findByText('Revisá tu email')).toBeInTheDocument();
+    // ENG-243: el DNI viaja solo con dígitos, junto con la jurisdicción.
+    const body = JSON.parse(String(vi.mocked(globalThis.fetch).mock.calls[0]?.[1]?.body));
+    expect(body).toMatchObject({ dni: '30123456', licenseJurisdiction: 'CORDOBA' });
   });
 });

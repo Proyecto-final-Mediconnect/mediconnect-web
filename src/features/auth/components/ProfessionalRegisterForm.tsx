@@ -6,6 +6,7 @@ import { PasswordRules } from './PasswordRules';
 import { useRegisterProfessional } from '../hooks/useRegisterProfessional';
 import { registerProfessionalSchema } from '../types/registerProfessional';
 import { LegalConsentField } from '../../legal/components/LegalConsentField';
+import { LICENSE_JURISDICTIONS } from '../../../shared/lib/licenseJurisdictions';
 
 type FieldKey =
   | 'email'
@@ -15,6 +16,8 @@ type FieldKey =
   | 'lastName'
   | 'specialty'
   | 'licenseNumber'
+  | 'dni'
+  | 'licenseJurisdiction'
   | 'acceptedLegal';
 
 type FieldErrors = Partial<Record<FieldKey, string>>;
@@ -28,6 +31,8 @@ export function ProfessionalRegisterForm() {
     lastName: '',
     specialty: '',
     licenseNumber: '',
+    dni: '',
+    licenseJurisdiction: '',
   });
   const [acceptedLegal, setAcceptedLegal] = useState(false);
   const [showPasswords, setShowPasswords] = useState(false);
@@ -148,6 +153,48 @@ export function ProfessionalRegisterForm() {
         onChange={set('licenseNumber')}
         error={errors.licenseNumber}
       />
+      <div className="flex flex-col gap-1.5 text-left">
+        <label htmlFor="licenseJurisdiction" className="text-sm font-semibold text-brand-deep">
+          Jurisdicción de la matrícula
+        </label>
+        <select
+          id="licenseJurisdiction"
+          name="licenseJurisdiction"
+          value={values.licenseJurisdiction}
+          onChange={set('licenseJurisdiction')}
+          aria-invalid={!!errors.licenseJurisdiction}
+          aria-describedby={errors.licenseJurisdiction ? 'licenseJurisdiction-error' : undefined}
+          className={`w-full rounded-[10px] border bg-white px-4 py-3 text-[15px] font-medium text-ink outline-none transition-colors focus:border-brand focus:ring-2 focus:ring-brand/25 ${
+            errors.licenseJurisdiction ? 'border-danger' : 'border-line-strong'
+          }`}
+        >
+          <option value="">Elegí dónde estás matriculado</option>
+          {Object.entries(LICENSE_JURISDICTIONS).map(([code, label]) => (
+            <option key={code} value={code}>
+              {label}
+            </option>
+          ))}
+        </select>
+        {errors.licenseJurisdiction && (
+          <p id="licenseJurisdiction-error" className="text-sm text-danger">
+            {errors.licenseJurisdiction}
+          </p>
+        )}
+      </div>
+      <TextField
+        id="dni"
+        name="dni"
+        label="DNI"
+        inputMode="numeric"
+        placeholder="12345678"
+        value={values.dni}
+        onChange={set('dni')}
+        error={errors.dni}
+      />
+      <p className="-mt-2 text-[12px] leading-[1.6] text-muted-soft">
+        Los usamos solo para verificar tu matrícula en el registro nacional (REFEPS). No se muestran
+        en tu perfil público.
+      </p>
       <TextField
         id="email"
         name="email"

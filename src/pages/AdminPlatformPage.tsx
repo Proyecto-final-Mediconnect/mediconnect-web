@@ -37,11 +37,7 @@ export function AdminPlatformPage() {
   const stats = usePlatformStats(activityRange(periodo, now));
 
   return (
-    <DashboardLayout
-      barTitle="Plataforma"
-      greeting="Plataforma"
-      subtitle="Cómo se usa MediConnect y si la historia clínica sigue íntegra."
-    >
+    <DashboardLayout barTitle="Plataforma">
       <div className="grid gap-6">
         <div role="group" aria-label="Período" className="flex flex-wrap gap-2">
           {ACTIVITY_PERIODS.map((p) => {
@@ -111,6 +107,14 @@ function Metricas({ datos }: { datos: PlatformStats }) {
           etiqueta="Cobrado neto"
           valor={formatPrice(cobros.neto, cobros.moneda)}
           detalle={`${formatPrice(cobros.cobrado, cobros.moneda)} cobrado · ${formatPrice(cobros.reembolsado, cobros.moneda)} reembolsado`}
+          accion={
+            <Link
+              to="/admin/recaudacion"
+              className="font-semibold text-brand-hover hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            >
+              Ver por profesional
+            </Link>
+          }
         />
         <Tile
           etiqueta="Reseñas"
@@ -200,7 +204,17 @@ function Metricas({ datos }: { datos: PlatformStats }) {
   );
 }
 
-function Tile({ etiqueta, valor, detalle }: { etiqueta: string; valor: string; detalle: string }) {
+function Tile({
+  etiqueta,
+  valor,
+  detalle,
+  accion,
+}: {
+  etiqueta: string;
+  valor: string;
+  detalle: string;
+  accion?: ReactNode;
+}) {
   return (
     <div role="group" aria-label={etiqueta} className={TARJETA}>
       <p className={ROTULO}>{etiqueta}</p>
@@ -208,6 +222,7 @@ function Tile({ etiqueta, valor, detalle }: { etiqueta: string; valor: string; d
         {valor}
       </p>
       <p className="mt-2 text-xs text-muted">{detalle}</p>
+      {accion && <p className="mt-3 text-sm">{accion}</p>}
     </div>
   );
 }
