@@ -80,6 +80,7 @@ function renderBell(initial: InAppInbox = INBOX) {
             path="/admin/profesionales/:professionalId"
             element={<ProfessionalDetailProbe />}
           />
+          <Route path="/admin/profesionales" element={<p>Listado de profesionales</p>} />
           <Route
             path="/turnos/:appointmentId"
             element={
@@ -214,6 +215,34 @@ describe('NotificationsBell', () => {
 
     expect(await screen.findByText('Detalle del profesional pro-1')).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Avisos' })).not.toBeInTheDocument();
+  });
+
+  it('test_should_go_to_professionals_list_given_admin_summary_notice_without_professional', async () => {
+    const user = userEvent.setup();
+    renderBell({
+      unreadCount: 1,
+      notifications: [
+        {
+          id: 'n-cuenta-admin-resumen',
+          type: 'CUENTA_MERCADOPAGO_ADMIN',
+          appointmentId: null,
+          professionalId: null,
+          title: '2 cuentas de MercadoPago de profesionales dejaron de funcionar',
+          body: 'Ana García y Diego Ferreyra. 1 se desvinculó y 1 tiene un error.',
+          createdAt: new Date().toISOString(),
+          readAt: null,
+        },
+      ],
+    });
+
+    await user.click(await screen.findByRole('button', { name: 'Avisos, 1 sin leer' }));
+    await user.click(
+      screen.getByRole('button', {
+        name: /^Sin leer: 2 cuentas de MercadoPago de profesionales dejaron de funcionar/,
+      }),
+    );
+
+    expect(await screen.findByText('Listado de profesionales')).toBeInTheDocument();
   });
 
   it('un aviso de turno lleva a ese turno (ENG-208)', async () => {
