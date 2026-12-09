@@ -110,13 +110,45 @@ describe('ProfessionalRegisterForm', () => {
     await user.click(screen.getByRole('button', { name: /crear cuenta profesional/i }));
 
     expect(await screen.findByText('Elegí tu especialidad', { selector: 'p' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Especialidad')).toHaveAccessibleDescription(
+      'Elegí tu especialidad',
+    );
   });
 
-  it('ENG-252: avisa si no se pudo cargar el catálogo', async () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValue(json({ message: 'error' }, 500));
+  it('test_should_show_retry_and_recover_given_catalog_load_error', async () => {
+    const user = userEvent.setup();
+    let catalogCalls = 0;
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      ++catalogCalls === 1 ? json({ message: 'error' }, 500) : json(CATALOGO),
+    );
     renderForm();
 
     expect(await screen.findByText(/no pudimos cargar las especialidades/i)).toBeInTheDocument();
-    expect(screen.getByLabelText('Especialidad')).toBeDisabled();
+    const select = screen.getByLabelText('Especialidad');
+    expect(select).toBeDisabled();
+    expect(select).toHaveAccessibleDescription(/no pudimos cargar las especialidades/i);
+
+    await user.click(screen.getByRole('button', { name: 'Reintentar' }));
+
+    expect(await screen.findByRole('option', { name: 'Cardiología' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Especialidad')).toBeEnabled();
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).not.toBeInTheDocument();
+  });
+
+  it('test_should_warn_and_offer_retry_given_empty_catalog', async () => {
+    const user = userEvent.setup();
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => json([]));
+    renderForm();
+
+    expect(
+      await screen.findByText(/todavía no hay especialidades disponibles/i),
+    ).toBeInTheDocument();
+    const select = screen.getByLabelText('Especialidad');
+    expect(select).toBeDisabled();
+    expect(select).toHaveAccessibleDescription(/todavía no hay especialidades disponibles/i);
+
+    await user.click(screen.getByRole('button', { name: 'Reintentar' }));
+
+    await vi.waitFor(() => expect(fetchSpy).toHaveBeenCalledTimes(2));
   });
 });

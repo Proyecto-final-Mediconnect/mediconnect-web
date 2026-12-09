@@ -51,6 +51,14 @@ export function ProfessionalRegisterForm() {
 
   const { mutate, isPending, isSuccess, error } = useRegisterProfessional();
   const specialties = useSpecialties();
+  // Sin catálogo (error o vacío) no hay forma de registrarse: se avisa y se
+  // ofrece reintentar en vez de dejar el select deshabilitado sin explicación.
+  const catalogEmpty = specialties.data?.length === 0;
+  const catalogUnavailable = specialties.isError || catalogEmpty;
+  const specialtyDescribedBy =
+    [catalogUnavailable && 'specialtyId-catalog', errors.specialtyId && 'specialtyId-error']
+      .filter(Boolean)
+      .join(' ') || undefined;
 
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -146,9 +154,9 @@ export function ProfessionalRegisterForm() {
           name="specialtyId"
           value={values.specialtyId}
           onChange={set('specialtyId')}
-          disabled={!specialties.data}
+          disabled={!specialties.data?.length}
           aria-invalid={!!errors.specialtyId}
-          aria-describedby={errors.specialtyId ? 'specialtyId-error' : undefined}
+          aria-describedby={specialtyDescribedBy}
           className={`w-full rounded-[10px] border bg-white px-4 py-3 text-[15px] font-medium text-ink outline-none transition-colors focus:border-brand focus:ring-2 focus:ring-brand/25 disabled:opacity-60 ${
             errors.specialtyId ? 'border-danger' : 'border-line-strong'
           }`}
@@ -162,10 +170,25 @@ export function ProfessionalRegisterForm() {
             </option>
           ))}
         </select>
-        {specialties.isError && (
-          <p className="text-sm text-danger">
-            No pudimos cargar las especialidades. Recargá la página para intentar de nuevo.
-          </p>
+        {catalogUnavailable && (
+          <div
+            id="specialtyId-catalog"
+            className="flex flex-wrap items-center gap-x-2 text-sm text-danger"
+          >
+            <p>
+              {specialties.isError
+                ? 'No pudimos cargar las especialidades.'
+                : 'Todavía no hay especialidades disponibles para elegir.'}
+            </p>
+            <button
+              type="button"
+              onClick={() => void specialties.refetch()}
+              disabled={specialties.isFetching}
+              className="text-[13px] font-semibold text-brand-hover underline-offset-2 hover:underline disabled:opacity-60"
+            >
+              {specialties.isFetching ? 'Reintentando…' : 'Reintentar'}
+            </button>
+          </div>
         )}
         {errors.specialtyId && (
           <p id="specialtyId-error" className="text-sm text-danger">
