@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { formatEntryDate, readEntry, readEntryFields, shortHash } from './clinicalEntry';
+import {
+  AI_ASSISTED_EXTENSION,
+  formatEntryDate,
+  isAiAssisted,
+  readEntry,
+  readEntryFields,
+  shortHash,
+} from './clinicalEntry';
 import type { ClinicalEntry } from '../types/clinicalRecord';
 
 /**
@@ -155,5 +162,30 @@ describe('formatEntryDate', () => {
 describe('shortHash', () => {
   it('recorta a 8 caracteres', () => {
     expect(shortHash('a'.repeat(64))).toBe('aaaaaaaa');
+  });
+});
+
+describe('isAiAssisted (ENG-214)', () => {
+  it('reconoce la entrada que salió de un resumen con IA', () => {
+    expect(
+      isAiAssisted(
+        entry({ ...COMPLETO, extension: [{ url: AI_ASSISTED_EXTENSION, valueBoolean: true }] }),
+      ),
+    ).toBe(true);
+  });
+
+  it('no marca una entrada escrita a mano', () => {
+    expect(isAiAssisted(entry(COMPLETO))).toBe(false);
+  });
+
+  it('no marca con otras extensiones ni con formas raras', () => {
+    expect(
+      isAiAssisted(entry({ extension: [{ url: 'urn:otra', valueBoolean: true }] })),
+    ).toBe(false);
+    expect(
+      isAiAssisted(entry({ extension: [{ url: AI_ASSISTED_EXTENSION, valueBoolean: false }] })),
+    ).toBe(false);
+    expect(isAiAssisted(entry({ extension: 'x' }))).toBe(false);
+    expect(isAiAssisted(entry(null))).toBe(false);
   });
 });

@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { RequireAuth } from './features/auth/components/RequireAuth';
 import { VideoConsultationPreviewPage } from './dev/VideoConsultationPreviewPage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
+import { AiSummaryPage } from './pages/AiSummaryPage';
 import { AdminLicensesPage } from './pages/AdminLicensesPage';
 import { AdminPlatformPage } from './pages/AdminPlatformPage';
 import { AdminDebtsPage } from './pages/AdminDebtsPage';
@@ -311,6 +312,16 @@ function App() {
         element={
           <RequireAuth allow={['PACIENTE', 'PROFESIONAL']}>
             <VideoConsultationPage />
+          </RequireAuth>
+        }
+      />
+      {/* Revisión del resumen con IA de una consulta (ENG-214). Se llega desde
+          el aviso de la campanita. Que la consulta sea suya lo valida el backend. */}
+      <Route
+        path="/consultas/:consultationId/resumen-ia"
+        element={
+          <RequireAuth allow={['PROFESIONAL']}>
+            <AiSummaryPage />
           </RequireAuth>
         }
       />

@@ -285,6 +285,11 @@ describe('VideoConsultation', () => {
       ];
       fetchSpy.mockImplementation((input: RequestInfo | URL, init?: RequestInit) => {
         const url = String(input);
+        // ENG-214: la consulta no se grabó, así que va directo el formulario.
+        if (url.includes('/ai-summary'))
+          return Promise.resolve(
+            jsonResponse({ consultationId: 'cons-1', state: 'SIN_GRABACION' }),
+          );
         if (url.includes('/clinical-record/vital')) return Promise.resolve(vital());
         if (url.includes('/clinical-record'))
           return Promise.resolve(init?.method === 'POST' ? alta(init) : historia());
