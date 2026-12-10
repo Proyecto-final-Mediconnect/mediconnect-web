@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog';
+import { AiSummaryReview } from '../../ai-summaries/components/AiSummaryReview';
+import { useAiSummary } from '../../ai-summaries/hooks/useAiSummary';
 import { ClinicalEntryForm } from '../../clinical-records/components/ClinicalEntryForm';
 
 const BOTON =
@@ -11,8 +13,12 @@ const BOTON =
  * historia clínica del paciente. Es el formulario de ENG-58 asociado a la
  * consulta, así que la entrada entra a la cadena de hash como cualquier otra.
  *
- * "Cancelar" vuelve a "Mis turnos" sin crear nada. Reemplaza al resumen
- * con IA, que no tiene backend.
+ * "Cancelar" vuelve a "Mis turnos" sin crear nada.
+ *
+ * Si la consulta se grabó (ENG-214), primero va el resumen con IA: mientras se
+ * prepara, el profesional puede esperarlo, irse (le llega un aviso) o escribir
+ * la evolución a mano. Si no se grabó o no se puede consultar, va directo el
+ * formulario: la evolución nunca depende de la IA.
  */
 export function ConsultationEvolution({
   patientId,
@@ -31,6 +37,10 @@ export function ConsultationEvolution({
   // escrito, se confirma antes (review de #77).
   const [conCambios, setConCambios] = useState(false);
   const [salida, setSalida] = useState<(() => void) | null>(null);
+  const [aMano, setAMano] = useState(false);
+  const resumen = useAiSummary(consultationId, patientId !== null);
+  const conResumen =
+    !aMano && ['EN_CURSO', 'LISTO', 'ERROR', 'VALIDADO'].includes(resumen.data?.state ?? '');
   const salir = (accion: () => void) => {
     if (conCambios) setSalida(() => accion);
     else accion();
@@ -57,6 +67,17 @@ export function ConsultationEvolution({
             Volver a mis turnos
           </Link>
         </div>
+      ) : patientId && resumen.isPending ? (
+        <p className="text-sm text-muted">Cargando…</p>
+      ) : patientId && conResumen ? (
+        <AiSummaryReview
+          consultationId={consultationId}
+          onWriteManually={() => setAMano(true)}
+          onDone={(summary) => {
+            if (summary.state === 'VALIDADO') setGuardada(true);
+            else setAMano(true);
+          }}
+        />
       ) : patientId ? (
         <ClinicalEntryForm
           patientId={patientId}

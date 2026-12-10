@@ -1,0 +1,315 @@
+import { useState, type FormEvent, type ReactNode } from 'react';
+import { Button } from '../../../shared/ui/Button';
+import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog';
+import { EntryField } from '../../clinical-records/components/EntryField';
+import { useAiSummary, useAiSummaryActions } from '../hooks/useAiSummary';
+import {
+  AI_SUMMARY_ERRORS,
+  type AiSummary,
+  type SummaryDraft,
+  type TranscriptSegment,
+} from '../types/aiSummary';
+
+/**
+ * Revisión del resumen con IA de una consulta (ENG-79, ENG-153, ENG-214).
+ *
+ * El borrador no está en la historia clínica: el profesional lo lee, lo corrige
+ * y lo acepta, y recién ahí se guarda como una entrada firmada por él y marcada
+ * como asistida por IA. También lo puede descartar, y entonces no queda nada.
+ *
+ * `onWriteManually`: si viene, en cada estado sin borrador se ofrece escribir la
+ * evolución a mano, para no dejar al profesional esperando a la IA.
+ */
+export function AiSummaryReview({
+  consultationId,
+  onWriteManually,
+  onDone,
+}: {
+  consultationId: string;
+  onWriteManually?: () => void;
+  /** Se llama al aceptar o descartar. */
+  onDone?: (summary: AiSummary) => void;
+}) {
+  const query = useAiSummary(consultationId);
+
+  if (query.isPending) {
+    return <p className="text-sm text-muted">Cargando el resumen de la consulta…</p>;
+  }
+  if (query.isError) {
+    return (
+      <div className="grid justify-items-start gap-3">
+        <p role="alert" className="text-sm text-danger">
+          {query.error.message}
+        </p>
+        <Button variant="secondary" onClick={() => void query.refetch()}>
+          Reintentar
+        </Button>
+      </div>
+    );
+  }
+
+  const summary = query.data;
+  const manual = onWriteManually && (
+    <Button variant="secondary" onClick={onWriteManually}>
+      Escribir la evolución yo
+    </Button>
+  );
+
+  switch (summary.state) {
+    case 'SIN_GRABACION':
+      return (
+        <Estado mensaje="Esta consulta no se grabó, así que no hay resumen con IA.">
+          {manual}
+        </Estado>
+      );
+    case 'EN_CURSO':
+      return (
+        <Estado
+          mensaje="Estamos preparando el resumen de la consulta. Puede tardar unos minutos: te avisamos cuando esté listo para revisar."
+          enCurso
+        >
+          {manual}
+        </Estado>
+      );
+    case 'ERROR':
+      return <ErrorState summary={summary} manual={manual} />;
+    case 'VALIDADO':
+      return <Estado mensaje="El resumen ya está guardado en la historia clínica." />;
+    case 'DESCARTADO':
+      return (
+        <Estado mensaje="Descartaste el resumen. No quedó nada en la historia clínica.">
+          {manual}
+        </Estado>
+      );
+    case 'LISTO':
+      return summary.draft ? (
+        <DraftForm
+          // Otro borrador (tras reintentar) arranca de cero, sin lo editado.
+          key={summary.generatedAt ?? 'borrador'}
+          consultationId={consultationId}
+          draft={summary.draft}
+          transcript={summary.transcript}
+          onDone={onDone}
+        />
+      ) : (
+        // El servidor no pudo leer el borrador: mejor decirlo que mostrar vacío.
+        <Estado mensaje="No pudimos leer el borrador del resumen.">{manual}</Estado>
+      );
+  }
+}
+
+function Estado({
+  mensaje,
+  enCurso = false,
+  children,
+}: {
+  mensaje: string;
+  enCurso?: boolean;
+  children?: ReactNode;
+}) {
+  return (
+    <div className="grid justify-items-start gap-4">
+      <p role="status" className="flex items-start gap-2.5 text-sm text-ink">
+        {enCurso && (
+          <span
+            aria-hidden="true"
+            className="mt-1 size-2.5 flex-none animate-pulse rounded-full bg-brand"
+          />
+        )}
+        {mensaje}
+      </p>
+      {children}
+    </div>
+  );
+}
+
+function ErrorState({ summary, manual }: { summary: AiSummary; manual: ReactNode }) {
+  const { retry } = useAiSummaryActions(summary.consultationId);
+  const motivo = summary.errorCode
+    ? AI_SUMMARY_ERRORS[summary.errorCode]
+    : AI_SUMMARY_ERRORS.INTERNO;
+
+  return (
+    <div className="grid justify-items-start gap-4">
+      <p role="alert" className="text-sm text-danger">
+        No pudimos preparar el resumen. {motivo}
+      </p>
+      {retry.isError && (
+        <p role="alert" className="text-sm text-danger">
+          {retry.error.message}
+        </p>
+      )}
+      <div className="flex flex-wrap gap-3">
+        {summary.canRetry && (
+          <Button onClick={() => retry.mutate()} disabled={retry.isPending}>
+            {retry.isPending ? 'Reintentando…' : 'Volver a intentar'}
+          </Button>
+        )}
+        {manual}
+      </div>
+    </div>
+  );
+}
+
+function DraftForm({
+  consultationId,
+  draft,
+  transcript,
+  onDone,
+}: {
+  consultationId: string;
+  draft: SummaryDraft;
+  transcript: TranscriptSegment[] | null;
+  onDone?: (summary: AiSummary) => void;
+}) {
+  const [form, setForm] = useState<SummaryDraft>(draft);
+  const [attempted, setAttempted] = useState(false);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const { accept, discard } = useAiSummaryActions(consultationId);
+  const pending = accept.isPending || discard.isPending;
+
+  const reason = form.reason.trim();
+  const reasonError = attempted && reason.length === 0 ? 'El motivo es obligatorio.' : undefined;
+  const set = (key: keyof SummaryDraft) => (value: string) =>
+    setForm((current) => ({ ...current, [key]: value }));
+
+  function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    setAttempted(true);
+    if (reason.length === 0) return;
+
+    accept.mutate(
+      {
+        reason,
+        ...(form.findings.trim() && { findings: form.findings.trim() }),
+        ...(form.diagnosis.trim() && { diagnosis: form.diagnosis.trim() }),
+        ...(form.plan.trim() && { plan: form.plan.trim() }),
+      },
+      { onSuccess: (summary) => onDone?.(summary) },
+    );
+  }
+
+  const error = accept.error ?? discard.error;
+
+  return (
+    <form onSubmit={handleSubmit} noValidate className="grid gap-4">
+      <div className="rounded-[10px] border border-brand/30 bg-surface-teal px-4 py-3 text-[13px] leading-[1.7] text-brand-deep">
+        <span className="font-semibold">Borrador generado con IA.</span> Revisalo y corregí lo que
+        haga falta: lo que guardes queda en la historia clínica firmado por vos, marcado como
+        asistido por IA, y <span className="font-semibold">no se puede editar ni borrar</span>.
+      </div>
+
+      <EntryField
+        id="ai-reason"
+        label="Motivo de consulta"
+        required
+        rows={2}
+        value={form.reason}
+        error={reasonError}
+        onChange={set('reason')}
+      />
+      <EntryField
+        id="ai-findings"
+        label="Evolución y hallazgos"
+        rows={5}
+        value={form.findings}
+        onChange={set('findings')}
+      />
+      <EntryField
+        id="ai-diagnosis"
+        label="Diagnóstico"
+        rows={2}
+        value={form.diagnosis}
+        onChange={set('diagnosis')}
+      />
+      <EntryField
+        id="ai-plan"
+        label="Plan e indicaciones"
+        rows={4}
+        value={form.plan}
+        onChange={set('plan')}
+      />
+
+      {transcript && transcript.length > 0 && <Transcript segments={transcript} />}
+
+      {error && (
+        <p
+          role="alert"
+          className="rounded-[10px] border border-danger/30 bg-danger/5 px-4 py-3 text-sm text-danger"
+        >
+          {error.message}
+        </p>
+      )}
+
+      <div className="mt-1 flex flex-wrap justify-end gap-3">
+        <Button
+          type="button"
+          variant="secondary"
+          onClick={() => setConfirmDiscard(true)}
+          disabled={pending}
+        >
+          Descartar
+        </Button>
+        <Button type="submit" disabled={pending}>
+          {accept.isPending ? 'Guardando…' : 'Guardar en la historia clínica'}
+        </Button>
+      </div>
+
+      <ConfirmDialog
+        open={confirmDiscard}
+        titulo="¿Descartar el resumen?"
+        confirmar="Descartar"
+        cancelar="Volver al resumen"
+        destructivo
+        pendiente={discard.isPending}
+        onCancel={() => setConfirmDiscard(false)}
+        onConfirm={() =>
+          discard.mutate(undefined, {
+            onSuccess: (summary) => {
+              setConfirmDiscard(false);
+              onDone?.(summary);
+            },
+            onError: () => setConfirmDiscard(false),
+          })
+        }
+      >
+        <p>
+          Se borra el borrador y no queda nada en la historia clínica. Vas a poder cargar la
+          evolución a mano desde la historia clínica del paciente.
+        </p>
+      </ConfirmDialog>
+    </form>
+  );
+}
+
+const SPEAKER: Record<TranscriptSegment['speaker'], string> = {
+  PROFESIONAL: 'Vos',
+  PACIENTE: 'Paciente',
+};
+
+function mmss(seconds: number): string {
+  const total = Math.max(0, Math.floor(seconds));
+  return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+}
+
+/** La transcripción, para chequear el borrador contra lo que se dijo. */
+function Transcript({ segments }: { segments: TranscriptSegment[] }) {
+  return (
+    <details className="rounded-[10px] border border-line bg-white px-4 py-3">
+      <summary className="cursor-pointer text-sm font-semibold text-brand-deep">
+        Ver la transcripción
+      </summary>
+      <ol className="mt-3 grid max-h-[360px] gap-2 overflow-y-auto text-[14px] leading-[1.6]">
+        {segments.map((segment, index) => (
+          <li key={index} className="grid grid-cols-[auto_1fr] gap-x-3">
+            <span className="font-mono text-[12px] text-muted">{mmss(segment.startSec)}</span>
+            <span>
+              <span className="font-semibold text-brand-deep">{SPEAKER[segment.speaker]}:</span>{' '}
+              {segment.text}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </details>
+  );
+}
