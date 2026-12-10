@@ -67,6 +67,41 @@ export async function checkLicenseRegistry(professionalId: string): Promise<Lice
   return (await response.json()) as LicenseRegistryCheck;
 }
 
+/**
+ * Una matrícula validada que el REFEPS ya no da como habilitada (ENG-245). La
+ * marca un proceso semanal; nunca suspende sola.
+ */
+export interface LicenseReviewItem {
+  id: string;
+  firstName: string;
+  lastName: string;
+  licenseNumber: string;
+  licenseJurisdiction: string | null;
+  /** ISO-8601: cuándo se marcó. */
+  flaggedAt: string;
+  check: Pick<LicenseRegistryCheck, 'outcome' | 'mismatches'>;
+}
+
+/** `GET /admin/professionals/license-reviews` (ENG-245). */
+export async function getLicenseReviews(): Promise<LicenseReviewItem[]> {
+  const response = await apiFetch('/admin/professionals/license-reviews');
+  if (!response.ok) {
+    throw await toApiError(response, 'No pudimos cargar las matrículas a revisar.');
+  }
+  return (await response.json()) as LicenseReviewItem[];
+}
+
+/** `POST /admin/professionals/:id/license-review/dismissal` (ENG-245): "Ya lo revisé". */
+export async function dismissLicenseReview(professionalId: string): Promise<void> {
+  const response = await apiFetch(
+    `/admin/professionals/${encodeURIComponent(professionalId)}/license-review/dismissal`,
+    { method: 'POST' },
+  );
+  if (!response.ok) {
+    throw await toApiError(response, 'No pudimos guardar la revisión. Probá de nuevo.');
+  }
+}
+
 export type LicenseDecision = 'VALIDADO' | 'RECHAZADO';
 
 /**

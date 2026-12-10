@@ -54,10 +54,17 @@ function renderPage(
     rechazadas?: () => Response;
     decidir?: () => Response;
     consultar?: () => Response;
+    revisar?: () => Response;
   } = {},
 ) {
   const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
     const url = String(input);
+    if (url.includes('/license-reviews')) {
+      return Promise.resolve(opciones.revisar?.() ?? json([]));
+    }
+    if (url.includes('/license-review/dismissal')) {
+      return Promise.resolve(new Response(null, { status: 204 }));
+    }
     if (url.includes('/registry-check') && init?.method === 'POST') {
       return Promise.resolve(
         opciones.consultar?.() ??
@@ -286,6 +293,46 @@ describe('Matrículas', () => {
       expect(String(posts[0][0])).toContain(
         `/admin/professionals/${PENDIENTE.id}/license/registry-check`,
       );
+    });
+  });
+
+  describe('matrículas a revisar (ENG-245)', () => {
+    const A_REVISAR = {
+      id: '44444444-4444-4444-8444-444444444444',
+      firstName: 'Luis',
+      lastName: 'Sosa',
+      licenseNumber: 'MP 999',
+      licenseJurisdiction: 'CORDOBA',
+      flaggedAt: '2026-12-08T13:00:00.000Z',
+      check: { outcome: 'NO_COINCIDE', mismatches: ['NO_HABILITADA'] },
+    };
+
+    it('test_should_list_validated_license_no_longer_enabled', async () => {
+      renderPage({ revisar: () => json([A_REVISAR]) });
+
+      expect(await screen.findByText('Matrículas a revisar (1)')).toBeInTheDocument();
+      expect(screen.getByText(/la matrícula ya no figura como habilitada/)).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Ver profesional' })).toHaveAttribute(
+        'href',
+        `/admin/profesionales/${A_REVISAR.id}`,
+      );
+    });
+
+    it('test_should_not_show_section_given_nothing_to_review', async () => {
+      renderPage();
+
+      await screen.findByText('Ana Pérez');
+      expect(screen.queryByText(/Matrículas a revisar/)).not.toBeInTheDocument();
+    });
+
+    it('test_should_dismiss_review_given_admin_reviewed', async () => {
+      const spy = renderPage({ revisar: () => json([A_REVISAR]) });
+
+      await userEvent.click(await screen.findByRole('button', { name: 'Ya lo revisé' }));
+
+      const posts = spy.mock.calls.filter(([u]) => String(u).includes('/license-review/dismissal'));
+      expect(posts).toHaveLength(1);
+      expect(String(posts[0][0])).toContain(`/admin/professionals/${A_REVISAR.id}/`);
     });
   });
 });

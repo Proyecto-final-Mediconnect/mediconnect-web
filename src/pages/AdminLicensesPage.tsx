@@ -7,6 +7,7 @@ import type {
   LicenseQueueStatus,
 } from '../features/admin/api/adminApi';
 import { LicenseDecisionDialog } from '../features/admin/components/LicenseDecisionDialog';
+import { LicenseReviews } from '../features/admin/components/LicenseReviews';
 import { RegistryCheck } from '../features/admin/components/RegistryCheck';
 import { useLicenseQueue } from '../features/admin/hooks/useAdmin';
 import { DashboardLayout } from './DashboardLayout';
@@ -69,6 +70,9 @@ export function AdminLicensesPage() {
   return (
     <DashboardLayout barTitle="Matrículas">
       <div className="grid gap-4">
+        {/* ENG-245: validadas que el REFEPS ya no da como habilitadas. */}
+        <LicenseReviews />
+
         {aviso && (
           <p
             role="status"
