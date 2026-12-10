@@ -27,6 +27,7 @@ const PENDIENTE = {
   registeredAt: '2026-11-18T13:00:00.000Z',
   status: 'PENDIENTE_VALIDACION_MATRICULA',
   decision: null,
+  registryCheck: null as unknown,
 };
 
 const RECHAZADA = {
@@ -37,6 +38,8 @@ const RECHAZADA = {
   status: 'RECHAZADO',
   decision: { at: '2026-11-20T15:00:00.000Z', reason: 'No figura en el registro provincial.' },
 };
+
+const CONSULTA = '2026-11-18T13:01:00.000Z';
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -50,10 +53,17 @@ function renderPage(
     pendientes?: () => Response;
     rechazadas?: () => Response;
     decidir?: () => Response;
+    consultar?: () => Response;
   } = {},
 ) {
   const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
     const url = String(input);
+    if (url.includes('/registry-check') && init?.method === 'POST') {
+      return Promise.resolve(
+        opciones.consultar?.() ??
+          json({ outcome: 'NO_FIGURA', mismatches: [], reason: null, at: CONSULTA }),
+      );
+    }
     if (url.includes('/license') && init?.method === 'PATCH') {
       return Promise.resolve(
         opciones.decidir?.() ?? json({ id: PENDIENTE.id, status: 'VALIDADO' }),
@@ -203,5 +213,79 @@ describe('Matrículas', () => {
     const alerta = await screen.findByRole('alert');
     await user.click(within(alerta).getByRole('button', { name: 'Reintentar' }));
     expect(await screen.findByText('Ana Pérez')).toBeInTheDocument();
+  });
+
+  describe('REFEPS (ENG-244)', () => {
+    it('test_should_show_match_given_refeps_coincides', async () => {
+      renderPage({
+        pendientes: () =>
+          json([
+            {
+              ...PENDIENTE,
+              registryCheck: { outcome: 'COINCIDE', mismatches: [], reason: null, at: CONSULTA },
+            },
+          ]),
+      });
+
+      expect(await screen.findByText('Coincide en el REFEPS')).toBeInTheDocument();
+      // Informa, no decide: los botones siguen ahí.
+      expect(screen.getByRole('button', { name: 'Validar' })).toBeInTheDocument();
+    });
+
+    it('test_should_list_what_differs_given_refeps_mismatch', async () => {
+      renderPage({
+        pendientes: () =>
+          json([
+            {
+              ...PENDIENTE,
+              registryCheck: {
+                outcome: 'NO_COINCIDE',
+                mismatches: ['JURISDICCION', 'APELLIDO'],
+                reason: null,
+                at: CONSULTA,
+              },
+            },
+          ]),
+      });
+
+      expect(await screen.findByText('No coincide en el REFEPS')).toBeInTheDocument();
+      expect(
+        screen.getByText(/la matrícula es de otra jurisdicción; el apellido es otro/),
+      ).toBeInTheDocument();
+    });
+
+    it('test_should_not_offer_recheck_given_no_sisa_credentials', async () => {
+      renderPage({
+        pendientes: () =>
+          json([
+            {
+              ...PENDIENTE,
+              registryCheck: {
+                outcome: 'NO_DISPONIBLE',
+                mismatches: [],
+                reason: 'SIN_CREDENCIALES',
+                at: CONSULTA,
+              },
+            },
+          ]),
+      });
+
+      expect(await screen.findByText('No se pudo consultar el REFEPS')).toBeInTheDocument();
+      expect(screen.getByText(/Todavía no tenemos la cuenta de SISA/)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Consultar de nuevo' })).not.toBeInTheDocument();
+    });
+
+    it('test_should_query_refeps_again_given_admin_asks', async () => {
+      const spy = renderPage();
+
+      expect(await screen.findByText('Todavía no se consultó el REFEPS')).toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Consultar de nuevo' }));
+
+      const posts = spy.mock.calls.filter(([, init]) => init?.method === 'POST');
+      expect(posts).toHaveLength(1);
+      expect(String(posts[0][0])).toContain(
+        `/admin/professionals/${PENDIENTE.id}/license/registry-check`,
+      );
+    });
   });
 });
