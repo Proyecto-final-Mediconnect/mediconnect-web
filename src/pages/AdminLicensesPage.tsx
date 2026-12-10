@@ -7,6 +7,7 @@ import type {
   LicenseQueueStatus,
 } from '../features/admin/api/adminApi';
 import { LicenseDecisionDialog } from '../features/admin/components/LicenseDecisionDialog';
+import { RegistryCheck } from '../features/admin/components/RegistryCheck';
 import { useLicenseQueue } from '../features/admin/hooks/useAdmin';
 import { DashboardLayout } from './DashboardLayout';
 import { jurisdictionLabel } from '../shared/lib/licenseJurisdictions';
@@ -184,6 +185,12 @@ export function AdminLicensesPage() {
                   {pro.decision?.reason && (
                     <p className="text-sm text-ink">Motivo: {pro.decision.reason}</p>
                   )}
+
+                  {/* ENG-244: lo que dijo el REFEPS. Informa, no decide. */}
+                  <RegistryCheck
+                    professional={pro}
+                    canRecheck={tab === 'PENDIENTE_VALIDACION_MATRICULA'}
+                  />
 
                   {tab === 'PENDIENTE_VALIDACION_MATRICULA' && (
                     <div className="flex flex-wrap items-center gap-3">

@@ -29,6 +29,42 @@ export interface LicenseQueueItem {
   status: LicenseQueueStatus;
   /** La última decisión, o `null` en un pendiente o en uno validado antes del panel. */
   decision: { at: string; reason: string | null } | null;
+  /** ENG-244: la última consulta al REFEPS, o `null` si nunca se consultó. */
+  registryCheck: LicenseRegistryCheck | null;
+}
+
+/**
+ * El resultado de consultar la matrícula en el REFEPS (ENG-244, ADR-021). Es
+ * evidencia para decidir: nunca valida ni rechaza sola.
+ */
+export interface LicenseRegistryCheck {
+  outcome: 'COINCIDE' | 'NO_COINCIDE' | 'NO_FIGURA' | 'NO_DISPONIBLE';
+  /** Qué no coincidió, en `NO_COINCIDE`. */
+  mismatches: ('MATRICULA' | 'JURISDICCION' | 'NO_HABILITADA' | 'APELLIDO')[];
+  /** Por qué no se pudo consultar, en `NO_DISPONIBLE`. */
+  reason:
+    | 'SIN_CREDENCIALES'
+    | 'SIN_DNI'
+    | 'AUTENTICACION'
+    | 'CUOTA'
+    | 'ERROR'
+    | 'TIMEOUT'
+    | 'FORMATO'
+    | null;
+  /** ISO-8601. */
+  at: string;
+}
+
+/** `POST /admin/professionals/:id/license/registry-check` (ENG-244): consultar de nuevo. */
+export async function checkLicenseRegistry(professionalId: string): Promise<LicenseRegistryCheck> {
+  const response = await apiFetch(
+    `/admin/professionals/${encodeURIComponent(professionalId)}/license/registry-check`,
+    { method: 'POST' },
+  );
+  if (!response.ok) {
+    throw await toApiError(response, 'No pudimos consultar el REFEPS. Probá de nuevo.');
+  }
+  return (await response.json()) as LicenseRegistryCheck;
 }
 
 export type LicenseDecision = 'VALIDADO' | 'RECHAZADO';
