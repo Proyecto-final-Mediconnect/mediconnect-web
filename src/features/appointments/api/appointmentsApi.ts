@@ -249,3 +249,13 @@ export async function reportTechnicalFailure({
 
   return (await response.json()) as TechnicalFailureResult;
 }
+
+/** El turno como archivo iCalendar (ENG-193). */
+export async function getAppointmentCalendar(appointmentId: string): Promise<Blob> {
+  const response = await apiFetch(`/appointments/${appointmentId}/calendar.ics`);
+
+  if (!response.ok) {
+    throw await toApiError(response, 'No pudimos generar el archivo del calendario.');
+  }
+  return response.blob();
+}
