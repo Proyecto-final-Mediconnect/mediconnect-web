@@ -21,7 +21,11 @@ function json(body: unknown, status = 200): Response {
 
 const EXPIRA = () => new Date(Date.now() + 30 * 60_000).toISOString();
 
-type Respuestas = { abrir?: () => Response; consultar?: () => Response };
+type Respuestas = {
+  abrir?: () => Response;
+  consultar?: () => Response;
+  me?: () => Response;
+};
 
 function Ubicacion() {
   const { search, hash } = useLocation();
@@ -44,9 +48,16 @@ function renderPage(url: string, respuestas: Respuestas = {}) {
           json({ sesionId: 's-1', expiraEl: EXPIRA(), vital: MOCK_VITAL_BLOCK }, 201),
       );
     }
-    if (ruta.includes('/medipass/sessions/')) {
+    if (ruta.includes('/medipass/sessions/') && !ruta.endsWith('/profesional')) {
       return Promise.resolve(
         respuestas.consultar?.() ?? json({ expiraEl: EXPIRA(), vital: MOCK_VITAL_BLOCK }),
+      );
+    }
+    if (ruta.endsWith('/me') && respuestas.me) return Promise.resolve(respuestas.me());
+    if (ruta.endsWith('/medipass/sessions/profesional')) {
+      enviados.push(JSON.parse(String(init?.body)));
+      return Promise.resolve(
+        json({ sesionId: 's-1', expiraEl: EXPIRA(), vital: MOCK_VITAL_BLOCK }, 201),
       );
     }
     return Promise.resolve(json({ message: 'no' }, 404));
@@ -73,7 +84,8 @@ function renderPage(url: string, respuestas: Respuestas = {}) {
   return enviados;
 }
 
-function completar(nombre: string) {
+function completar(nombre: string, matricula = 'MP 1234') {
+  fireEvent.change(screen.getByLabelText('Matrícula'), { target: { value: matricula } });
   fireEvent.change(screen.getByLabelText('Tu nombre y apellido'), { target: { value: nombre } });
   fireEvent.click(screen.getByRole('button', { name: 'Ver información vital' }));
 }
@@ -85,6 +97,28 @@ afterEach(() => {
 });
 
 describe('EmergencyViewPage (ENG-135)', () => {
+  it('un profesional con sesión entra sin completar sus datos (ENG-139)', async () => {
+    const enviados = renderPage('/medipass/emergencia?codigo=AB12CD34', {
+      me: () => json({ id: 'p1', role: 'PROFESIONAL', email: 'pro@test.local' }),
+    });
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Entrar con mi cuenta de profesional' }),
+    );
+
+    expect(await screen.findByText(MOCK_VITAL_BLOCK.nombre)).toBeVisible();
+    expect(enviados).toEqual([{ codigo: 'AB12CD34' }]);
+  });
+
+  it('sin matrícula no deja entrar (ENG-139)', () => {
+    const enviados = renderPage('/medipass/emergencia?codigo=AB12CD34');
+
+    completar('Dra. Laura Pérez', '');
+
+    expect(screen.getByRole('alert')).toHaveTextContent('matrícula');
+    expect(enviados).toEqual([]);
+  });
+
   it('con el código del QR, pide el nombre y muestra el bloque vital', async () => {
     const enviados = renderPage('/medipass/emergencia?codigo=AB12CD34');
 
@@ -92,7 +126,9 @@ describe('EmergencyViewPage (ENG-135)', () => {
     completar('Dra. Laura Pérez');
 
     expect(await screen.findByText(MOCK_VITAL_BLOCK.nombre)).toBeVisible();
-    expect(enviados).toEqual([{ codigo: 'AB12CD34', nombre: 'Dra. Laura Pérez' }]);
+    expect(enviados).toEqual([
+      { codigo: 'AB12CD34', nombre: 'Dra. Laura Pérez', matricula: 'MP 1234' },
+    ]);
     expect(screen.getByRole('timer')).toHaveTextContent(/access expires in 29:5\d|30:00/i);
   });
 
@@ -110,9 +146,6 @@ describe('EmergencyViewPage (ENG-135)', () => {
     const enviados = renderPage('/medipass/emergencia');
 
     fireEvent.change(screen.getByLabelText('Código MediPass'), { target: { value: 'ab12-cd34' } });
-    fireEvent.change(screen.getByLabelText('Matrícula (opcional)'), {
-      target: { value: 'MP 1234' },
-    });
     completar('Juan Gómez');
 
     await screen.findByText(MOCK_VITAL_BLOCK.nombre);
@@ -181,7 +214,9 @@ describe('EmergencyViewPage (ENG-135)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Ver información vital' }));
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Completá el código y tu nombre.');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Completá el código, tu nombre y tu matrícula.',
+    );
     expect(enviados).toEqual([]);
   });
 
@@ -240,7 +275,7 @@ describe('EmergencyViewPage con la tarjeta de emergencia', () => {
 
     expect(await screen.findByText(MOCK_VITAL_BLOCK.nombre)).toBeVisible();
     // El token va tal cual: es base64url y distingue mayúsculas.
-    expect(enviados).toEqual([{ tarjeta: TOKEN, nombre: 'Dr. Pablo Rivas' }]);
+    expect(enviados).toEqual([{ tarjeta: TOKEN, nombre: 'Dr. Pablo Rivas', matricula: 'MP 1234' }]);
   });
 
   it('saca la tarjeta de la URL apenas se usa', async () => {

@@ -102,7 +102,7 @@ export function ActiveAccesses() {
                   {/* La matrícula la escribe quien escanea y nadie la verifica:
                       dicho así, no se lee como la de un profesional validado. */}
                   {acceso.matricula
-                    ? ` · Matrícula ${acceso.matricula} (declarada, sin verificar)`
+                    ? ` · Matrícula ${acceso.matricula} (${acceso.verificada ? 'verificada' : 'declarada, sin verificar'})`
                     : ''}
                 </span>
                 <span className="block text-xs text-muted-soft">

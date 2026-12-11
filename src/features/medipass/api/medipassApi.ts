@@ -171,3 +171,34 @@ export async function getEmergencySession(sesionId: string): Promise<EmergencySe
   if (!response.ok) throw await toApiError(response, 'No pudimos cargar el MediPass.');
   return (await response.json()) as EmergencySessionStatus;
 }
+
+/**
+ * El mismo canje con la sesión de un profesional validado (ENG-139): no manda
+ * nombre ni matrícula, y el acceso queda marcado como verificado.
+ */
+export async function openVerifiedSession(input: {
+  codigo?: string;
+  tarjeta?: string;
+}): Promise<EmergencySession> {
+  const conTarjeta = input.tarjeta !== undefined;
+  const response = await apiFetch('/medipass/sessions/profesional', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(
+      conTarjeta
+        ? { tarjeta: input.tarjeta }
+        : { codigo: (input.codigo ?? '').replace(/[\s-]/g, '').toUpperCase() },
+    ),
+  });
+
+  if (response.status === 429) throw apiError(429, DEMASIADOS_INTENTOS);
+  // 400 (formato) y 403 (matrícula sin validar) dicen qué hacer.
+  if (response.status === 400 || response.status === 403) {
+    throw await toApiError(response, 'Revisá los datos e intentá de nuevo.');
+  }
+  if (response.status >= 400 && response.status < 500)
+    throw apiError(response.status, conTarjeta ? TARJETA_INVALIDA : CODIGO_INVALIDO);
+  if (!response.ok)
+    throw await toApiError(response, 'No pudimos abrir el MediPass. Intentá de nuevo.');
+  return (await response.json()) as EmergencySession;
+}
