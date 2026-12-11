@@ -1,6 +1,6 @@
 import { apiFetch } from '../../../shared/api/apiFetch';
 import { toApiError } from '../../../shared/api/apiError';
-import type { TestRoom, VideoConsultationAccess } from '../types/dailyRoom';
+import type { RecordingConsent, TestRoom, VideoConsultationAccess } from '../types/dailyRoom';
 
 /**
  * Cliente de la videoconsulta (ENG-56) y de la prueba de cámara y micrófono.
@@ -45,4 +45,54 @@ export async function createTestRoom(): Promise<TestRoom> {
   }
 
   return (await response.json()) as TestRoom;
+}
+
+/** Qué se le pregunta al paciente sobre la grabación y qué decidió (ENG-125). */
+export async function getRecordingConsent(appointmentId: string): Promise<RecordingConsent> {
+  const response = await apiFetch(consentPath(appointmentId));
+
+  if (!response.ok) {
+    throw await toApiError(response, 'No pudimos consultar la grabación.');
+  }
+
+  return (await response.json()) as RecordingConsent;
+}
+
+export async function decideRecordingConsent(
+  appointmentId: string,
+  decision: { accepted: boolean; version: string },
+): Promise<void> {
+  const response = await apiFetch(consentPath(appointmentId), {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(decision),
+  });
+
+  if (!response.ok) {
+    throw await toApiError(response, 'No pudimos guardar tu decisión. Probá de nuevo.');
+  }
+}
+
+function consentPath(appointmentId: string): string {
+  return `/appointments/${encodeURIComponent(appointmentId)}/recording-consent`;
+}
+
+/** Sube un fragmento del micrófono propio (ENG-125). La pista la decide el backend. */
+export async function uploadAudioChunk(
+  consultationId: string,
+  chunk: { blob: Blob; sequence: number; ageMs: number },
+): Promise<void> {
+  const form = new FormData();
+  form.append('sequence', String(chunk.sequence));
+  form.append('ageMs', String(Math.round(chunk.ageMs)));
+  form.append('file', chunk.blob, 'audio.webm');
+
+  const response = await apiFetch(`/consultations/${encodeURIComponent(consultationId)}/audio`, {
+    method: 'POST',
+    body: form,
+  });
+
+  if (!response.ok) {
+    throw await toApiError(response, 'No pudimos guardar el audio.');
+  }
 }

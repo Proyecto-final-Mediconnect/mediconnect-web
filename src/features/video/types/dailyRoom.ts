@@ -18,8 +18,19 @@ export interface VideoConsultationAccess {
   recording: {
     /** Si el audio de esta consulta se está grabando. */
     enabled: boolean;
-    mode: 'off' | 'cloud-audio-only';
+    /** `browser`: graba el navegador, no Daily. */
+    mode: 'off' | 'browser';
   };
+}
+
+/** `GET|PUT /appointments/:id/recording-consent` (ENG-125). */
+export interface RecordingConsent {
+  available: boolean;
+  version: string;
+  text: string[];
+  status: 'GRANTED' | 'DECLINED' | 'PENDING';
+  canChange: boolean;
+  recording: boolean;
 }
 
 /** `POST /video/test-room`: la sala de prueba de cámara y micrófono, solo para quien la pidió. */

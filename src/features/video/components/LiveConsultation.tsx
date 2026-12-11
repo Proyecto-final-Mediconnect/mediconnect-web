@@ -1,10 +1,13 @@
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog';
 import { useNow } from '../../../shared/hooks/useNow';
 import { useCompleteAppointment } from '../../appointments/hooks/useAppointments';
+import { getRecordingConsent } from '../api/videoApi';
+import { useMicRecorder } from '../hooks/useMicRecorder';
 import { formatElapsed } from '../lib/elapsed';
 import type { VideoConsultationAccess } from '../types/dailyRoom';
-import { DailyPrebuiltFrame } from './DailyPrebuiltFrame';
+import { DailyPrebuiltFrame, type CallState } from './DailyPrebuiltFrame';
 import { PatientBrief } from './PatientBrief';
 
 /**
@@ -53,6 +56,24 @@ export function LiveConsultation({
   // Un tick por segundo: es un cronómetro a la vista, no un botón que aparece.
   const now = useNow(1000);
   const esProfesional = access.role === 'PROFESIONAL';
+  // El paciente puede decidir después de que el profesional ya entró: se
+  // consulta hasta que la grabación quede confirmada (ENG-125).
+  const consent = useQuery({
+    queryKey: ['recording-consent', access.appointmentId, 'live'],
+    queryFn: () => getRecordingConsent(access.appointmentId),
+    refetchInterval: (query) => (query.state.data?.canChange ? 10_000 : false),
+    retry: false,
+    gcTime: 0,
+  });
+  const grabacion = consent.data?.recording ?? access.recording.enabled;
+  const [call, setCall] = useState<CallState>({ bothPresent: false, micOn: false, micLabel: null });
+  const recorder = useMicRecorder({
+    active: grabacion && call.bothPresent,
+    consultationId: access.consultationId,
+    expiresAt: access.expiresAt,
+    micOn: call.micOn,
+    micLabel: call.micLabel,
+  });
   // "Finalizar" cierra el turno en el backend (ENG-189) antes de pasar al
   // resumen: es lo que deja al paciente reseñar. Si falla, se queda en la
   // llamada con el error a la vista y se puede reintentar (es idempotente).
@@ -84,15 +105,21 @@ export function LiveConsultation({
       <div className="grid gap-3">
         <BarraDeEstado
           transcurrido={formatElapsed(now.getTime() - joinedAt.getTime())}
-          grabando={access.recording.enabled}
+          grabando={grabacion}
         />
 
         <DailyPrebuiltFrame
           roomUrl={access.roomUrl}
           title={`Videoconsulta con ${counterpartName}`}
+          onCallState={setCall}
         />
 
-        <RecordingNotice enabled={access.recording.enabled} />
+        <RecordingNotice enabled={grabacion} />
+        {grabacion && recorder === 'unavailable' && (
+          <p role="alert" className="text-sm text-danger">
+            Tu voz no se está grabando: este navegador no permite grabar el micrófono.
+          </p>
+        )}
 
         {/* El aviso vive acá y no en el subtítulo de la pantalla porque solo es
             cierto durante la llamada: en el resumen la consulta ya terminó. */}

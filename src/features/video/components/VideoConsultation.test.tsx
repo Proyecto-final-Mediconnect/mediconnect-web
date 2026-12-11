@@ -139,9 +139,7 @@ describe('VideoConsultation', () => {
   });
 
   it('avisa cuando el audio sí se graba', async () => {
-    mockVideo(() =>
-      jsonResponse({ ...ACCESS, recording: { enabled: true, mode: 'cloud-audio-only' } }),
-    );
+    mockVideo(() => jsonResponse({ ...ACCESS, recording: { enabled: true, mode: 'browser' } }));
 
     renderComponent();
 
