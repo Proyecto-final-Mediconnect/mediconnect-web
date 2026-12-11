@@ -26,6 +26,7 @@ import {
 import { reprogramHeadline, showsReason } from '../lib/reprogramCause';
 import { appointmentTimeline, cuando, type TimelineStep } from '../lib/timeline';
 import { formatPrice } from '../lib/weeks';
+import { AddToCalendar } from './AddToCalendar';
 import { EarningsBreakdown } from './EarningsBreakdown';
 import type { Appointment } from '../types/appointment';
 import { CancelAppointmentDialog } from './agenda/CancelAppointmentDialog';
@@ -235,6 +236,15 @@ export function AppointmentDetail({
           <Dato titulo="Modalidad">Videoconsulta</Dato>
           <Dato titulo="Precio">{formatPrice(appointment.price, appointment.currency)}</Dato>
         </dl>
+
+        {appointment.status === 'CONFIRMADO' && new Date(appointment.scheduledAt) > now && (
+          <AddToCalendar
+            id={appointment.id}
+            counterpart={name}
+            scheduledAt={appointment.scheduledAt}
+            durationMinutes={appointment.durationMinutes}
+          />
+        )}
 
         {/* ENG-212: solo el profesional del turno recibe `earnings`. En un turno
             cancelado el desglose sobre el precio completo no es lo que le queda:
