@@ -76,3 +76,23 @@ export async function decideRecordingConsent(
 function consentPath(appointmentId: string): string {
   return `/appointments/${encodeURIComponent(appointmentId)}/recording-consent`;
 }
+
+/** Sube un fragmento del micrófono propio (ENG-125). La pista la decide el backend. */
+export async function uploadAudioChunk(
+  consultationId: string,
+  chunk: { blob: Blob; sequence: number; ageMs: number },
+): Promise<void> {
+  const form = new FormData();
+  form.append('sequence', String(chunk.sequence));
+  form.append('ageMs', String(Math.round(chunk.ageMs)));
+  form.append('file', chunk.blob, 'audio.webm');
+
+  const response = await apiFetch(`/consultations/${encodeURIComponent(consultationId)}/audio`, {
+    method: 'POST',
+    body: form,
+  });
+
+  if (!response.ok) {
+    throw await toApiError(response, 'No pudimos guardar el audio.');
+  }
+}
