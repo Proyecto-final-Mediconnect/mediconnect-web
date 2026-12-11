@@ -4,8 +4,10 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   getEmergencySession,
   openEmergencySession,
+  openVerifiedSession,
   SESION_VENCIDA,
 } from '../features/medipass/api/medipassApi';
+import { useSession } from '../features/auth/hooks/useSession';
 import { VitalBlockCard } from '../features/medipass/components/VitalBlockCard';
 import { cuentaRegresiva, formatCodigo, tarjetaDelHash } from '../features/medipass/lib/medipass';
 import type { EmergencySession } from '../features/medipass/types/medipass';
@@ -38,8 +40,8 @@ function guardarSesion(id: string | null): void {
  * médico de guardia que escaneó el QR del paciente con la cámara de su
  * celular, sin cuenta ni app.
  *
- * 1. El QR trae el código en la URL (`?codigo=`). El médico pone su nombre y,
- *    si quiere, su matrícula: el acceso queda registrado a su nombre.
+ * 1. El QR trae el código en la URL (`?codigo=`). El médico pone su nombre y su
+ *    matrícula (o entra con su cuenta, ENG-139): el acceso queda a su nombre.
  * 2. `POST /medipass/sessions` abre un acceso de 30 minutos (ENG-104) y
  *    devuelve el bloque vital. El código sale de la URL apenas se usa, para que
  *    no quede en el historial del navegador.
@@ -125,10 +127,25 @@ function PedirAcceso({
   const [matricula, setMatricula] = useState('');
   const [faltan, setFaltan] = useState(false);
   const abrir = useMutation({ mutationFn: openEmergencySession, onSuccess: onAbierto });
+  // ENG-139: un profesional con sesión entra sin completar sus datos. La página
+  // sigue siendo pública: sin sesión no cambia nada.
+  const { user } = useSession();
+  const conCuenta = useMutation({ mutationFn: openVerifiedSession, onSuccess: onAbierto });
+
+  function entrarConCuenta() {
+    if (!tarjeta && !codigo.trim()) {
+      setFaltan(true);
+      return;
+    }
+    setFaltan(false);
+    abrir.reset();
+    conCuenta.mutate(tarjeta ? { tarjeta } : { codigo });
+  }
 
   function enviar(e: FormEvent) {
     e.preventDefault();
-    if ((!tarjeta && !codigo.trim()) || !nombre.trim()) {
+    conCuenta.reset();
+    if ((!tarjeta && !codigo.trim()) || !nombre.trim() || !matricula.trim()) {
       setFaltan(true);
       return;
     }
@@ -138,11 +155,9 @@ function PedirAcceso({
 
   const error = faltan
     ? tarjeta
-      ? 'Completá tu nombre.'
-      : 'Completá el código y tu nombre.'
-    : abrir.isError
-      ? abrir.error.message
-      : aviso;
+      ? 'Completá tu nombre y tu matrícula.'
+      : 'Completá el código, tu nombre y tu matrícula.'
+    : (abrir.error?.message ?? conCuenta.error?.message ?? aviso);
 
   return (
     <section className="rounded-[14px] bg-white px-6 py-7 shadow-[0_18px_40px_rgba(4,29,40,0.35)]">
@@ -153,8 +168,8 @@ function PedirAcceso({
         Información vital del paciente
       </h1>
       <p className="mt-2 text-[14px] leading-[1.6] text-muted">
-        Ingresá tu nombre para ver alergias, medicación y contacto de emergencia. El acceso dura 30
-        minutos y queda registrado.
+        Ingresá tu nombre y matrícula para ver alergias, medicación y contacto de emergencia. El
+        acceso dura 30 minutos y queda registrado.
       </p>
 
       <form onSubmit={enviar} noValidate className="mt-6 grid gap-4">
@@ -184,7 +199,7 @@ function PedirAcceso({
         />
         <Campo
           id="matricula"
-          label="Matrícula (opcional)"
+          label="Matrícula"
           value={matricula}
           onChange={setMatricula}
           autoComplete="off"
@@ -206,6 +221,16 @@ function PedirAcceso({
         >
           {abrir.isPending ? 'Abriendo…' : 'Ver información vital'}
         </button>
+        {user?.role === 'PROFESIONAL' && (
+          <button
+            type="button"
+            onClick={entrarConCuenta}
+            disabled={conCuenta.isPending}
+            className="rounded-[9px] border border-brand-deep py-3.5 text-[15px] font-bold text-brand-deep disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          >
+            Entrar con mi cuenta de profesional
+          </button>
+        )}
       </form>
     </section>
   );
