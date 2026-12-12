@@ -138,12 +138,15 @@ describe('VideoConsultation', () => {
     expect(await screen.findByText(/no se está grabando/i)).toBeInTheDocument();
   });
 
-  it('avisa cuando el audio sí se graba', async () => {
+  it('con grabación, no dice que graba hasta que el grabador arranca', async () => {
+    // El chip y el aviso dicen lo que hace el micrófono, no solo el consentimiento.
     mockVideo(() => jsonResponse({ ...ACCESS, recording: { enabled: true, mode: 'browser' } }));
 
     renderComponent();
 
-    expect(await screen.findByText(/Se está grabando el audio/i)).toBeInTheDocument();
+    expect(await screen.findByText(/todavía no se está grabando/i)).toBeInTheDocument();
+    expect(screen.getByText('Sin grabar')).toBeInTheDocument();
+    expect(screen.queryByText(/Se está grabando el audio/i)).not.toBeInTheDocument();
   });
 
   it('muestra el mensaje del backend cuando todavía no es la hora', async () => {

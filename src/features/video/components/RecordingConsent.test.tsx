@@ -28,4 +28,32 @@ describe('RecordingConsent', () => {
 
     expect(onDecide.mock.calls).toEqual([[false], [true]]);
   });
+
+  it('lleva el foco a la pregunta al aparecer', () => {
+    render(<RecordingConsent consent={CONSENT} pending={false} error={null} onDecide={vi.fn()} />);
+
+    expect(screen.getByRole('heading', { name: /Permitís grabar/ })).toHaveFocus();
+  });
+
+  it('mientras guarda no deja volver a decidir y lo anuncia', () => {
+    render(<RecordingConsent consent={CONSENT} pending error={null} onDecide={vi.fn()} />);
+
+    expect(screen.getByRole('button', { name: 'Permitir y entrar' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Entrar sin grabación' })).toBeDisabled();
+    expect(screen.getByRole('status')).toHaveTextContent('Guardando tu decisión');
+  });
+
+  it('muestra el error del backend y la decisión vigente', () => {
+    render(
+      <RecordingConsent
+        consent={{ ...CONSENT, status: 'DECLINED' }}
+        pending={false}
+        error="El texto del consentimiento cambió."
+        onDecide={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByRole('alert')).toHaveTextContent('El texto del consentimiento cambió.');
+    expect(screen.getByText(/sin grabación\./)).toBeInTheDocument();
+  });
 });

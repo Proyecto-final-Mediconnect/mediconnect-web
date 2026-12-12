@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { DailyCall } from '@daily-co/daily-js';
+import { callStateFrom, type CallState, type Participant } from '../lib/callState';
 import { splitRoomUrl } from '../lib/splitRoomUrl';
 
 /**
@@ -18,12 +19,7 @@ import { splitRoomUrl } from '../lib/splitRoomUrl';
  * el resto de la web no la usa.
  */
 
-export type CallState = {
-  /** Las dos personas están en la sala. */
-  bothPresent: boolean;
-  micOn: boolean;
-  micLabel: string | null;
-};
+export type { CallState };
 
 const CALL_EVENTS = [
   'joined-meeting',
@@ -37,13 +33,11 @@ const CALL_EVENTS = [
 /** Avisa quién está en la sala y cómo está el micrófono propio (ENG-125). */
 function watchCall(frame: DailyCall, notify: (state: CallState) => void) {
   const report = async () => {
-    const participants = frame.participants?.() ?? {};
+    const participants = (frame.participants?.() ?? {}) as Record<string, Participant>;
     const devices = await frame.getInputDevices?.().catch(() => null);
     const mic = devices?.mic as { label?: string } | undefined;
     notify({
-      bothPresent:
-        frame.meetingState?.() === 'joined-meeting' && Object.keys(participants).length > 1,
-      micOn: participants.local?.audio === true,
+      ...callStateFrom(participants, frame.meetingState?.() === 'joined-meeting'),
       micLabel: mic?.label || null,
     });
   };

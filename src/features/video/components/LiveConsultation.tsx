@@ -61,14 +61,22 @@ export function LiveConsultation({
   const consent = useQuery({
     queryKey: ['recording-consent', access.appointmentId, 'live'],
     queryFn: () => getRecordingConsent(access.appointmentId),
-    refetchInterval: (query) => (query.state.data?.canChange ? 10_000 : false),
+    // Si la consulta falla, se sigue intentando: el profesional que entra
+    // primero recibe `recording.enabled` en false, y sin esto no grabaría nunca.
+    refetchInterval: (query) =>
+      query.state.data?.canChange || query.state.status === 'error' ? 10_000 : false,
     retry: false,
     gcTime: 0,
   });
   const grabacion = consent.data?.recording ?? access.recording.enabled;
-  const [call, setCall] = useState<CallState>({ bothPresent: false, micOn: false, micLabel: null });
+  const [call, setCall] = useState<CallState>({
+    bothPresent: false,
+    recordHere: true,
+    micOn: false,
+    micLabel: null,
+  });
   const recorder = useMicRecorder({
-    active: grabacion && call.bothPresent,
+    active: grabacion && call.bothPresent && call.recordHere,
     consultationId: access.consultationId,
     expiresAt: access.expiresAt,
     micOn: call.micOn,
@@ -105,7 +113,7 @@ export function LiveConsultation({
       <div className="grid gap-3">
         <BarraDeEstado
           transcurrido={formatElapsed(now.getTime() - joinedAt.getTime())}
-          grabando={grabacion}
+          grabando={recorder.status === 'recording'}
         />
 
         <DailyPrebuiltFrame
@@ -114,10 +122,31 @@ export function LiveConsultation({
           onCallState={setCall}
         />
 
-        <RecordingNotice enabled={grabacion} />
-        {grabacion && recorder === 'unavailable' && (
+        <RecordingNotice
+          estado={
+            !grabacion || recorder.status === 'unsupported' || recorder.status === 'denied'
+              ? 'no'
+              : recorder.status === 'recording'
+                ? 'grabando'
+                : !call.recordHere
+                  ? 'otra-pestana'
+                  : 'esperando'
+          }
+        />
+        {grabacion && recorder.status === 'unsupported' && (
           <p role="alert" className="text-sm text-danger">
             Tu voz no se está grabando: este navegador no permite grabar el micrófono.
+          </p>
+        )}
+        {grabacion && recorder.status === 'denied' && (
+          <p role="alert" className="text-sm text-danger">
+            Tu voz no se está grabando: no pudimos usar el micrófono. Revisá el permiso del
+            navegador y recargá la página.
+          </p>
+        )}
+        {recorder.status === 'recording' && recorder.upload === 'failing' && (
+          <p role="alert" className="text-sm text-danger">
+            El audio no se está subiendo por un problema de conexión. Lo seguimos intentando.
           </p>
         )}
 
@@ -240,17 +269,38 @@ function Chip({ tono, children }: { tono: 'ok' | 'aviso' | 'neutro'; children: R
 }
 
 /**
- * Aviso de grabación.
+ * Aviso de grabación. Dice lo que pasa con el micrófono propio, no solo si hay
+ * consentimiento.
  *
  * Se muestra **siempre**, diga lo que diga: que una consulta médica no se esté
  * grabando también es información que el paciente tiene derecho a tener antes de
  * hablar. Un aviso que solo aparece cuando se graba entrena a no leerlo.
  */
-function RecordingNotice({ enabled }: { enabled: boolean }) {
-  if (!enabled) {
+function RecordingNotice({ estado }: { estado: 'no' | 'grabando' | 'esperando' | 'otra-pestana' }) {
+  if (estado === 'no') {
     return (
       <p className="rounded-[10px] border border-line bg-surface px-4 py-2.5 text-xs text-muted">
         Esta consulta <span className="font-semibold">no se está grabando</span>.
+      </p>
+    );
+  }
+  if (estado === 'esperando' || estado === 'otra-pestana') {
+    return (
+      <p
+        role="status"
+        className="rounded-[10px] border border-line bg-surface px-4 py-2.5 text-xs text-muted"
+      >
+        {estado === 'esperando' ? (
+          <>
+            Tu audio <span className="font-semibold">todavía no se está grabando</span>: empieza
+            cuando estén los dos en la sala.
+          </>
+        ) : (
+          <>
+            Tu audio <span className="font-semibold">no se graba en esta pestaña</span>: tenés la
+            consulta abierta en otra, que es la que graba.
+          </>
+        )}
       </p>
     );
   }
