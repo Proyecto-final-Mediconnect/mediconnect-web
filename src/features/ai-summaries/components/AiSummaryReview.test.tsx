@@ -45,17 +45,21 @@ function jsonResponse(body: unknown, status = 200): Response {
 
 /**
  * El fetch: el GET devuelve `initial` (o, si es una lista, uno por lectura y
- * después el último); cada POST, lo que diga `onPost`.
+ * después el último; un número es una lectura que falla con ese status); cada
+ * POST, lo que diga `onPost`.
  */
 function mockApi(
-  initial: AiSummary | AiSummary[],
+  initial: AiSummary | (AiSummary | number)[],
   onPost: (url: string) => Response = () => jsonResponse({}),
 ) {
   const reads = Array.isArray(initial) ? [...initial] : [initial];
   return vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
     const url = typeof input === 'string' ? input : (input as Request).url;
     if (init?.method === 'POST') return Promise.resolve(onPost(url));
-    return Promise.resolve(jsonResponse(reads.length > 1 ? reads.shift() : reads[0]));
+    const read = reads.length > 1 ? reads.shift()! : reads[0];
+    return Promise.resolve(
+      typeof read === 'number' ? jsonResponse({ statusCode: read }, read) : jsonResponse(read),
+    );
   });
 }
 
@@ -79,11 +83,22 @@ function renderReview(
   const queryClient = new QueryClient({
     defaultOptions: { mutations: { retry: false }, queries: { retry: false } },
   });
-  return render(
+  render(
     <QueryClientProvider client={queryClient}>
       <AiSummaryReview consultationId={CONSULTATION} {...props} />
     </QueryClientProvider>,
   );
+  return queryClient;
+}
+
+/** Espera a que la relectura del resumen haya fallado (incluido su reintento). */
+async function refetchFailed(queryClient: QueryClient) {
+  await waitFor(
+    () => expect(queryClient.getQueryState(['ai-summary', CONSULTATION])?.status).toBe('error'),
+    { timeout: 3000 },
+  );
+  // TanStack avisa a los componentes en un tick aparte.
+  await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
 }
 
 describe('AiSummaryReview (ENG-214)', () => {
@@ -143,7 +158,9 @@ describe('AiSummaryReview (ENG-214)', () => {
 
   it('test_should_ask_confirmation_before_discarding_given_ready_draft', async () => {
     const spy = mockApi(summary(), () =>
-      jsonResponse(summary({ state: 'DESCARTADO', draft: null })),
+      jsonResponse(
+        summary({ state: 'DESCARTADO', draft: null, validatedAt: '2026-12-11T10:00:00.000Z' }),
+      ),
     );
     renderReview();
 
@@ -157,6 +174,7 @@ describe('AiSummaryReview (ENG-214)', () => {
 
     await waitFor(() => expect(posts(spy)).toHaveLength(1));
     expect(posts(spy)[0].url).toContain('/ai-summary/discard');
+    expect(await screen.findByText(/Descartaste el resumen/)).toBeInTheDocument();
   });
 
   it('test_should_show_transcript_given_ready_draft', async () => {
@@ -224,21 +242,78 @@ describe('AiSummaryReview (ENG-214)', () => {
   });
 
   it('test_should_explain_duplicate_given_409_and_consultation_already_has_entry', async () => {
-    mockApi(summary(), () =>
-      jsonResponse({ message: 'Ya hay una entrada para esta consulta.', statusCode: 409 }, 409),
-    );
+    const message =
+      'Esta consulta ya tiene una evolución en la historia clínica. Descartá el resumen.';
+    mockApi(summary(), () => jsonResponse({ message, statusCode: 409 }, 409));
     renderReview();
 
     await userEvent.click(
       await screen.findByRole('button', { name: 'Guardar en la historia clínica' }),
     );
 
-    expect(
-      await screen.findByText(
-        /Esta consulta ya tiene una evolución guardada en la historia clínica/,
-      ),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
     expect(screen.getByRole('button', { name: 'Descartar' })).toBeEnabled();
+  });
+
+  it('test_should_ask_to_try_again_given_409_because_record_is_busy', async () => {
+    const message =
+      'La historia clínica está recibiendo otra entrada en este momento. Probá de nuevo';
+    mockApi(summary(), () => jsonResponse({ message, statusCode: 409 }, 409));
+    renderReview();
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Guardar en la historia clínica' }),
+    );
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
+    expect(screen.queryByText(/ya tiene una evolución/)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Guardar en la historia clínica' })).toBeEnabled();
+  });
+
+  it('test_should_keep_manual_entry_given_polling_fails_while_in_progress', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      mockApi([summary({ state: 'EN_CURSO', draft: null, transcript: null }), 500]);
+      const queryClient = renderReview({ onWriteManually: vi.fn() });
+
+      expect(await screen.findByText(/Estamos preparando el resumen/)).toBeInTheDocument();
+      await act(() => vi.advanceTimersByTimeAsync(AI_SUMMARY_POLL_MS));
+      await refetchFailed(queryClient);
+
+      expect(screen.getByRole('button', { name: 'Escribir la evolución yo' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Reintentar' })).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('test_should_keep_edited_draft_given_refetch_after_409_fails', async () => {
+    mockApi([summary(), 500], () =>
+      jsonResponse({ message: 'Probá de nuevo', statusCode: 409 }, 409),
+    );
+    const queryClient = renderReview();
+
+    await userEvent.type(await screen.findByLabelText(/Diagnóstico/), ' Leve.');
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar en la historia clínica' }));
+    await refetchFailed(queryClient);
+
+    expect(screen.getByLabelText(/Diagnóstico/)).toHaveValue('Faringitis aguda. Leve.');
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).not.toBeInTheDocument();
+  });
+
+  it('test_should_offer_reload_given_first_read_fails', async () => {
+    mockApi([404]);
+    renderReview();
+
+    expect(await screen.findByRole('button', { name: 'Reintentar' })).toBeInTheDocument();
+  });
+
+  it('test_should_say_it_expired_given_discarded_without_review_date', async () => {
+    mockApi(summary({ state: 'DESCARTADO', draft: null, transcript: null, validatedAt: null }));
+    renderReview();
+
+    expect(await screen.findByText(/El borrador venció/)).toBeInTheDocument();
+    expect(screen.queryByText(/Descartaste/)).not.toBeInTheDocument();
   });
 
   it('test_should_report_dirty_given_professional_edits_draft', async () => {

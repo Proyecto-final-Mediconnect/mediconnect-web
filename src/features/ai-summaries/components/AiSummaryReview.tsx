@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Button } from '../../../shared/ui/Button';
 import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog';
 import { EntryField } from '../../clinical-records/components/EntryField';
-import { isConflict, useAiSummary, useAiSummaryActions } from '../hooks/useAiSummary';
+import { useAiSummary, useAiSummaryActions } from '../hooks/useAiSummary';
 import {
   AI_SUMMARY_ERRORS,
   type AiSummary,
@@ -67,7 +67,10 @@ export function AiSummaryReview({
     if (query.isPending) {
       return <p className="text-sm text-muted">Cargando el resumen de la consulta…</p>;
     }
-    if (query.isError) {
+    // Un refetch que falla (polling, o el de después de un 409) deja `isError`
+    // con los datos anteriores: se siguen mostrando para no desmontar el
+    // borrador editado ni esconder la opción de escribir a mano.
+    if (query.isError && !query.data) {
       return (
         <div className="grid justify-items-start gap-3">
           <p role="alert" className="text-sm text-danger">
@@ -112,7 +115,12 @@ export function AiSummaryReview({
       case 'DESCARTADO':
         return (
           <Estado
-            mensaje="Descartaste el resumen. No quedó nada en la historia clínica."
+            // Sin `validatedAt` no lo descartó nadie: venció (backend #180).
+            mensaje={
+              summary.validatedAt
+                ? 'Descartaste el resumen. No quedó nada en la historia clínica.'
+                : 'El borrador venció porque pasaron 30 días sin revisarlo. No quedó nada en la historia clínica.'
+            }
             {...final}
           >
             {manual}
@@ -247,13 +255,10 @@ function DraftForm({
     );
   }
 
-  // Si después del 409 el resumen sigue LISTO, es porque la consulta ya tiene
-  // una entrada en la HC (backend #180): guardarlo la duplicaría.
-  const error = accept.error
-    ? isConflict(accept.error)
-      ? 'Esta consulta ya tiene una evolución guardada en la historia clínica, así que el resumen no se puede guardar. Descartalo para no duplicarla.'
-      : accept.error.message
-    : discard.error?.message;
+  // El mensaje del backend distingue los 409: no todos quieren decir que la
+  // consulta ya tiene una evolución (#180 también responde 409 si la HC está
+  // recibiendo otra entrada, y ahí hay que volver a probar, no descartar).
+  const error = accept.error?.message ?? discard.error?.message;
 
   return (
     <form onSubmit={handleSubmit} noValidate className="grid gap-4">
