@@ -1,5 +1,5 @@
 import { apiFetch } from '../../../shared/api/apiFetch';
-import { toApiError } from '../../../shared/api/apiError';
+import { apiError, toApiError } from '../../../shared/api/apiError';
 import type { ProfessionalStats } from '../../activity/types';
 
 /** Quién administra, como lo devuelve `GET /admin/me` (ENG-240). */
@@ -40,7 +40,13 @@ export interface LicenseQueueItem {
 export interface LicenseRegistryCheck {
   outcome: 'COINCIDE' | 'NO_COINCIDE' | 'NO_FIGURA' | 'NO_DISPONIBLE';
   /** Qué no coincidió, en `NO_COINCIDE`. */
-  mismatches: ('MATRICULA' | 'JURISDICCION' | 'NO_HABILITADA' | 'APELLIDO')[];
+  mismatches: (
+    | 'MATRICULA'
+    | 'JURISDICCION'
+    | 'NO_HABILITADA'
+    | 'ESTADO_DESCONOCIDO'
+    | 'APELLIDO'
+  )[];
   /** Por qué no se pudo consultar, en `NO_DISPONIBLE`. */
   reason:
     | 'SIN_CREDENCIALES'
@@ -61,6 +67,11 @@ export async function checkLicenseRegistry(professionalId: string): Promise<Lice
     `/admin/professionals/${encodeURIComponent(professionalId)}/license/registry-check`,
     { method: 'POST' },
   );
+  // El 429 es del throttle del backend: su mensaje ("ThrottlerException…") no le
+  // sirve a nadie.
+  if (response.status === 429) {
+    throw apiError(429, 'Hiciste muchas consultas seguidas. Esperá un minuto y probá de nuevo.');
+  }
   if (!response.ok) {
     throw await toApiError(response, 'No pudimos consultar el REFEPS. Probá de nuevo.');
   }

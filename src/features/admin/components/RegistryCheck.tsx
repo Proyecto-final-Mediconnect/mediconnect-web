@@ -12,6 +12,7 @@ const DIFERENCIAS: Record<LicenseRegistryCheck['mismatches'][number], string> = 
   MATRICULA: 'no tiene una matrícula con ese número',
   JURISDICCION: 'la matrícula es de otra jurisdicción',
   NO_HABILITADA: 'la matrícula no figura como habilitada',
+  ESTADO_DESCONOCIDO: 'la matrícula tiene un estado que no sabemos leer',
   APELLIDO: 'el apellido es otro',
 };
 
@@ -24,9 +25,6 @@ const NO_DISPONIBLE: Record<NonNullable<LicenseRegistryCheck['reason']>, string>
   TIMEOUT: 'SISA no respondió a tiempo.',
   FORMATO: 'SISA respondió algo que no pudimos leer.',
 };
-
-/** Reintentar no cambia nada sin cuenta o sin DNI. */
-const SIN_REINTENTO = new Set(['SIN_CREDENCIALES', 'SIN_DNI']);
 
 function resumen(check: LicenseRegistryCheck): {
   titulo: string;
@@ -42,7 +40,11 @@ function resumen(check: LicenseRegistryCheck): {
         tono: 'ok',
       };
     case 'NO_COINCIDE': {
-      const que = check.mismatches.map((m) => DIFERENCIAS[m]).join('; ');
+      // El backend puede sumar diferencias que esta versión todavía no conoce.
+      const que = check.mismatches
+        .map((m) => DIFERENCIAS[m])
+        .filter(Boolean)
+        .join('; ');
       return {
         titulo: 'No coincide en el REFEPS',
         detalle: `En el REFEPS ${que || 'algo no coincide'}.`,
@@ -59,7 +61,7 @@ function resumen(check: LicenseRegistryCheck): {
     case 'NO_DISPONIBLE':
       return {
         titulo: 'No se pudo consultar el REFEPS',
-        detalle: NO_DISPONIBLE[check.reason ?? 'ERROR'],
+        detalle: NO_DISPONIBLE[check.reason ?? 'ERROR'] ?? NO_DISPONIBLE.ERROR,
         tono: 'neutro',
       };
   }
@@ -85,10 +87,13 @@ export function RegistryCheck({
     ? resumen(check)
     : {
         titulo: 'Todavía no se consultó el REFEPS',
-        detalle: 'Se consulta solo al registrarse.',
+        detalle: professional.dni ? 'No hay ninguna consulta guardada.' : NO_DISPONIBLE.SIN_DNI,
         tono: 'neutro' as const,
       };
-  const reintentable = !check || !SIN_REINTENTO.has(check.reason ?? '');
+  // Sin DNI no hay con qué consultar. Sin cuenta de SISA sí conviene reintentar:
+  // puede haberse cargado después de la última consulta.
+  const reintentable = Boolean(professional.dni);
+  const accion = recheck.isPending ? 'Consultando…' : 'Consultar de nuevo';
 
   return (
     <div className={`grid gap-1 rounded-[10px] border px-4 py-3 text-sm ${TONOS[tono]}`}>
@@ -99,16 +104,20 @@ export function RegistryCheck({
             type="button"
             onClick={() => recheck.mutate(professional.id)}
             disabled={recheck.isPending}
+            aria-label={`${accion}: ${professional.firstName} ${professional.lastName}`}
             className="text-sm font-semibold text-brand-hover hover:underline disabled:opacity-60"
           >
-            {recheck.isPending ? 'Consultando…' : 'Consultar de nuevo'}
+            {accion}
           </button>
         )}
       </div>
-      <p>{detalle}</p>
-      {check && (
-        <p className="text-[12px] opacity-80">Consultado el {cuando(check.at) ?? check.at}.</p>
-      )}
+      {/* Se anuncia al lector de pantalla cuando llega el resultado nuevo. */}
+      <div aria-live="polite" className="grid gap-1">
+        <p>{detalle}</p>
+        {check && (
+          <p className="text-[12px] opacity-80">Consultado el {cuando(check.at) ?? check.at}.</p>
+        )}
+      </div>
       {recheck.isError && (
         <p role="alert" className="text-danger">
           {recheck.error.message}

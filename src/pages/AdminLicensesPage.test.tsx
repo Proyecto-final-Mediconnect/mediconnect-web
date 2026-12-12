@@ -254,38 +254,110 @@ describe('Matrículas', () => {
       ).toBeInTheDocument();
     });
 
-    it('test_should_not_offer_recheck_given_no_sisa_credentials', async () => {
-      renderPage({
+    const conCheck = (registryCheck: object, extra: object = {}) => ({
+      pendientes: () => json([{ ...PENDIENTE, ...extra, registryCheck }]),
+    });
+    const CONSULTAR = /Consultar de nuevo: Ana Pérez/;
+
+    it('test_should_offer_recheck_given_no_sisa_credentials', async () => {
+      renderPage(
+        conCheck({
+          outcome: 'NO_DISPONIBLE',
+          mismatches: [],
+          reason: 'SIN_CREDENCIALES',
+          at: CONSULTA,
+        }),
+      );
+
+      expect(await screen.findByText(/Todavía no tenemos la cuenta de SISA/)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: CONSULTAR })).toBeInTheDocument();
+    });
+
+    it('test_should_not_offer_recheck_given_no_dni', async () => {
+      renderPage({ pendientes: () => json([{ ...PENDIENTE, dni: null }]) });
+
+      expect(await screen.findByText(/Se registró sin DNI/)).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: CONSULTAR })).not.toBeInTheDocument();
+    });
+
+    it('test_should_explain_unknown_state_given_refeps_state_not_readable', async () => {
+      renderPage(
+        conCheck({
+          outcome: 'NO_COINCIDE',
+          mismatches: ['ESTADO_DESCONOCIDO', 'ALGO_NUEVO', 'APELLIDO'],
+          reason: null,
+          at: CONSULTA,
+        }),
+      );
+
+      expect(
+        await screen.findByText(
+          'En el REFEPS la matrícula tiene un estado que no sabemos leer; el apellido es otro.',
+        ),
+      ).toBeInTheDocument();
+    });
+
+    it('test_should_say_it_is_not_listed_given_refeps_has_nobody', async () => {
+      renderPage(conCheck({ outcome: 'NO_FIGURA', mismatches: [], reason: null, at: CONSULTA }));
+
+      expect(await screen.findByText('No figura en el REFEPS')).toBeInTheDocument();
+    });
+
+    it('test_should_query_refeps_again_and_show_new_result_given_admin_asks', async () => {
+      let consultado = false;
+      const spy = renderPage({
         pendientes: () =>
           json([
             {
               ...PENDIENTE,
-              registryCheck: {
-                outcome: 'NO_DISPONIBLE',
-                mismatches: [],
-                reason: 'SIN_CREDENCIALES',
-                at: CONSULTA,
-              },
+              registryCheck: consultado
+                ? { outcome: 'NO_FIGURA', mismatches: [], reason: null, at: CONSULTA }
+                : null,
             },
           ]),
+        consultar: () => {
+          consultado = true;
+          return json({ outcome: 'NO_FIGURA', mismatches: [], reason: null, at: CONSULTA });
+        },
       });
 
-      expect(await screen.findByText('No se pudo consultar el REFEPS')).toBeInTheDocument();
-      expect(screen.getByText(/Todavía no tenemos la cuenta de SISA/)).toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Consultar de nuevo' })).not.toBeInTheDocument();
-    });
-
-    it('test_should_query_refeps_again_given_admin_asks', async () => {
-      const spy = renderPage();
-
       expect(await screen.findByText('Todavía no se consultó el REFEPS')).toBeInTheDocument();
-      await userEvent.click(screen.getByRole('button', { name: 'Consultar de nuevo' }));
+      await userEvent.click(screen.getByRole('button', { name: CONSULTAR }));
 
+      // La cola se vuelve a pedir y trae el resultado.
+      expect(await screen.findByText('No figura en el REFEPS')).toBeInTheDocument();
       const posts = spy.mock.calls.filter(([, init]) => init?.method === 'POST');
       expect(posts).toHaveLength(1);
       expect(String(posts[0][0])).toContain(
         `/admin/professionals/${PENDIENTE.id}/license/registry-check`,
       );
+    });
+
+    it.each([
+      [
+        429,
+        'ThrottlerException: Too Many Requests',
+        'Hiciste muchas consultas seguidas. Esperá un minuto y probá de nuevo.',
+      ],
+      [500, 'Algo salió mal', 'Algo salió mal'],
+    ])(
+      'test_should_show_readable_error_given_recheck_fails_with_%i',
+      async (status, message, texto) => {
+        renderPage({ consultar: () => json({ message }, status) });
+
+        await userEvent.click(await screen.findByRole('button', { name: CONSULTAR }));
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(texto);
+      },
+    );
+
+    it('test_should_not_offer_recheck_given_decided_license', async () => {
+      renderPage();
+
+      await userEvent.click(await screen.findByRole('tab', { name: /Rechazadas/ }));
+
+      expect(await screen.findByText('Juan Gómez')).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: /Consultar de nuevo/ })).not.toBeInTheDocument();
     });
   });
 });
