@@ -2,6 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { PUBLIC_CONFIG_KEY } from '../../../shared/config/publicConfig';
 import { getAdminDebts, settleAdminDebt } from '../api/adminDebtsApi';
 import { getAdminEarnings } from '../api/adminEarningsApi';
+import { getReconciliationIssues } from '../api/adminReconciliationApi';
 import {
   getPlatformSettings,
   updatePlatformSettings,
@@ -143,6 +144,15 @@ export function useAdminEarnings(range: { from: string; to: string }, enabled = 
     retry: false,
     placeholderData: keepPreviousData,
     enabled,
+  });
+}
+
+/** Diferencias con MercadoPago abiertas (ENG-254). No dependen del período. */
+export function useReconciliationIssues() {
+  return useQuery({
+    queryKey: ['admin', 'reconciliation-issues'],
+    queryFn: getReconciliationIssues,
+    retry: false,
   });
 }
 
