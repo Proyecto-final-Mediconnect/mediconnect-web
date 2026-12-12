@@ -7,7 +7,10 @@
  */
 
 export type AiSummaryState =
-  /** La consulta no se grabó (sin consentimiento o sin audio). */
+  /**
+   * La consulta no se grabó (sin consentimiento o sin audio). Es terminal:
+   * hasta que exista la grabación (ENG-125), toda consulta queda así.
+   */
   | 'SIN_GRABACION'
   /** En la cola o procesándose, incluidos los reintentos solos. */
   | 'EN_CURSO'

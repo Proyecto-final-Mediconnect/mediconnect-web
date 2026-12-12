@@ -39,8 +39,9 @@ export function ConsultationEvolution({
   const [salida, setSalida] = useState<(() => void) | null>(null);
   const [aMano, setAMano] = useState(false);
   const resumen = useAiSummary(consultationId, patientId !== null);
-  const conResumen =
-    !aMano && ['EN_CURSO', 'LISTO', 'ERROR', 'VALIDADO'].includes(resumen.data?.state ?? '');
+  const conResumen = !aMano && ['EN_CURSO', 'LISTO', 'ERROR'].includes(resumen.data?.state ?? '');
+  // Si al recargar el resumen ya se había aceptado, la evolución ya está guardada.
+  const yaGuardada = guardada || (!aMano && resumen.data?.state === 'VALIDADO');
   const salir = (accion: () => void) => {
     if (conCambios) setSalida(() => accion);
     else accion();
@@ -58,7 +59,7 @@ export function ConsultationEvolution({
         <p className="text-sm text-muted">Consulta con {counterpartName}.</p>
       </div>
 
-      {guardada ? (
+      {yaGuardada ? (
         <div className="grid justify-items-start gap-4">
           <p role="status" className="text-sm font-semibold text-ink">
             Guardado en la historia clínica.
@@ -73,6 +74,7 @@ export function ConsultationEvolution({
         <AiSummaryReview
           consultationId={consultationId}
           onWriteManually={() => setAMano(true)}
+          onDirtyChange={setConCambios}
           onDone={(summary) => {
             if (summary.state === 'VALIDADO') setGuardada(true);
             else setAMano(true);
@@ -99,7 +101,7 @@ export function ConsultationEvolution({
         </div>
       )}
 
-      {!guardada && (
+      {!yaGuardada && (
         <button
           type="button"
           onClick={() => salir(onBack)}
