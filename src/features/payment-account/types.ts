@@ -9,6 +9,11 @@ export interface PaymentAccountView {
   linkedAt: string | null;
   /** `false`: cuenta o credenciales de prueba. */
   liveMode: boolean | null;
+  /**
+   * Turnos pagados con split que todavía se pueden cancelar (ENG-256). Falta
+   * con un backend anterior.
+   */
+  upcomingSplitAppointments?: number;
 }
 
 /** Cómo volvió de MercadoPago: `?vinculacion=` de la pantalla. */

@@ -111,6 +111,30 @@ describe('PaymentAccountCard (ENG-209)', () => {
     );
   });
 
+  it('test_should_warn_about_debt_given_unlink_with_upcoming_split_appointments', async () => {
+    const user = userEvent.setup();
+    renderCard(() => json({ ...VINCULADA, upcomingSplitAppointments: 2 }));
+
+    await user.click(await screen.findByRole('button', { name: 'Desvincular' }));
+
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByRole('alert')).toHaveTextContent(
+      /2 turnos pagados que todavía se pueden cancelar.*te queda como deuda/,
+    );
+    expect(within(dialog).queryByText(/Los turnos ya pagados no cambian/)).toBeNull();
+  });
+
+  it('sin turnos con split, desvincular no avisa de deuda', async () => {
+    const user = userEvent.setup();
+    renderCard(() => json({ ...VINCULADA, upcomingSplitAppointments: 0 }));
+
+    await user.click(await screen.findByRole('button', { name: 'Desvincular' }));
+
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).queryByRole('alert')).toBeNull();
+    expect(within(dialog).getByText(/Los turnos ya pagados no cambian/)).toBeVisible();
+  });
+
   it('al volver de MercadoPago muestra el resultado', async () => {
     renderCard(() => json(SIN_VINCULAR), '/profesional/cobros?vinculacion=en-uso');
 

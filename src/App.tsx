@@ -45,6 +45,9 @@ const VideoConsultationPreviewPage = lazy(() =>
     default: m.VideoConsultationPreviewPage,
   })),
 );
+const AdminCommissionsPage = lazy(() =>
+  import('./pages/AdminCommissionsPage').then((m) => ({ default: m.AdminCommissionsPage })),
+);
 const AdminDebtsPage = lazy(() =>
   import('./pages/AdminDebtsPage').then((m) => ({ default: m.AdminDebtsPage })),
 );
@@ -181,6 +184,17 @@ function App() {
           <RequireAuth allow={['ADMINISTRADOR']}>
             <LazyRoute title="Recaudación">
               <AdminEarningsPage />
+            </LazyRoute>
+          </RequireAuth>
+        }
+      />
+      {/* Comisiones y reglas de deuda (ENG-258). */}
+      <Route
+        path="/admin/comisiones"
+        element={
+          <RequireAuth allow={['ADMINISTRADOR']}>
+            <LazyRoute title="Comisiones">
+              <AdminCommissionsPage />
             </LazyRoute>
           </RequireAuth>
         }
