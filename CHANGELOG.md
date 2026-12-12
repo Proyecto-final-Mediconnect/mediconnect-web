@@ -3,28 +3,55 @@
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
-## [2.0.0] - 2026-12-11
+## [2.0.0] - 2026-12-12
 
-Primera entrada del archivo: resume lo que hay en la web a esta versión.
+Primera entrada del archivo: resume todo lo que hay en la web a esta versión,
+incluido lo que salió en las ramas `release/1.1.0` y `release/1.2.0`, que no
+tuvieron sección propia.
 
 ### Added
 
-- Cuentas: registro de paciente y profesional, sesión por rol, recuperación de
-  contraseña, verificación en dos pasos, consentimiento legal y derechos ARCO
-  (ENG-42 a ENG-44, ENG-86, ENG-88, ENG-140, ENG-142).
+- Cuentas: registro de paciente y profesional (con especialidad del catálogo, DNI
+  y jurisdicción de la matrícula), aviso de email confirmado, sesión por rol,
+  recuperación de contraseña, verificación en dos pasos, consentimiento legal y
+  derechos ARCO (ENG-42 a ENG-44, ENG-86, ENG-88, ENG-140, ENG-142, ENG-235,
+  ENG-243, ENG-252).
 - Catálogo, perfil público, agenda, reserva, reprogramación y cancelación de
-  turnos (ENG-49, ENG-50, ENG-53 a ENG-55, ENG-66, ENG-203 a ENG-208, ENG-237).
-- Pagos con MercadoPago: QR, comprobante, desglose, split, conciliación y
-  reembolsos (ENG-63, ENG-209, ENG-211 a ENG-213, ENG-253 a ENG-257).
-- Videoconsulta con prueba de cámara y cierre del turno (ENG-56, ENG-188,
-  ENG-189, ENG-191).
+  turnos, detalle del turno, política de cancelación, estado del reembolso,
+  formación del profesional y "Agregar al calendario" (ENG-47, ENG-48, ENG-49,
+  ENG-50, ENG-53 a ENG-55, ENG-66, ENG-171, ENG-174, ENG-178, ENG-193,
+  ENG-203 a ENG-208, ENG-233, ENG-237).
+- Pagos con MercadoPago: QR, comprobante, desglose, conciliación y reembolsos.
+  Vinculación de la cuenta del profesional y cobro con split, este último detrás
+  de un flag del backend y con prueba piloto (ENG-63, ENG-199, ENG-209, ENG-211
+  a ENG-213, ENG-253 a ENG-257).
+- Videoconsulta con pago previo, prueba de cámara, datos vitales del paciente y
+  cierre del turno (ENG-56, ENG-147, ENG-188, ENG-189, ENG-191).
 - Historia clínica: carga, correcciones, documentos, resumen IPS, PDF y registro
-  de accesos (ENG-58, ENG-59, ENG-100, ENG-164, ENG-165, ENG-246).
+  de accesos (ENG-58, ENG-59, ENG-100, ENG-164, ENG-165, ENG-231, ENG-246).
 - MediPass: pase con QR, vista de emergencia, tarjeta imprimible y control de
   accesos (ENG-76, ENG-135, ENG-149, ENG-176).
-- Chat, avisos y reseñas (ENG-69, ENG-70, ENG-80 a ENG-82, ENG-102, ENG-190).
+- Chat con adjuntos, "escribiendo" y "Leído", avisos y reseñas con respuesta del
+  profesional (ENG-69, ENG-70, ENG-80 a ENG-82, ENG-102, ENG-106, ENG-107,
+  ENG-184, ENG-190).
 - Reportes del paciente y del profesional (ENG-194 a ENG-198).
-- Panel del administrador (ENG-192, ENG-195, ENG-240, ENG-241, ENG-251).
+- Panel del administrador: matrículas, profesionales, plataforma, recaudación,
+  diferencias con MercadoPago, comisiones y avisos de cuentas (ENG-192, ENG-195,
+  ENG-240, ENG-241, ENG-251, ENG-253, ENG-254, ENG-258, ENG-259).
+
+### Changed
+
+- Rediseño de la web según el canvas de diseño (ENG-129).
+- Las reglas de negocio las informa el backend (ENG-229).
+- Las reseñas se publican sin moderación.
+- Carga aparte de las pantallas del administrador y de la videoconsulta, y
+  caché de assets (en Render los headers se cargan a mano).
+
+### Removed
+
+- Datos inventados del catálogo, del perfil público y de la portada, y del build
+  el banco de pruebas de Daily y el juego de la jornada (ENG-150, ENG-151,
+  ENG-224, ENG-225).
 
 ### Security
 
