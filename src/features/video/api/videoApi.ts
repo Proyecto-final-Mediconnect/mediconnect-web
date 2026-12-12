@@ -80,11 +80,14 @@ function consentPath(appointmentId: string): string {
 /** Sube un fragmento del micrófono propio (ENG-125). La pista la decide el backend. */
 export async function uploadAudioChunk(
   consultationId: string,
-  chunk: { blob: Blob; sequence: number; ageMs: number },
+  chunk: { blob: Blob; sequence: number; recordingId: string; startedAt: number },
 ): Promise<void> {
   const form = new FormData();
   form.append('sequence', String(chunk.sequence));
-  form.append('ageMs', String(Math.round(chunk.ageMs)));
+  // La edad se calcula en cada intento: el backend la resta de la hora en que
+  // llega, así un reintento no corre el inicio de la grabación.
+  form.append('ageMs', String(Math.max(0, Math.round(Date.now() - chunk.startedAt))));
+  form.append('recordingId', chunk.recordingId);
   form.append('file', chunk.blob, 'audio.webm');
 
   const response = await apiFetch(`/consultations/${encodeURIComponent(consultationId)}/audio`, {

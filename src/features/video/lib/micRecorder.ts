@@ -7,11 +7,31 @@
  */
 
 const MIME_TYPE = 'audio/webm;codecs=opus';
-/** Un fragmento por minuto: si se cierra la pestaña se pierde a lo sumo uno. */
+/**
+ * Un fragmento por minuto. Si se cierra la pestaña se pierde el minuto en curso
+ * (al ocultarse la página se intenta mandar, sin garantía) y lo que siga en la
+ * cola de subida.
+ */
 export const CHUNK_MS = 60_000;
-const RETRY_DELAYS_MS = [2_000, 8_000, 20_000];
+/** Espera entre reintentos; el último se repite hasta que el backend conteste. */
+const RETRY_DELAYS_MS = [2_000, 8_000, 20_000, 30_000];
+/**
+ * Tope de la cola de subida: ~30 min de audio (~5 MB). Con más, la red está
+ * caída hace rato y se dejan de aceptar fragmentos nuevos.
+ */
+export const MAX_PENDING_CHUNKS = 30;
 
-export type AudioChunk = { blob: Blob; sequence: number; ageMs: number };
+export type AudioChunk = {
+  blob: Blob;
+  sequence: number;
+  /** La grabación (un `MediaRecorder`) a la que pertenece: la agrupa el backend. */
+  recordingId: string;
+  /** Cuándo empezó la grabación, en el reloj local. La edad se calcula al mandar. */
+  startedAt: number;
+};
+
+/** Cómo viene la subida: `failing` = hay fragmentos esperando y el último intento falló. */
+export type UploadHealth = 'ok' | 'failing';
 
 /**
  * En iOS, abrir otra vez el micrófono puede cortarle el audio a la llamada: ahí
@@ -45,29 +65,44 @@ export async function openMic(label: string | null): Promise<MediaStream> {
   return navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: device.deviceId } } });
 }
 
-/** Sube de a uno y en orden. Reintenta las caídas; un rechazo 4xx no. */
+/**
+ * Sube de a uno y en orden. Las caídas (red, 5xx, 408, 429) se reintentan sin
+ * límite: perder el primer fragmento es perder la grabación entera, porque es el
+ * único que trae la cabecera. Termina cuando el backend lo acepta o lo rechaza
+ * (4xx), por ejemplo cuando la consulta ya no recibe audio.
+ */
 export function uploadQueue(
   upload: (chunk: AudioChunk) => Promise<void>,
+  onHealth: (health: UploadHealth) => void = () => {},
   delays: number[] = RETRY_DELAYS_MS,
 ) {
   let tail: Promise<void> = Promise.resolve();
+  let pending = 0;
 
   async function send(chunk: AudioChunk) {
     for (let attempt = 0; ; attempt++) {
       try {
         await upload(chunk);
+        onHealth('ok');
         return;
       } catch (error) {
         const status = (error as { status?: number }).status ?? 0;
-        const permanent = status >= 400 && status < 500 && status !== 429;
-        if (permanent || attempt >= delays.length) return;
-        await new Promise((resolve) => setTimeout(resolve, delays[attempt]));
+        const permanent = status >= 400 && status < 500 && status !== 408 && status !== 429;
+        if (permanent) return;
+        onHealth('failing');
+        const delay = delays[Math.min(attempt, delays.length - 1)] ?? 0;
+        await new Promise((resolve) => setTimeout(resolve, delay));
       }
     }
   }
 
   return (chunk: AudioChunk) => {
-    tail = tail.then(() => send(chunk));
+    if (pending >= MAX_PENDING_CHUNKS) {
+      onHealth('failing');
+      return tail;
+    }
+    pending++;
+    tail = tail.then(() => send(chunk)).finally(() => pending--);
     return tail;
   };
 }
@@ -84,13 +119,14 @@ export function recordStream(
   onChunk: (chunk: AudioChunk) => void,
 ): () => void {
   const recorder = new MediaRecorder(stream, { mimeType: MIME_TYPE, audioBitsPerSecond: 24_000 });
+  const recordingId = crypto.randomUUID();
   const startedAt = Date.now();
   let last = -1;
 
   recorder.ondataavailable = ({ data }) => {
     if (data.size === 0) return;
     last = Math.max(last + 1, Math.floor((Date.now() - origin) / 100));
-    onChunk({ blob: data, sequence: last, ageMs: Date.now() - startedAt });
+    onChunk({ blob: data, sequence: last, recordingId, startedAt });
   };
   recorder.start(CHUNK_MS);
 
