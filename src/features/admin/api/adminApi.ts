@@ -79,8 +79,8 @@ export async function checkLicenseRegistry(professionalId: string): Promise<Lice
 }
 
 /**
- * Una matrícula validada que el REFEPS ya no da como habilitada (ENG-245). La
- * marca un proceso semanal; nunca suspende sola.
+ * Una matrícula validada sobre la que el REFEPS cambió lo que informa (ENG-245).
+ * La marca un proceso semanal; nunca suspende sola.
  */
 export interface LicenseReviewItem {
   id: string;

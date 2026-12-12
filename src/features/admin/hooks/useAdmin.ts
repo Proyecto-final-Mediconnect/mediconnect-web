@@ -89,7 +89,7 @@ export function useCheckLicenseRegistry() {
 
 const REVIEWS_KEY = ['admin', 'license-reviews'] as const;
 
-/** Las matrículas validadas que el REFEPS ya no da como habilitadas (ENG-245). */
+/** Las matrículas validadas a revisar (ENG-245). */
 export function useLicenseReviews() {
   return useQuery({ queryKey: REVIEWS_KEY, queryFn: getLicenseReviews, retry: false });
 }
