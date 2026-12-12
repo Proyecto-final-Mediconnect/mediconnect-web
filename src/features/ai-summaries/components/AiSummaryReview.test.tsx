@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AiSummaryReview } from './AiSummaryReview';
+import { AI_SUMMARY_POLL_MS } from '../hooks/useAiSummary';
 import type { AiSummary } from '../types/aiSummary';
 
 /**
@@ -42,11 +43,19 @@ function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
-/** El fetch: el GET devuelve `initial`; cada POST, lo que diga `onPost`. */
-function mockApi(initial: AiSummary, onPost: (url: string) => Response = () => jsonResponse({})) {
+/**
+ * El fetch: el GET devuelve `initial` (o, si es una lista, uno por lectura y
+ * después el último); cada POST, lo que diga `onPost`.
+ */
+function mockApi(
+  initial: AiSummary | AiSummary[],
+  onPost: (url: string) => Response = () => jsonResponse({}),
+) {
+  const reads = Array.isArray(initial) ? [...initial] : [initial];
   return vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
     const url = typeof input === 'string' ? input : (input as Request).url;
-    return Promise.resolve(init?.method === 'POST' ? onPost(url) : jsonResponse(initial));
+    if (init?.method === 'POST') return Promise.resolve(onPost(url));
+    return Promise.resolve(jsonResponse(reads.length > 1 ? reads.shift() : reads[0]));
   });
 }
 
@@ -61,7 +70,11 @@ function posts(spy: ReturnType<typeof vi.spyOn>) {
 }
 
 function renderReview(
-  props: { onWriteManually?: () => void; onDone?: (s: AiSummary) => void } = {},
+  props: {
+    onWriteManually?: () => void;
+    onDone?: (s: AiSummary) => void;
+    onDirtyChange?: (dirty: boolean) => void;
+  } = {},
 ) {
   const queryClient = new QueryClient({
     defaultOptions: { mutations: { retry: false }, queries: { retry: false } },
@@ -189,9 +202,10 @@ describe('AiSummaryReview (ENG-214)', () => {
     expect(screen.queryByRole('button', { name: 'Volver a intentar' })).not.toBeInTheDocument();
   });
 
-  it('test_should_show_server_message_given_summary_already_reviewed_elsewhere', async () => {
-    mockApi(summary(), () =>
-      jsonResponse({ message: 'Este resumen ya se revisó.', statusCode: 409 }, 409),
+  it('test_should_move_to_real_state_given_409_because_summary_was_accepted_elsewhere', async () => {
+    const spy = mockApi(
+      [summary(), summary({ state: 'VALIDADO', draft: null, entryId: 'e-1' })],
+      () => jsonResponse({ message: 'Este resumen ya se revisó.', statusCode: 409 }, 409),
     );
     renderReview();
 
@@ -199,6 +213,61 @@ describe('AiSummaryReview (ENG-214)', () => {
       await screen.findByRole('button', { name: 'Guardar en la historia clínica' }),
     );
 
-    expect(await screen.findByText('Este resumen ya se revisó.')).toBeInTheDocument();
+    // Se vuelve a leer el resumen en vez de quedar trabado en el formulario.
+    expect(
+      await screen.findByText('El resumen ya está guardado en la historia clínica.'),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Guardar en la historia clínica' }),
+    ).not.toBeInTheDocument();
+    expect(spy.mock.calls.filter((call) => call[1]?.method !== 'POST')).toHaveLength(2);
+  });
+
+  it('test_should_explain_duplicate_given_409_and_consultation_already_has_entry', async () => {
+    mockApi(summary(), () =>
+      jsonResponse({ message: 'Ya hay una entrada para esta consulta.', statusCode: 409 }, 409),
+    );
+    renderReview();
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Guardar en la historia clínica' }),
+    );
+
+    expect(
+      await screen.findByText(
+        /Esta consulta ya tiene una evolución guardada en la historia clínica/,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Descartar' })).toBeEnabled();
+  });
+
+  it('test_should_report_dirty_given_professional_edits_draft', async () => {
+    const onDirtyChange = vi.fn();
+    mockApi(summary());
+    renderReview({ onDirtyChange });
+
+    await userEvent.type(await screen.findByLabelText(/Diagnóstico/), ' Leve.');
+
+    expect(onDirtyChange).toHaveBeenLastCalledWith(true);
+  });
+
+  it('test_should_show_draft_and_announce_it_given_polling_finds_it_ready', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      mockApi([summary({ state: 'EN_CURSO', draft: null, transcript: null }), summary()]);
+      renderReview();
+
+      expect(await screen.findByText(/Estamos preparando el resumen/)).toBeInTheDocument();
+      await act(() => vi.advanceTimersByTimeAsync(AI_SUMMARY_POLL_MS));
+
+      expect(await screen.findByLabelText(/Motivo de consulta/)).toHaveValue(
+        'Odinofagia de tres días.',
+      );
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'El resumen de la consulta está listo para revisar.',
+      );
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

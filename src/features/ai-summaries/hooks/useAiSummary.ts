@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { isClientError } from '../../../shared/api/apiError';
+import { isClientError, type ApiError } from '../../../shared/api/apiError';
 import {
   acceptAiSummary,
   discardAiSummary,
@@ -32,14 +32,30 @@ export function useAiSummary(consultationId: string, enabled = true) {
   });
 }
 
+/** El backend responde 409 cuando el resumen ya no está en el estado esperado. */
+export function isConflict(error: unknown): boolean {
+  return (error as Partial<ApiError> | null)?.status === 409;
+}
+
 /**
  * Aceptar, descartar y reintentar. Sin reintento automático: aceptar agrega una
  * entrada a la HC que no se puede borrar.
+ *
+ * Un 409 quiere decir que la cache quedó vieja: el resumen se aceptó o se
+ * descartó en otra pestaña, la primera respuesta se perdió, o la consulta ya
+ * tiene una entrada en la HC (backend #180). Como no hay refetch al volver el
+ * foco, se invalida para que la pantalla pase al estado real y no insista con
+ * el mismo 409.
  */
 export function useAiSummaryActions(consultationId: string) {
   const queryClient = useQueryClient();
   const store = (summary: AiSummary) =>
     queryClient.setQueryData(summaryKey(consultationId), summary);
+  const onError = (error: Error) => {
+    if (!isConflict(error)) return;
+    void queryClient.invalidateQueries({ queryKey: summaryKey(consultationId) });
+    void queryClient.invalidateQueries({ queryKey: ['clinical-record'] });
+  };
 
   const accept = useMutation({
     mutationFn: (payload: AcceptSummaryPayload) => acceptAiSummary(consultationId, payload),
@@ -48,14 +64,17 @@ export function useAiSummaryActions(consultationId: string) {
       // La entrada nueva tiene que aparecer en la HC del paciente.
       void queryClient.invalidateQueries({ queryKey: ['clinical-record'] });
     },
+    onError,
   });
   const discard = useMutation({
     mutationFn: () => discardAiSummary(consultationId),
     onSuccess: store,
+    onError,
   });
   const retry = useMutation({
     mutationFn: () => retryAiSummary(consultationId),
     onSuccess: store,
+    onError,
   });
 
   return { accept, discard, retry };

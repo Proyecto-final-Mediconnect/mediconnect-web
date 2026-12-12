@@ -1,8 +1,8 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { Button } from '../../../shared/ui/Button';
 import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog';
 import { EntryField } from '../../clinical-records/components/EntryField';
-import { useAiSummary, useAiSummaryActions } from '../hooks/useAiSummary';
+import { isConflict, useAiSummary, useAiSummaryActions } from '../hooks/useAiSummary';
 import {
   AI_SUMMARY_ERRORS,
   type AiSummary,
@@ -19,97 +19,144 @@ import {
  *
  * `onWriteManually`: si viene, en cada estado sin borrador se ofrece escribir la
  * evolución a mano, para no dejar al profesional esperando a la IA.
+ *
+ * `onDirtyChange`: avisa si el borrador tiene cambios sin guardar, para que el
+ * que lo contiene confirme antes de salir (igual que el formulario manual).
  */
 export function AiSummaryReview({
   consultationId,
   onWriteManually,
   onDone,
+  onDirtyChange,
 }: {
   consultationId: string;
   onWriteManually?: () => void;
   /** Se llama al aceptar o descartar. */
   onDone?: (summary: AiSummary) => void;
+  onDirtyChange?: (dirty: boolean) => void;
 }) {
   const query = useAiSummary(consultationId);
-
-  if (query.isPending) {
-    return <p className="text-sm text-muted">Cargando el resumen de la consulta…</p>;
+  const state = query.data?.state;
+  // El `role="status"` de "Estamos preparando…" se desmonta cuando llega el
+  // borrador, así que el cambio se anuncia en una región que no se va.
+  const [prevState, setPrevState] = useState(state);
+  const [anuncio, setAnuncio] = useState('');
+  // Después de aceptar o descartar, el foco va al mensaje nuevo y no a `body`.
+  const [enfocar, setEnfocar] = useState(false);
+  if (state !== prevState) {
+    setPrevState(state);
+    if (prevState === 'EN_CURSO' && state === 'LISTO') {
+      setAnuncio('El resumen de la consulta está listo para revisar.');
+    }
   }
-  if (query.isError) {
-    return (
-      <div className="grid justify-items-start gap-3">
-        <p role="alert" className="text-sm text-danger">
-          {query.error.message}
-        </p>
-        <Button variant="secondary" onClick={() => void query.refetch()}>
-          Reintentar
-        </Button>
-      </div>
-    );
-  }
+  const done = (summary: AiSummary) => {
+    setEnfocar(true);
+    onDone?.(summary);
+  };
 
-  const summary = query.data;
-  const manual = onWriteManually && (
-    <Button variant="secondary" onClick={onWriteManually}>
-      Escribir la evolución yo
-    </Button>
+  return (
+    <>
+      <p role="status" className="sr-only">
+        {anuncio}
+      </p>
+      {renderState()}
+    </>
   );
 
-  switch (summary.state) {
-    case 'SIN_GRABACION':
+  function renderState() {
+    if (query.isPending) {
+      return <p className="text-sm text-muted">Cargando el resumen de la consulta…</p>;
+    }
+    if (query.isError) {
       return (
-        <Estado mensaje="Esta consulta no se grabó, así que no hay resumen con IA.">
-          {manual}
-        </Estado>
+        <div className="grid justify-items-start gap-3">
+          <p role="alert" className="text-sm text-danger">
+            {query.error.message}
+          </p>
+          <Button variant="secondary" onClick={() => void query.refetch()}>
+            Reintentar
+          </Button>
+        </div>
       );
-    case 'EN_CURSO':
-      return (
-        <Estado
-          mensaje="Estamos preparando el resumen de la consulta. Puede tardar unos minutos: te avisamos cuando esté listo para revisar."
-          enCurso
-        >
-          {manual}
-        </Estado>
-      );
-    case 'ERROR':
-      return <ErrorState summary={summary} manual={manual} />;
-    case 'VALIDADO':
-      return <Estado mensaje="El resumen ya está guardado en la historia clínica." />;
-    case 'DESCARTADO':
-      return (
-        <Estado mensaje="Descartaste el resumen. No quedó nada en la historia clínica.">
-          {manual}
-        </Estado>
-      );
-    case 'LISTO':
-      return summary.draft ? (
-        <DraftForm
-          // Otro borrador (tras reintentar) arranca de cero, sin lo editado.
-          key={summary.generatedAt ?? 'borrador'}
-          consultationId={consultationId}
-          draft={summary.draft}
-          transcript={summary.transcript}
-          onDone={onDone}
-        />
-      ) : (
-        // El servidor no pudo leer el borrador: mejor decirlo que mostrar vacío.
-        <Estado mensaje="No pudimos leer el borrador del resumen.">{manual}</Estado>
-      );
+    }
+
+    const summary = query.data;
+    const manual = onWriteManually && (
+      <Button variant="secondary" onClick={onWriteManually}>
+        Escribir la evolución yo
+      </Button>
+    );
+
+    const final = enfocar ? { enfocar: true } : {};
+
+    switch (summary.state) {
+      case 'SIN_GRABACION':
+        return (
+          <Estado mensaje="Esta consulta no se grabó, así que no hay resumen con IA.">
+            {manual}
+          </Estado>
+        );
+      case 'EN_CURSO':
+        return (
+          <Estado
+            mensaje="Estamos preparando el resumen de la consulta. Puede tardar unos minutos: te avisamos cuando esté listo para revisar."
+            enCurso
+          >
+            {manual}
+          </Estado>
+        );
+      case 'ERROR':
+        return <ErrorState summary={summary} manual={manual} />;
+      case 'VALIDADO':
+        return <Estado mensaje="El resumen ya está guardado en la historia clínica." {...final} />;
+      case 'DESCARTADO':
+        return (
+          <Estado
+            mensaje="Descartaste el resumen. No quedó nada en la historia clínica."
+            {...final}
+          >
+            {manual}
+          </Estado>
+        );
+      case 'LISTO':
+        return summary.draft ? (
+          <DraftForm
+            // Otro borrador (tras reintentar) arranca de cero, sin lo editado.
+            key={summary.generatedAt ?? 'borrador'}
+            consultationId={consultationId}
+            draft={summary.draft}
+            transcript={summary.transcript}
+            onDone={done}
+            onDirtyChange={onDirtyChange}
+          />
+        ) : (
+          // El servidor no pudo leer el borrador: mejor decirlo que mostrar vacío.
+          <Estado mensaje="No pudimos leer el borrador del resumen.">{manual}</Estado>
+        );
+    }
   }
 }
 
 function Estado({
   mensaje,
   enCurso = false,
+  enfocar = false,
   children,
 }: {
   mensaje: string;
   enCurso?: boolean;
+  /** Lleva el foco al mensaje al montarse (tras aceptar o descartar). */
+  enfocar?: boolean;
   children?: ReactNode;
 }) {
   return (
     <div className="grid justify-items-start gap-4">
-      <p role="status" className="flex items-start gap-2.5 text-sm text-ink">
+      <p
+        role="status"
+        tabIndex={enfocar ? -1 : undefined}
+        ref={enfocar ? (el) => el?.focus() : undefined}
+        className="flex items-start gap-2.5 text-sm text-ink outline-none"
+      >
         {enCurso && (
           <span
             aria-hidden="true"
@@ -156,17 +203,28 @@ function DraftForm({
   draft,
   transcript,
   onDone,
+  onDirtyChange,
 }: {
   consultationId: string;
   draft: SummaryDraft;
   transcript: TranscriptSegment[] | null;
   onDone?: (summary: AiSummary) => void;
+  onDirtyChange?: (dirty: boolean) => void;
 }) {
   const [form, setForm] = useState<SummaryDraft>(draft);
   const [attempted, setAttempted] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const { accept, discard } = useAiSummaryActions(consultationId);
   const pending = accept.isPending || discard.isPending;
+
+  const dirty = (Object.keys(draft) as (keyof SummaryDraft)[]).some(
+    (key) => form[key] !== draft[key],
+  );
+  useEffect(() => {
+    onDirtyChange?.(dirty);
+  }, [dirty, onDirtyChange]);
+  // Al desmontarse (aceptado, descartado o reemplazado) ya no hay nada sin guardar.
+  useEffect(() => () => onDirtyChange?.(false), [onDirtyChange]);
 
   const reason = form.reason.trim();
   const reasonError = attempted && reason.length === 0 ? 'El motivo es obligatorio.' : undefined;
@@ -189,7 +247,13 @@ function DraftForm({
     );
   }
 
-  const error = accept.error ?? discard.error;
+  // Si después del 409 el resumen sigue LISTO, es porque la consulta ya tiene
+  // una entrada en la HC (backend #180): guardarlo la duplicaría.
+  const error = accept.error
+    ? isConflict(accept.error)
+      ? 'Esta consulta ya tiene una evolución guardada en la historia clínica, así que el resumen no se puede guardar. Descartalo para no duplicarla.'
+      : accept.error.message
+    : discard.error?.message;
 
   return (
     <form onSubmit={handleSubmit} noValidate className="grid gap-4">
@@ -237,7 +301,7 @@ function DraftForm({
           role="alert"
           className="rounded-[10px] border border-danger/30 bg-danger/5 px-4 py-3 text-sm text-danger"
         >
-          {error.message}
+          {error}
         </p>
       )}
 
