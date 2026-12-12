@@ -22,6 +22,10 @@ export const CODIGO_INVALIDO = 'Código inválido o vencido.';
 export const DEMASIADOS_INTENTOS = 'Demasiados intentos. Esperá un minuto y probá de nuevo.';
 export const SESION_VENCIDA =
   'El acceso venció. Pedile al paciente que te muestre el código de nuevo.';
+export const SESION_PROFESIONAL_VENCIDA =
+  'Tu sesión venció. Completá tu nombre y matrícula para entrar sin la cuenta.';
+export const ACCESO_CON_CUENTA_NO_DISPONIBLE =
+  'Todavía no se puede entrar con la cuenta. Completá tu nombre y matrícula.';
 /**
  * El rechazo de una tarjeta (ENG-176). Igual que con el código, no distingue
  * "nunca existió" de "el paciente la desactivó".
@@ -192,9 +196,18 @@ export async function openVerifiedSession(input: {
   });
 
   if (response.status === 429) throw apiError(429, DEMASIADOS_INTENTOS);
+  // Un 401 acá ya pasó por el refresh de `apiFetch`: lo que venció es la sesión
+  // del médico, no el código del paciente.
+  if (response.status === 401) throw apiError(401, SESION_PROFESIONAL_VENCIDA);
   // 400 (formato) y 403 (matrícula sin validar) dicen qué hacer.
   if (response.status === 400 || response.status === 403) {
     throw await toApiError(response, 'Revisá los datos e intentá de nuevo.');
+  }
+  // Un backend sin la ruta responde 404 "Cannot POST …"; el 404 de un código
+  // rechazado trae otro mensaje.
+  if (response.status === 404) {
+    const { message } = await toApiError(response, '');
+    if (message.startsWith('Cannot POST')) throw apiError(404, ACCESO_CON_CUENTA_NO_DISPONIBLE);
   }
   if (response.status >= 400 && response.status < 500)
     throw apiError(response.status, conTarjeta ? TARJETA_INVALIDA : CODIGO_INVALIDO);

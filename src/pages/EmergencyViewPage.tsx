@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
@@ -7,11 +7,17 @@ import {
   openVerifiedSession,
   SESION_VENCIDA,
 } from '../features/medipass/api/medipassApi';
-import { useSession } from '../features/auth/hooks/useSession';
+import { SESSION_QUERY_KEY, useSession } from '../features/auth/hooks/useSession';
+import { habiaSesion } from '../features/auth/lib/sessionHint';
 import { VitalBlockCard } from '../features/medipass/components/VitalBlockCard';
-import { cuentaRegresiva, formatCodigo, tarjetaDelHash } from '../features/medipass/lib/medipass';
+import {
+  cuentaRegresiva,
+  esMatriculaValida,
+  formatCodigo,
+  tarjetaDelHash,
+} from '../features/medipass/lib/medipass';
 import type { EmergencySession } from '../features/medipass/types/medipass';
-import type { ApiError } from '../shared/api/apiError';
+import { isUnauthorized, type ApiError } from '../shared/api/apiError';
 import { useNow } from '../shared/hooks/useNow';
 import { Logo } from '../shared/ui/Logo';
 
@@ -125,19 +131,29 @@ function PedirAcceso({
   const [codigo, setCodigo] = useState(formatCodigo(codigoInicial));
   const [nombre, setNombre] = useState('');
   const [matricula, setMatricula] = useState('');
-  const [faltan, setFaltan] = useState(false);
+  const [problema, setProblema] = useState<'faltan' | 'sinCodigo' | 'formato' | null>(null);
   const abrir = useMutation({ mutationFn: openEmergencySession, onSuccess: onAbierto });
   // ENG-139: un profesional con sesión entra sin completar sus datos. La página
-  // sigue siendo pública: sin sesión no cambia nada.
-  const { user } = useSession();
-  const conCuenta = useMutation({ mutationFn: openVerifiedSession, onSuccess: onAbierto });
+  // sigue siendo pública: sin sesión no cambia nada, y a quien nunca inició
+  // sesión en este navegador ni se le consulta `/me`.
+  const { user } = useSession({ enabled: habiaSesion() });
+  const queryClient = useQueryClient();
+  const conCuenta = useMutation({
+    mutationFn: openVerifiedSession,
+    onSuccess: onAbierto,
+    // Sesión vencida: se descarta la cacheada y el botón deja de ofrecerse.
+    onError: (err) => {
+      if (isUnauthorized(err)) queryClient.setQueryData(SESSION_QUERY_KEY, null);
+    },
+  });
+  const abriendo = abrir.isPending || conCuenta.isPending;
 
   function entrarConCuenta() {
     if (!tarjeta && !codigo.trim()) {
-      setFaltan(true);
+      setProblema('sinCodigo');
       return;
     }
-    setFaltan(false);
+    setProblema(null);
     abrir.reset();
     conCuenta.mutate(tarjeta ? { tarjeta } : { codigo });
   }
@@ -146,18 +162,28 @@ function PedirAcceso({
     e.preventDefault();
     conCuenta.reset();
     if ((!tarjeta && !codigo.trim()) || !nombre.trim() || !matricula.trim()) {
-      setFaltan(true);
+      setProblema('faltan');
       return;
     }
-    setFaltan(false);
+    if (!esMatriculaValida(matricula.trim())) {
+      setProblema('formato');
+      return;
+    }
+    setProblema(null);
     abrir.mutate(tarjeta ? { tarjeta, nombre, matricula } : { codigo, nombre, matricula });
   }
 
-  const error = faltan
-    ? tarjeta
+  const mensajeLocal = {
+    faltan: tarjeta
       ? 'Completá tu nombre y tu matrícula.'
-      : 'Completá el código, tu nombre y tu matrícula.'
+      : 'Completá el código, tu nombre y tu matrícula.',
+    sinCodigo: 'Completá el código.',
+    formato: 'La matrícula no es válida. Ejemplo: MN 123456',
+  };
+  const error = problema
+    ? mensajeLocal[problema]
     : (abrir.error?.message ?? conCuenta.error?.message ?? aviso);
+  const matriculaConError = problema === 'formato' || (problema === 'faltan' && !matricula.trim());
 
   return (
     <section className="rounded-[14px] bg-white px-6 py-7 shadow-[0_18px_40px_rgba(4,29,40,0.35)]">
@@ -203,10 +229,12 @@ function PedirAcceso({
           value={matricula}
           onChange={setMatricula}
           autoComplete="off"
+          errorId={matriculaConError ? 'acceso-error' : undefined}
         />
 
         {error && (
           <p
+            id="acceso-error"
             role="alert"
             className="rounded-[10px] border border-danger/30 bg-danger/5 px-4 py-3 text-[14px] font-semibold text-danger"
           >
@@ -216,7 +244,7 @@ function PedirAcceso({
 
         <button
           type="submit"
-          disabled={abrir.isPending}
+          disabled={abriendo}
           className="mt-1 rounded-[9px] bg-brand-deep py-3.5 text-[15px] font-bold text-white transition-opacity disabled:cursor-wait disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
         >
           {abrir.isPending ? 'Abriendo…' : 'Ver información vital'}
@@ -225,10 +253,10 @@ function PedirAcceso({
           <button
             type="button"
             onClick={entrarConCuenta}
-            disabled={conCuenta.isPending}
+            disabled={abriendo}
             className="rounded-[9px] border border-brand-deep py-3.5 text-[15px] font-bold text-brand-deep disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
           >
-            Entrar con mi cuenta de profesional
+            {conCuenta.isPending ? 'Abriendo…' : 'Entrar con mi cuenta de profesional'}
           </button>
         )}
       </form>
@@ -244,6 +272,7 @@ function Campo({
   autoComplete,
   autoFocus = false,
   mono = false,
+  errorId,
 }: {
   id: string;
   label: string;
@@ -252,6 +281,8 @@ function Campo({
   autoComplete: string;
   autoFocus?: boolean;
   mono?: boolean;
+  /** El id del mensaje de error, si este campo es el que falla. */
+  errorId?: string;
 }) {
   return (
     <label htmlFor={id} className="grid gap-1.5">
@@ -264,6 +295,8 @@ function Campo({
         autoFocus={autoFocus}
         autoCapitalize={mono ? 'characters' : 'words'}
         spellCheck={false}
+        aria-invalid={errorId ? true : undefined}
+        aria-describedby={errorId}
         className={`min-h-12 rounded-[10px] border border-line-strong bg-white px-4 text-[16px] text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30 ${
           mono ? 'font-mono tracking-[0.12em]' : ''
         }`}
