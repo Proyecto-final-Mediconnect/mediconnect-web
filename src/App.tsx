@@ -1,14 +1,6 @@
+import { lazy } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { RequireAuth } from './features/auth/components/RequireAuth';
-import { VideoConsultationPreviewPage } from './dev/VideoConsultationPreviewPage';
-import { AdminDashboardPage } from './pages/AdminDashboardPage';
-import { AiSummaryPage } from './pages/AiSummaryPage';
-import { AdminLicensesPage } from './pages/AdminLicensesPage';
-import { AdminPlatformPage } from './pages/AdminPlatformPage';
-import { AdminDebtsPage } from './pages/AdminDebtsPage';
-import { AdminEarningsPage } from './pages/AdminEarningsPage';
-import { AdminProfessionalDetailPage } from './pages/AdminProfessionalDetailPage';
-import { AdminProfessionalsPage } from './pages/AdminProfessionalsPage';
 import { AppointmentConfirmedPage } from './pages/AppointmentConfirmedPage';
 import { AppointmentDetailPage } from './pages/AppointmentDetailPage';
 import { BookAppointmentPage } from './pages/BookAppointmentPage';
@@ -39,7 +31,53 @@ import { PatientProfessionalProfilePage } from './pages/PatientProfessionalProfi
 import { PatientProfilePage } from './pages/PatientProfilePage';
 import { RegisterPage } from './pages/RegisterPage';
 import { ResetPasswordPage } from './pages/ResetPasswordPage';
-import { VideoConsultationPage } from './pages/VideoConsultationPage';
+import { LazyRoute } from './shared/ui/LazyRoute';
+
+/**
+ * Pantallas que se bajan recién cuando se abren (`lazy`): las del administrador,
+ * que usa una sola persona, y la videoconsulta, que trae la integración con Daily.
+ * El resto va en el paquete principal: separarlas todas agrega una espera en
+ * cada navegación y casi no achica la primera carga, que es React, el router y
+ * Sentry.
+ */
+const VideoConsultationPreviewPage = lazy(() =>
+  import('./dev/VideoConsultationPreviewPage').then((m) => ({
+    default: m.VideoConsultationPreviewPage,
+  })),
+);
+const AdminCommissionsPage = lazy(() =>
+  import('./pages/AdminCommissionsPage').then((m) => ({ default: m.AdminCommissionsPage })),
+);
+const AdminDebtsPage = lazy(() =>
+  import('./pages/AdminDebtsPage').then((m) => ({ default: m.AdminDebtsPage })),
+);
+const AdminEarningsPage = lazy(() =>
+  import('./pages/AdminEarningsPage').then((m) => ({ default: m.AdminEarningsPage })),
+);
+const AdminDashboardPage = lazy(() =>
+  import('./pages/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage })),
+);
+const AdminLicensesPage = lazy(() =>
+  import('./pages/AdminLicensesPage').then((m) => ({ default: m.AdminLicensesPage })),
+);
+const AdminPlatformPage = lazy(() =>
+  import('./pages/AdminPlatformPage').then((m) => ({ default: m.AdminPlatformPage })),
+);
+const AdminProfessionalDetailPage = lazy(() =>
+  import('./pages/AdminProfessionalDetailPage').then((m) => ({
+    default: m.AdminProfessionalDetailPage,
+  })),
+);
+const AdminProfessionalsPage = lazy(() =>
+  import('./pages/AdminProfessionalsPage').then((m) => ({ default: m.AdminProfessionalsPage })),
+);
+// La revisión del resumen con IA (ENG-214) se abre solo desde su aviso.
+const AiSummaryPage = lazy(() =>
+  import('./pages/AiSummaryPage').then((m) => ({ default: m.AiSummaryPage })),
+);
+const VideoConsultationPage = lazy(() =>
+  import('./pages/VideoConsultationPage').then((m) => ({ default: m.VideoConsultationPage })),
+);
 
 function App() {
   return (
@@ -105,7 +143,9 @@ function App() {
         path="/admin"
         element={
           <RequireAuth allow={['ADMINISTRADOR']}>
-            <AdminDashboardPage />
+            <LazyRoute title="Panel">
+              <AdminDashboardPage />
+            </LazyRoute>
           </RequireAuth>
         }
       />
@@ -114,7 +154,9 @@ function App() {
         path="/admin/profesionales"
         element={
           <RequireAuth allow={['ADMINISTRADOR']}>
-            <AdminProfessionalsPage />
+            <LazyRoute title="Profesionales">
+              <AdminProfessionalsPage />
+            </LazyRoute>
           </RequireAuth>
         }
       />
@@ -122,7 +164,9 @@ function App() {
         path="/admin/profesionales/:professionalId"
         element={
           <RequireAuth allow={['ADMINISTRADOR']}>
-            <AdminProfessionalDetailPage />
+            <LazyRoute title="Profesionales">
+              <AdminProfessionalDetailPage />
+            </LazyRoute>
           </RequireAuth>
         }
       />
@@ -131,7 +175,9 @@ function App() {
         path="/admin/plataforma"
         element={
           <RequireAuth allow={['ADMINISTRADOR']}>
-            <AdminPlatformPage />
+            <LazyRoute title="Plataforma">
+              <AdminPlatformPage />
+            </LazyRoute>
           </RequireAuth>
         }
       />
@@ -140,7 +186,20 @@ function App() {
         path="/admin/recaudacion"
         element={
           <RequireAuth allow={['ADMINISTRADOR']}>
-            <AdminEarningsPage />
+            <LazyRoute title="Recaudación">
+              <AdminEarningsPage />
+            </LazyRoute>
+          </RequireAuth>
+        }
+      />
+      {/* Comisiones y reglas de deuda (ENG-258). */}
+      <Route
+        path="/admin/comisiones"
+        element={
+          <RequireAuth allow={['ADMINISTRADOR']}>
+            <LazyRoute title="Comisiones">
+              <AdminCommissionsPage />
+            </LazyRoute>
           </RequireAuth>
         }
       />
@@ -149,7 +208,9 @@ function App() {
         path="/admin/deudas"
         element={
           <RequireAuth allow={['ADMINISTRADOR']}>
-            <AdminDebtsPage />
+            <LazyRoute title="Deudas">
+              <AdminDebtsPage />
+            </LazyRoute>
           </RequireAuth>
         }
       />
@@ -158,7 +219,9 @@ function App() {
         path="/admin/matriculas"
         element={
           <RequireAuth allow={['ADMINISTRADOR']}>
-            <AdminLicensesPage />
+            <LazyRoute title="Matrículas">
+              <AdminLicensesPage />
+            </LazyRoute>
           </RequireAuth>
         }
       />
@@ -311,7 +374,9 @@ function App() {
         path="/turnos/:appointmentId/videoconsulta"
         element={
           <RequireAuth allow={['PACIENTE', 'PROFESIONAL']}>
-            <VideoConsultationPage />
+            <LazyRoute title="Videoconsulta">
+              <VideoConsultationPage />
+            </LazyRoute>
           </RequireAuth>
         }
       />
@@ -321,7 +386,9 @@ function App() {
         path="/consultas/:consultationId/resumen-ia"
         element={
           <RequireAuth allow={['PROFESIONAL']}>
-            <AiSummaryPage />
+            <LazyRoute title="Resumen de la consulta">
+              <AiSummaryPage />
+            </LazyRoute>
           </RequireAuth>
         }
       />
@@ -361,7 +428,14 @@ function App() {
           la construye. `import.meta.env.DEV` es false en el build, así que la
           ruta no existe en producción. */}
       {import.meta.env.DEV && (
-        <Route path="/dev/videoconsulta" element={<VideoConsultationPreviewPage />} />
+        <Route
+          path="/dev/videoconsulta"
+          element={
+            <LazyRoute>
+              <VideoConsultationPreviewPage />
+            </LazyRoute>
+          }
+        />
       )}
 
       <Route path="*" element={<Navigate to="/" replace />} />
