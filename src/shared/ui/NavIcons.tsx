@@ -161,6 +161,16 @@ export function IconCobros(p: IconProps) {
   );
 }
 
+/** Deudas: un recibo con el signo menos (ENG-253). */
+export function IconDeudas(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2z" />
+      <path d="M9 11h6" />
+    </Svg>
+  );
+}
+
 /** Pacientes: dos personas, la lista de pacientes del profesional (ENG-197). */
 export function IconPacientes(p: IconProps) {
   return (
@@ -192,6 +202,17 @@ export function IconPlataforma(p: IconProps) {
       <rect x="5.5" y="11" width="3" height="6" rx="0.5" />
       <rect x="10.5" y="6" width="3" height="11" rx="0.5" />
       <rect x="15.5" y="9" width="3" height="8" rx="0.5" />
+    </Svg>
+  );
+}
+
+/** Comisiones (ENG-258): un signo de porcentaje, lo que cobra la plataforma. */
+export function IconComisiones(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M19 5 5 19" />
+      <circle cx="7" cy="7" r="2.5" />
+      <circle cx="17" cy="17" r="2.5" />
     </Svg>
   );
 }

@@ -30,10 +30,7 @@ export function ProfessionalReviewsPage() {
   const sinResponder = lista.filter((r) => !r.response).length;
 
   return (
-    <DashboardLayout
-      barTitle="Mis reseñas"
-      subtitle="Lo que dicen tus pacientes, tal como se ve en tu perfil público. Podés responder cada reseña."
-    >
+    <DashboardLayout barTitle="Mis reseñas">
       <div className="grid max-w-[820px] gap-5">
         {resenas.isPending ? (
           <p role="status" className="text-[14px] text-muted">

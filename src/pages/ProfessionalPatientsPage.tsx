@@ -85,10 +85,7 @@ export function ProfessionalPatientsPage() {
   }
 
   return (
-    <DashboardLayout
-      barTitle="Mis pacientes"
-      subtitle="Los pacientes que atendiste o que tienen un turno con vos. Abrí su historia clínica desde acá."
-    >
+    <DashboardLayout barTitle="Mis pacientes">
       <div className="grid gap-5">
         <section
           aria-label="Búsqueda y filtros"

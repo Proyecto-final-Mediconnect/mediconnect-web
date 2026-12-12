@@ -6,7 +6,8 @@ import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { Checkout, type CheckoutNotice } from './Checkout';
+import { Checkout, HANDHELD_QUERY, type CheckoutNotice } from './Checkout';
+import { QR_INSTRUCTIONS } from './PaymentWaiting';
 import type { Appointment } from '../../appointments/types/appointment';
 
 const PATIENT_ID = '11111111-1111-4111-8111-111111111111';
@@ -78,7 +79,7 @@ function renderCheckout(
     aviso,
     pestana = null,
   }: {
-    pago?: Response;
+    pago?: Response | (() => Response);
     estado?: Response | (() => Response);
     aviso?: CheckoutNotice;
     pestana?: Window | null;
@@ -86,7 +87,8 @@ function renderCheckout(
 ) {
   vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
     if (!String(input).includes('/payment')) return Promise.resolve(json(SESION));
-    if (init?.method === 'POST') return Promise.resolve(pago);
+    if (init?.method === 'POST')
+      return Promise.resolve(typeof pago === 'function' ? pago() : pago.clone());
     return Promise.resolve(typeof estado === 'function' ? estado() : estado.clone());
   });
   const redirigir = vi.fn();
@@ -142,7 +144,7 @@ describe('Checkout (ENG-63)', () => {
     const pestana = pestanaFalsa();
     const { redirigir, abrirPestana } = renderCheckout(turno(), { pestana });
 
-    await user.click(screen.getByRole('button', { name: /pagar/i }));
+    await user.click(screen.getByRole('button', { name: /^pagar \$/i }));
 
     // La pestaña se abre en el mismo click, antes de tener el link.
     expect(abrirPestana).toHaveBeenCalledTimes(1);
@@ -169,7 +171,7 @@ describe('Checkout (ENG-63)', () => {
         }),
     });
 
-    await user.click(screen.getByRole('button', { name: /pagar/i }));
+    await user.click(screen.getByRole('button', { name: /^pagar \$/i }));
     await screen.findByRole('heading', { name: /completá el pago/i });
 
     confirmado = true;
@@ -183,7 +185,7 @@ describe('Checkout (ENG-63)', () => {
     const pestana = pestanaFalsa();
     renderCheckout(turno(), { pestana, pago: json({ message: 'No disponible.' }, 503) });
 
-    await user.click(screen.getByRole('button', { name: /pagar/i }));
+    await user.click(screen.getByRole('button', { name: /^pagar \$/i }));
 
     await waitFor(() => expect(pestana.close).toHaveBeenCalled());
     expect(screen.getByRole('button', { name: /reintentar el pago/i })).toBeEnabled();
@@ -193,7 +195,7 @@ describe('Checkout (ENG-63)', () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const { redirigir } = renderCheckout(turno());
 
-    await user.click(screen.getByRole('button', { name: /pagar/i }));
+    await user.click(screen.getByRole('button', { name: /^pagar \$/i }));
 
     await waitFor(() => expect(redirigir).toHaveBeenCalledWith(LINK.checkoutUrl));
     const pedido = vi
@@ -214,7 +216,7 @@ describe('Checkout (ENG-63)', () => {
       ),
     });
 
-    await user.click(screen.getByRole('button', { name: /pagar/i }));
+    await user.click(screen.getByRole('button', { name: /^pagar \$/i }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/no están disponibles/i);
     expect(screen.getByRole('button', { name: /reintentar el pago/i })).toBeEnabled();
@@ -248,5 +250,178 @@ describe('Checkout (ENG-63)', () => {
 
     expect(screen.getByText(/está cancelado/i)).toBeVisible();
     expect(screen.queryByRole('button', { name: /pagar/i })).not.toBeInTheDocument();
+  });
+});
+
+describe('Pagar con QR desde el celular (ENG-211)', () => {
+  const QR = { name: /código qr para pagar/i };
+  /** Reservado hace 14:57: a la retención le quedan 3 segundos. */
+  const CASI_VENCIDO = new Date(NOW.getTime() - 15 * 60_000 + 3_000).toISOString();
+
+  it('test_should_show_qr_given_pay_with_qr_selected', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const { abrirPestana, redirigir } = renderCheckout(turno({ createdAt: NOW.toISOString() }));
+
+    await user.click(screen.getByRole('button', { name: /pagar con qr desde el celular/i }));
+
+    // El QR codifica el mismo link de Checkout Pro, sin abrir otra pestaña.
+    const qr = await screen.findByRole('img', QR);
+    expect(qr).toHaveAttribute('data-qr-value', LINK.checkoutUrl);
+    expect(abrirPestana).not.toHaveBeenCalled();
+    expect(redirigir).not.toHaveBeenCalled();
+    expect(screen.getByText(QR_INSTRUCTIONS)).toBeVisible();
+    // La cuenta regresiva de la retención y el link copiable como alternativa.
+    expect(screen.getByText('15:00')).toBeVisible();
+    expect(screen.getByRole('button', { name: /copiar el link/i })).toBeVisible();
+    expect(screen.getByText(LINK.checkoutUrl)).toBeVisible();
+  });
+
+  it('test_should_confirm_given_payment_approved_while_showing_qr', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    let confirmado = false;
+    renderCheckout(turno({ createdAt: NOW.toISOString() }), {
+      estado: () =>
+        json({
+          appointmentId: 'a1',
+          status: confirmado ? 'APROBADO' : 'PENDIENTE',
+          appointmentStatus: confirmado ? 'CONFIRMADO' : 'RESERVADO_SIN_PAGAR',
+        }),
+    });
+
+    await user.click(screen.getByRole('button', { name: /pagar con qr/i }));
+    await screen.findByRole('img', QR);
+
+    confirmado = true;
+    await vi.advanceTimersByTimeAsync(2_500);
+
+    expect(await screen.findByRole('heading', { name: 'Turno confirmado' })).toBeVisible();
+  });
+
+  it('test_should_offer_new_qr_given_expired_hold', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    let pedidos = 0;
+    const { abrirPestana } = renderCheckout(turno({ createdAt: CASI_VENCIDO }), {
+      // El backend decide si todavía se puede: vencida la retención, responde 409.
+      pago: () =>
+        ++pedidos === 1 ? json(LINK) : json({ message: 'La reserva de este turno venció.' }, 409),
+    });
+
+    await user.click(screen.getByRole('button', { name: /pagar con qr/i }));
+    await screen.findByRole('img', QR);
+
+    await vi.advanceTimersByTimeAsync(4_000);
+
+    // El QR vence con la retención: se saca y se ofrece generar otro.
+    expect(await screen.findByRole('heading', { name: /el qr venció/i })).toBeVisible();
+    expect(screen.queryByRole('img', QR)).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /pagar en esta computadora/i })).toBeVisible();
+
+    await user.click(screen.getByRole('button', { name: /generar otro qr/i }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/la reserva de este turno venció/i);
+    expect(pedidos).toBe(2);
+    expect(abrirPestana).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: /generar otro qr/i })).toBeEnabled();
+  });
+
+  it('vencido, "Pagar en esta computadora" pide otro link y abre MercadoPago en otra pestaña', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const pestana = pestanaFalsa();
+    const { abrirPestana } = renderCheckout(turno({ createdAt: CASI_VENCIDO }), { pestana });
+
+    await user.click(screen.getByRole('button', { name: /pagar con qr/i }));
+    await screen.findByRole('img', QR);
+    await vi.advanceTimersByTimeAsync(4_000);
+
+    await user.click(await screen.findByRole('button', { name: /pagar en esta computadora/i }));
+
+    expect(abrirPestana).toHaveBeenCalledTimes(1);
+    expect(
+      await screen.findByRole('heading', { name: /completá el pago en la pestaña/i }),
+    ).toBeVisible();
+  });
+
+  it('si MercadoPago rechaza un intento, sigue mostrando el QR y ofrece otro QR o pagar en esta computadora', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    let rechazado = false;
+    renderCheckout(turno({ createdAt: NOW.toISOString() }), {
+      estado: () =>
+        json({
+          appointmentId: 'a1',
+          status: rechazado ? 'RECHAZADO' : 'PENDIENTE',
+          appointmentStatus: 'RESERVADO_SIN_PAGAR',
+        }),
+    });
+
+    await user.click(screen.getByRole('button', { name: /pagar con qr/i }));
+    await screen.findByRole('img', QR);
+    rechazado = true;
+    await vi.advanceTimersByTimeAsync(2_500);
+
+    // Desde el celular se puede reintentar con otro medio: el QR sigue vigente.
+    expect(await screen.findByRole('alert')).toHaveTextContent(/rechazó/i);
+    expect(screen.getByRole('img', QR)).toBeVisible();
+    expect(screen.getByRole('button', { name: /generar otro qr/i })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /pagar en esta computadora/i })).toBeEnabled();
+  });
+
+  it('test_should_offer_retry_with_qr_given_first_qr_attempt_failed', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderCheckout(turno({ createdAt: NOW.toISOString() }), {
+      pago: json({ message: 'No disponible.' }, 503),
+    });
+
+    await user.click(screen.getByRole('button', { name: /pagar con qr/i }));
+
+    // Nunca hubo un QR: no hay "otro" que generar.
+    expect(await screen.findByRole('alert')).toHaveTextContent('No disponible.');
+    expect(screen.getByRole('button', { name: 'Reintentar con QR' })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: /generar otro qr/i })).not.toBeInTheDocument();
+  });
+
+  it('test_should_announce_copied_link_given_clipboard_succeeds', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderCheckout(turno({ createdAt: NOW.toISOString() }));
+
+    await user.click(screen.getByRole('button', { name: /pagar con qr/i }));
+    await screen.findByRole('img', QR);
+    await user.click(screen.getByRole('button', { name: /copiar el link/i }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Link copiado.');
+    expect(screen.getByRole('status')).toHaveAttribute('aria-live', 'polite');
+    await expect(navigator.clipboard.readText()).resolves.toBe(LINK.checkoutUrl);
+  });
+
+  it('test_should_show_copy_error_given_clipboard_fails', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderCheckout(turno({ createdAt: NOW.toISOString() }));
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('NotAllowedError'));
+
+    await user.click(screen.getByRole('button', { name: /pagar con qr/i }));
+    await screen.findByRole('img', QR);
+    await user.click(screen.getByRole('button', { name: /copiar el link/i }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent(/no se pudo copiar el link/i);
+    // El link sigue a la vista para copiarlo a mano.
+    expect(screen.getByText(LINK.checkoutUrl)).toBeVisible();
+  });
+
+  it('en celular o tablet no ofrece el QR: no se puede escanear la propia pantalla', () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query: string) => ({
+        matches: query === HANDHELD_QUERY,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+    );
+    try {
+      renderCheckout(turno());
+
+      expect(screen.getByRole('button', { name: /^pagar \$/i })).toBeVisible();
+      expect(screen.queryByRole('button', { name: /qr/i })).not.toBeInTheDocument();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

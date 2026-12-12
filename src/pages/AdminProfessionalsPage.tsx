@@ -43,11 +43,7 @@ export function AdminProfessionalsPage() {
   }
 
   return (
-    <DashboardLayout
-      barTitle="Profesionales"
-      greeting="Profesionales"
-      subtitle="Todos los profesionales de MediConnect, con su estado y su actividad de los últimos 3 meses."
-    >
+    <DashboardLayout barTitle="Profesionales">
       <div className="grid gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar por estado">

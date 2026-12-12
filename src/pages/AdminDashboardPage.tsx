@@ -17,11 +17,7 @@ export function AdminDashboardPage() {
   const cuantos = pendientes.data?.length ?? 0;
 
   return (
-    <DashboardLayout
-      barTitle="Panel"
-      greeting="Administración"
-      subtitle="Desde acá se administra a los profesionales de MediConnect."
-    >
+    <DashboardLayout barTitle="Panel">
       {admin.isPending ? (
         <p role="status" aria-live="polite" className="text-sm text-muted">
           Cargando el panel…
@@ -42,9 +38,6 @@ export function AdminDashboardPage() {
         </div>
       ) : (
         <div className="grid gap-5">
-          <p className="text-sm text-muted">
-            Entraste como <span className="font-semibold text-brand-deep">{admin.data.email}</span>.
-          </p>
           {/* Lo que espera una acción: un profesional pendiente no aparece en el
               catálogo hasta que se valida su matrícula (ENG-192). */}
           <Link

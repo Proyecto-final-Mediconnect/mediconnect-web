@@ -8,10 +8,7 @@ import { DashboardLayout } from './DashboardLayout';
  */
 export function ProfessionalProfilePage() {
   return (
-    <DashboardLayout
-      barTitle="Mi perfil público"
-      subtitle="Completá tu perfil para que los pacientes te encuentren y elijan."
-    >
+    <DashboardLayout barTitle="Mi perfil público">
       <ProfessionalProfileForm />
     </DashboardLayout>
   );

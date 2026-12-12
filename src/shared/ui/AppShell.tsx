@@ -17,12 +17,14 @@ import { Logo } from './Logo';
 import {
   IconAgenda,
   IconBuscar,
+  IconComisiones,
   IconHistoria,
   IconMatriculas,
   IconMensajes,
   IconMediPass,
   IconPacientes,
   IconPlataforma,
+  IconDeudas,
   IconPanel,
   IconPerfil,
   IconResenas,
@@ -135,6 +137,8 @@ const NAV_ADMINISTRADOR: NavItem[][] = [
     { to: '/admin/matriculas', label: 'Matrículas', Icon: IconMatriculas },
     { to: '/admin/plataforma', label: 'Plataforma', Icon: IconPlataforma },
     { to: '/admin/recaudacion', label: 'Recaudación', Icon: IconCobros },
+    { to: '/admin/comisiones', label: 'Comisiones', Icon: IconComisiones },
+    { to: '/admin/deudas', label: 'Deudas', Icon: IconDeudas },
   ],
 ];
 
@@ -311,8 +315,9 @@ export function AppShell({ title, displayTitle = false, children }: AppShellProp
               ))}
 
               {/* La videoconsulta cierra el primer bloque: es lo que sigue a un
-                  turno, no una sección aparte. */}
-              {i === 0 && (
+                  turno, no una sección aparte. El administrador no tiene turnos,
+                  así que no la ve: le quedaba deshabilitada en el menú. */}
+              {i === 0 && tieneTurnos && (
                 <VideoconsultaLink appointmentId={proxima?.id ?? null} enVivo={enCurso !== null} />
               )}
             </div>

@@ -8,10 +8,7 @@ import { DashboardLayout } from './DashboardLayout';
  */
 export function MyAppointmentsPage() {
   return (
-    <DashboardLayout
-      barTitle="Mis turnos"
-      subtitle="Tus turnos agendados y los que ya pasaron."
-    >
+    <DashboardLayout barTitle="Mis turnos">
       <MyAppointments />
     </DashboardLayout>
   );

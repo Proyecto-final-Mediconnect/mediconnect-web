@@ -10,10 +10,7 @@ import { DashboardLayout } from './DashboardLayout';
  */
 export function ProfessionalSchedulePage() {
   return (
-    <DashboardLayout
-      barTitle="Mi agenda"
-      subtitle="Definí cuándo atendés. Los pacientes solo van a poder reservar en esos horarios."
-    >
+    <DashboardLayout barTitle="Mi agenda">
       <div className="grid gap-6">
         <WeeklyScheduleForm />
         <CancellationPolicyForm />

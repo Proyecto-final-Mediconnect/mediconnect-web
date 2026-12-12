@@ -35,14 +35,7 @@ export function MessagesPage() {
   const showingChat = Boolean(conversationId || contraparteId);
 
   return (
-    <DashboardLayout
-      barTitle="Mensajes"
-      subtitle={
-        role === 'PROFESIONAL'
-          ? 'Conversá con tus pacientes fuera de la consulta.'
-          : 'Escribile a un profesional con el que ya tuviste un turno.'
-      }
-    >
+    <DashboardLayout barTitle="Mensajes">
       {inbox.isPending || !user ? (
         <p role="status" className="text-[14px] text-muted">
           Cargando tus mensajes…

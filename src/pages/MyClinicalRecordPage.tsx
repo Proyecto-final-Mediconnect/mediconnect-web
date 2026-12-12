@@ -49,7 +49,6 @@ export function MyClinicalRecordPage() {
   return (
     <DashboardLayout
       barTitle="Mi historia clínica"
-      subtitle="Todo lo que registraron los profesionales que te atendieron."
       action={
         user ? (
           <Button type="button" onClick={() => setSubiendo(true)}>

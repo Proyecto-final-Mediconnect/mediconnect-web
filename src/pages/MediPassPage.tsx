@@ -38,7 +38,7 @@ export function MediPassPage() {
   const nombre = user?.firstName ? `${user.firstName} ${user.lastName ?? ''}`.trim() : '';
 
   return (
-    <DashboardLayout barTitle="MediPass" subtitle="Tu pasaporte médico para una emergencia.">
+    <DashboardLayout barTitle="MediPass">
       <div className="grid gap-6">
         {/* Arriba, lo que se usa en la guardia: el pase (QR, código y cuánto le
             queda) y, al lado en pantallas anchas, quién lo está mirando. */}
