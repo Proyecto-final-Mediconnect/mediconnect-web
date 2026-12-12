@@ -205,3 +205,14 @@ export function IconPlataforma(p: IconProps) {
     </Svg>
   );
 }
+
+/** Comisiones (ENG-258): un signo de porcentaje, lo que cobra la plataforma. */
+export function IconComisiones(p: IconProps) {
+  return (
+    <Svg {...p}>
+      <path d="M19 5 5 19" />
+      <circle cx="7" cy="7" r="2.5" />
+      <circle cx="17" cy="17" r="2.5" />
+    </Svg>
+  );
+}

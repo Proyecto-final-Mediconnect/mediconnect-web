@@ -88,10 +88,14 @@ function json(body: unknown, status = 200): Response {
   });
 }
 
-function renderPage(respuesta: (url: string) => Response = () => json(RECAUDACION)) {
+function renderPage(
+  respuesta: (url: string) => Response = () => json(RECAUDACION),
+  diferencias: () => Response = () => json([]),
+) {
   const spy = vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
     const url = String(input);
     if (url.includes('/admin/earnings')) return Promise.resolve(respuesta(url));
+    if (url.includes('/admin/reconciliation-issues')) return Promise.resolve(diferencias());
     if (url.includes('/notifications/me')) {
       return Promise.resolve(json({ unreadCount: 0, notifications: [] }));
     }
@@ -109,7 +113,7 @@ function renderPage(respuesta: (url: string) => Response = () => json(RECAUDACIO
 }
 
 const nombres = () =>
-  within(screen.getByRole('table'))
+  within(screen.getByRole('table', { name: 'Recaudación por profesional' }))
     .getAllByRole('link')
     .map((l) => l.textContent);
 
@@ -204,6 +208,102 @@ describe('Recaudación', () => {
     await user.click(within(alerta).getByRole('button', { name: 'Reintentar' }));
 
     expect(await screen.findByRole('link', { name: 'Ana García' })).toBeVisible();
+  });
+});
+
+const DIFERENCIA_MONTO = {
+  id: 'i-1',
+  field: 'amount',
+  expected: '15000.00',
+  actual: '14000.00',
+  detectedAt: '2026-12-08T09:15:00.000Z',
+  payment: { id: 'pay-1', mercadopagoPaymentId: '123456789', model: 'CENTRALIZADO' },
+  appointment: { id: 'apt-1', scheduledAt: '2026-12-07T13:00:00.000Z' },
+  professional: { id: ANA.professionalId, firstName: 'Ana', lastName: 'García' },
+};
+
+const DIFERENCIA_ESTADO = {
+  ...DIFERENCIA_MONTO,
+  id: 'i-2',
+  field: 'status',
+  expected: 'APROBADO',
+  actual: 'charged_back',
+  payment: { id: 'pay-2', mercadopagoPaymentId: '987654321', model: 'SPLIT' },
+  professional: { id: BRUNO.professionalId, firstName: 'Bruno', lastName: 'Paz' },
+};
+
+/** ENG-254 — diferencias con MercadoPago al pie de la recaudación. */
+describe('Diferencias con MercadoPago', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(NOW);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    cleanup();
+  });
+
+  it('muestra cada diferencia abierta con el pago, el profesional, el campo y los dos valores', async () => {
+    renderPage(undefined, () => json([DIFERENCIA_MONTO, DIFERENCIA_ESTADO]));
+
+    const tabla = await screen.findByRole('table', { name: 'Diferencias con MercadoPago' });
+    const encabezados = within(tabla)
+      .getAllByRole('columnheader')
+      .map((c) => c.textContent);
+    expect(encabezados).toEqual([
+      'Pago / turno',
+      'Profesional',
+      'Campo',
+      'Esperado',
+      'Real',
+      'Detectada',
+    ]);
+
+    const monto = within(tabla).getByText('MP 123456789').closest('tr')!;
+    expect(within(monto).getByText('Turno del 07/12/2026 10:00')).toBeVisible();
+    expect(within(monto).getByRole('link', { name: 'Ana García' })).toHaveAttribute(
+      'href',
+      `/admin/profesionales/${ANA.professionalId}`,
+    );
+    expect(within(monto).getByText('Monto cobrado')).toBeVisible();
+    expect(within(monto).getByText(/\$\s?15\.000/)).toBeVisible();
+    expect(within(monto).getByText(/\$\s?14\.000/)).toBeVisible();
+    expect(within(monto).getByText('08/12/2026 06:15')).toBeVisible();
+
+    const estado = within(tabla)
+      .getByText(/MP 987654321/)
+      .closest('tr')!;
+    expect(within(estado).getByText('Split')).toBeVisible();
+    expect(within(estado).getByText('Aprobado')).toBeVisible();
+    expect(within(estado).getByText('Contracargo')).toBeVisible();
+  });
+
+  it('sin diferencias lo dice', async () => {
+    renderPage();
+
+    expect(await screen.findByText('No hay diferencias con MercadoPago')).toBeVisible();
+    expect(screen.queryByRole('table', { name: 'Diferencias con MercadoPago' })).toBeNull();
+  });
+
+  it('si falla, muestra el error sin tapar la recaudación y deja reintentar', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    let intentos = 0;
+    renderPage(undefined, () => {
+      intentos += 1;
+      return intentos === 1
+        ? json({ message: 'No pudimos cargar las diferencias.' }, 500)
+        : json([DIFERENCIA_MONTO]);
+    });
+
+    const alerta = await screen.findByRole('alert');
+    expect(alerta).toHaveTextContent('No pudimos cargar las diferencias.');
+    expect(await screen.findByRole('link', { name: 'Ana García' })).toBeVisible();
+
+    await user.click(within(alerta).getByRole('button', { name: 'Reintentar' }));
+
+    expect(await screen.findByText('MP 123456789')).toBeVisible();
   });
 });
 
