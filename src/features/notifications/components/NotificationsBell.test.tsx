@@ -513,4 +513,63 @@ describe('NotificationsBell', () => {
       expect(screen.getByRole('button', { name: 'Marcar todas como leídas' })).toBeDisabled();
     });
   });
+
+  describe('resumen con IA listo en vivo (ENG-214)', () => {
+    const READY = {
+      id: 'n-ia',
+      type: 'RESUMEN_IA_LISTO',
+      appointmentId: 'turno-9',
+      consultationId: 'consulta-9',
+      title: 'Resumen de la consulta listo',
+      body: 'El resumen de la consulta con Julián Sosa está listo para revisar.',
+      createdAt: new Date().toISOString(),
+      readAt: null,
+    };
+
+    it('test_should_show_alert_and_open_review_given_live_summary_ready', async () => {
+      const user = userEvent.setup();
+      const server = renderBell();
+      await screen.findByRole('button', { name: 'Avisos, 1 sin leer' });
+
+      server.setInbox({ unreadCount: 2, notifications: [READY, ...INBOX.notifications] });
+      live.onChange?.();
+
+      const alert = await screen.findByRole('status', { name: 'Resumen de la consulta listo' });
+      expect(alert).toHaveTextContent('El resumen de la consulta con Julián Sosa está listo');
+
+      await user.click(screen.getByRole('button', { name: 'Revisar el resumen' }));
+
+      expect(await screen.findByText('Pantalla del resumen con IA')).toBeInTheDocument();
+      await waitFor(() =>
+        expect(
+          server.mock.calls.some(
+            ([url, init]) =>
+              init?.method === 'PATCH' && String(url).includes('/notifications/n-ia/read'),
+          ),
+        ).toBe(true),
+      );
+    });
+
+    it('test_should_close_alert_given_professional_dismisses_it', async () => {
+      const user = userEvent.setup();
+      const server = renderBell();
+      await screen.findByRole('button', { name: 'Avisos, 1 sin leer' });
+
+      server.setInbox({ unreadCount: 2, notifications: [READY, ...INBOX.notifications] });
+      live.onChange?.();
+      await screen.findByRole('status', { name: 'Resumen de la consulta listo' });
+
+      await user.click(screen.getByRole('button', { name: 'Cerrar el aviso' }));
+
+      expect(screen.queryByRole('status', { name: 'Resumen de la consulta listo' })).toBeNull();
+      expect(screen.getByRole('button', { name: 'Avisos, 2 sin leer' })).toBeInTheDocument();
+    });
+
+    it('test_should_not_show_alert_given_summary_ready_already_in_inbox_on_load', async () => {
+      renderBell({ unreadCount: 2, notifications: [READY, ...INBOX.notifications] });
+      await screen.findByRole('button', { name: 'Avisos, 2 sin leer' });
+
+      expect(screen.queryByRole('status', { name: 'Resumen de la consulta listo' })).toBeNull();
+    });
+  });
 });
