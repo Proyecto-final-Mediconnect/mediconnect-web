@@ -15,6 +15,9 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 - Cuenta de cobro: con turnos pagados con split que todavía se pueden cancelar, no se puede
   desvincular ni cambiar la cuenta de MercadoPago, y la tarjeta explica por qué (ENG-261).
+- Turno cancelado del paciente: un reembolso que MercadoPago no pudo devolver dice que se
+  devuelve por transferencia y que le escribimos; una vez devuelto, "Te devolvimos $X por
+  transferencia" (ENG-261).
 
 ## [2.0.0] - 2026-12-12
 

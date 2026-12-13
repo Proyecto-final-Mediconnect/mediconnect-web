@@ -96,7 +96,9 @@ describe('MyAppointments (ENG-178)', () => {
     expect(await screen.findByText(/^Reembolso de \$7\.500 en curso$/)).toHaveClass(
       'text-tag-warm-ink',
     );
-    expect(screen.getByText(/^Hubo un problema con el reembolso/)).toHaveClass('text-danger');
+    expect(screen.getByText(/^Te devolvemos la plata por transferencia/)).toHaveClass(
+      'text-tag-warm-ink',
+    );
   });
 
   // El backend no le manda `refundState` al profesional: con el campo en `null`
