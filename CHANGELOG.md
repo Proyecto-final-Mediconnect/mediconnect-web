@@ -12,6 +12,7 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
   El aviso "Reembolso para devolver a mano" de la campanita lleva a esa sección. Si el
   reembolso ya se había pedido en MercadoPago, la fila y el diálogo piden verificarlo allá
   antes de transferir (ENG-261).
+- Avisos al instante en la campanita, por Supabase Realtime, y "Marcar todas como leídas". El contador hace un pulso corto cuando llega un aviso, salvo con `prefers-reduced-motion`. Si el socket no conecta, se sigue consultando cada minuto (ENG-264).
 
 ### Changed
 

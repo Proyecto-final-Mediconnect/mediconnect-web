@@ -8,6 +8,18 @@ import { MemoryRouter, Route, Routes, useParams } from 'react-router-dom';
 import { NotificationsBell } from './NotificationsBell';
 import type { InAppInbox } from '../types/notification';
 
+// ENG-264: el socket de Realtime se reemplaza por uno a mano, para disparar un
+// "aviso nuevo" desde el test.
+const live = vi.hoisted(() => ({ onChange: null as null | (() => void) }));
+vi.mock('../../chat/lib/realtime', () => ({
+  subscribeToNotifications: (onChange: () => void) => {
+    live.onChange = onChange;
+    return () => {
+      live.onChange = null;
+    };
+  },
+}));
+
 const INBOX: InAppInbox = {
   unreadCount: 1,
   notifications: [
@@ -54,6 +66,15 @@ function ProfessionalDetailProbe() {
 function renderBell(initial: InAppInbox = INBOX) {
   let inbox = structuredClone(initial);
   const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
+    if (init?.method === 'POST' && String(input).endsWith('/notifications/me/read-all')) {
+      const marked = inbox.unreadCount;
+      const now = new Date().toISOString();
+      inbox = {
+        unreadCount: 0,
+        notifications: inbox.notifications.map((n) => (n.readAt ? n : { ...n, readAt: now })),
+      };
+      return Promise.resolve(json({ marked }));
+    }
     if (init?.method === 'PATCH') {
       const id = String(input).match(/\/notifications\/([^/]+)\/read/)?.[1];
       const notifications = inbox.notifications.map((n) =>
@@ -99,7 +120,12 @@ function renderBell(initial: InAppInbox = INBOX) {
       </MemoryRouter>
     </QueryClientProvider>,
   );
-  return fetchMock;
+  return Object.assign(fetchMock, {
+    /** Cambia lo que tiene "el servidor", como si hubiera llegado un aviso. */
+    setInbox: (next: InAppInbox) => {
+      inbox = structuredClone(next);
+    },
+  });
 }
 
 afterEach(() => {
@@ -369,5 +395,73 @@ describe('NotificationsBell', () => {
     await user.keyboard('{Escape}');
 
     expect(screen.queryByRole('region', { name: 'Avisos' })).not.toBeInTheDocument();
+  });
+
+  describe('en vivo y marcar todas (ENG-264)', () => {
+    it('test_should_update_badge_given_realtime_insert', async () => {
+      const server = renderBell();
+      await screen.findByRole('button', { name: 'Avisos, 1 sin leer' });
+
+      server.setInbox({
+        unreadCount: 2,
+        notifications: [
+          {
+            id: 'n-3',
+            type: 'TURNO_RESERVADO',
+            appointmentId: 'turno-3',
+            title: 'Turno reservado',
+            body: 'Ana Gómez reservó un turno.',
+            createdAt: new Date().toISOString(),
+            readAt: null,
+          },
+          ...INBOX.notifications,
+        ],
+      });
+      live.onChange?.();
+
+      expect(await screen.findByRole('button', { name: 'Avisos, 2 sin leer' })).toBeInTheDocument();
+      expect(screen.getByText('Tenés 2 avisos sin leer.')).toBeInTheDocument();
+    });
+
+    it('al cargar con avisos sin leer no pulsa ni anuncia nada', async () => {
+      renderBell({
+        ...INBOX,
+        unreadCount: 2,
+        notifications: INBOX.notifications.map((n) => ({ ...n, readAt: null })),
+      });
+
+      const bell = await screen.findByRole('button', { name: 'Avisos, 2 sin leer' });
+
+      expect(screen.queryByText(/Tenés/)).not.toBeInTheDocument();
+      expect(bell.querySelector('.aviso-nuevo')).toBeNull();
+    });
+
+    it('"Marcar todas como leídas" deja el contador en 0', async () => {
+      const user = userEvent.setup();
+      const fetchMock = renderBell({
+        ...INBOX,
+        unreadCount: 2,
+        notifications: INBOX.notifications.map((n) => ({ ...n, readAt: null })),
+      });
+
+      await user.click(await screen.findByRole('button', { name: 'Avisos, 2 sin leer' }));
+      await user.click(screen.getByRole('button', { name: 'Marcar todas como leídas' }));
+
+      expect(await screen.findByRole('button', { name: 'Avisos' })).toBeInTheDocument();
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringContaining('/notifications/me/read-all'),
+        expect.objectContaining({ method: 'POST' }),
+      );
+      expect(screen.getByRole('button', { name: 'Marcar todas como leídas' })).toBeDisabled();
+    });
+
+    it('sin avisos sin leer, "Marcar todas como leídas" está deshabilitado', async () => {
+      const user = userEvent.setup();
+      renderBell({ ...INBOX, unreadCount: 0, notifications: [INBOX.notifications[1]] });
+
+      await user.click(await screen.findByRole('button', { name: 'Avisos' }));
+
+      expect(screen.getByRole('button', { name: 'Marcar todas como leídas' })).toBeDisabled();
+    });
   });
 });
