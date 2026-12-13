@@ -11,10 +11,13 @@ export const SESSION_QUERY_KEY = ['session'] as const;
 /**
  * Sesión actual del usuario, hidratada desde `GET /me`. Devuelve `user: null`
  * cuando no hay sesión (401), sin tratarlo como error.
+ *
+ * `enabled: false` no consulta `/me` y devuelve solo lo que ya esté en caché.
  */
-export function useSession() {
+export function useSession({ enabled = true }: { enabled?: boolean } = {}) {
   const query = useQuery<SessionUser | null>({
     queryKey: SESSION_QUERY_KEY,
+    enabled,
     queryFn: async () => {
       try {
         return await getMe();

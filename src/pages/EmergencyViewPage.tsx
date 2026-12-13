@@ -1,15 +1,23 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   getEmergencySession,
   openEmergencySession,
+  openVerifiedSession,
   SESION_VENCIDA,
 } from '../features/medipass/api/medipassApi';
+import { SESSION_QUERY_KEY, useSession } from '../features/auth/hooks/useSession';
+import { habiaSesion } from '../features/auth/lib/sessionHint';
 import { VitalBlockCard } from '../features/medipass/components/VitalBlockCard';
-import { cuentaRegresiva, formatCodigo, tarjetaDelHash } from '../features/medipass/lib/medipass';
+import {
+  cuentaRegresiva,
+  esMatriculaValida,
+  formatCodigo,
+  tarjetaDelHash,
+} from '../features/medipass/lib/medipass';
 import type { EmergencySession } from '../features/medipass/types/medipass';
-import type { ApiError } from '../shared/api/apiError';
+import { isUnauthorized, type ApiError } from '../shared/api/apiError';
 import { useNow } from '../shared/hooks/useNow';
 import { Logo } from '../shared/ui/Logo';
 
@@ -38,8 +46,8 @@ function guardarSesion(id: string | null): void {
  * médico de guardia que escaneó el QR del paciente con la cámara de su
  * celular, sin cuenta ni app.
  *
- * 1. El QR trae el código en la URL (`?codigo=`). El médico pone su nombre y,
- *    si quiere, su matrícula: el acceso queda registrado a su nombre.
+ * 1. El QR trae el código en la URL (`?codigo=`). El médico pone su nombre y su
+ *    matrícula (o entra con su cuenta, ENG-139): el acceso queda a su nombre.
  * 2. `POST /medipass/sessions` abre un acceso de 30 minutos (ENG-104) y
  *    devuelve el bloque vital. El código sale de la URL apenas se usa, para que
  *    no quede en el historial del navegador.
@@ -123,26 +131,59 @@ function PedirAcceso({
   const [codigo, setCodigo] = useState(formatCodigo(codigoInicial));
   const [nombre, setNombre] = useState('');
   const [matricula, setMatricula] = useState('');
-  const [faltan, setFaltan] = useState(false);
+  const [problema, setProblema] = useState<'faltan' | 'sinCodigo' | 'formato' | null>(null);
   const abrir = useMutation({ mutationFn: openEmergencySession, onSuccess: onAbierto });
+  // ENG-139: un profesional con sesión entra sin completar sus datos. La página
+  // sigue siendo pública: sin sesión no cambia nada, y a quien nunca inició
+  // sesión en este navegador ni se le consulta `/me`.
+  const { user } = useSession({ enabled: habiaSesion() });
+  const queryClient = useQueryClient();
+  const conCuenta = useMutation({
+    mutationFn: openVerifiedSession,
+    onSuccess: onAbierto,
+    // Sesión vencida: se descarta la cacheada y el botón deja de ofrecerse.
+    onError: (err) => {
+      if (isUnauthorized(err)) queryClient.setQueryData(SESSION_QUERY_KEY, null);
+    },
+  });
+  const abriendo = abrir.isPending || conCuenta.isPending;
+
+  function entrarConCuenta() {
+    if (!tarjeta && !codigo.trim()) {
+      setProblema('sinCodigo');
+      return;
+    }
+    setProblema(null);
+    abrir.reset();
+    conCuenta.mutate(tarjeta ? { tarjeta } : { codigo });
+  }
 
   function enviar(e: FormEvent) {
     e.preventDefault();
-    if ((!tarjeta && !codigo.trim()) || !nombre.trim()) {
-      setFaltan(true);
+    conCuenta.reset();
+    if ((!tarjeta && !codigo.trim()) || !nombre.trim() || !matricula.trim()) {
+      setProblema('faltan');
       return;
     }
-    setFaltan(false);
+    if (!esMatriculaValida(matricula.trim())) {
+      setProblema('formato');
+      return;
+    }
+    setProblema(null);
     abrir.mutate(tarjeta ? { tarjeta, nombre, matricula } : { codigo, nombre, matricula });
   }
 
-  const error = faltan
-    ? tarjeta
-      ? 'Completá tu nombre.'
-      : 'Completá el código y tu nombre.'
-    : abrir.isError
-      ? abrir.error.message
-      : aviso;
+  const mensajeLocal = {
+    faltan: tarjeta
+      ? 'Completá tu nombre y tu matrícula.'
+      : 'Completá el código, tu nombre y tu matrícula.',
+    sinCodigo: 'Completá el código.',
+    formato: 'La matrícula no es válida. Ejemplo: MN 123456',
+  };
+  const error = problema
+    ? mensajeLocal[problema]
+    : (abrir.error?.message ?? conCuenta.error?.message ?? aviso);
+  const matriculaConError = problema === 'formato' || (problema === 'faltan' && !matricula.trim());
 
   return (
     <section className="rounded-[14px] bg-white px-6 py-7 shadow-[0_18px_40px_rgba(4,29,40,0.35)]">
@@ -153,8 +194,8 @@ function PedirAcceso({
         Información vital del paciente
       </h1>
       <p className="mt-2 text-[14px] leading-[1.6] text-muted">
-        Ingresá tu nombre para ver alergias, medicación y contacto de emergencia. El acceso dura 30
-        minutos y queda registrado.
+        Ingresá tu nombre y matrícula para ver alergias, medicación y contacto de emergencia. El
+        acceso dura 30 minutos y queda registrado.
       </p>
 
       <form onSubmit={enviar} noValidate className="mt-6 grid gap-4">
@@ -184,14 +225,16 @@ function PedirAcceso({
         />
         <Campo
           id="matricula"
-          label="Matrícula (opcional)"
+          label="Matrícula"
           value={matricula}
           onChange={setMatricula}
           autoComplete="off"
+          errorId={matriculaConError ? 'acceso-error' : undefined}
         />
 
         {error && (
           <p
+            id="acceso-error"
             role="alert"
             className="rounded-[10px] border border-danger/30 bg-danger/5 px-4 py-3 text-[14px] font-semibold text-danger"
           >
@@ -201,11 +244,21 @@ function PedirAcceso({
 
         <button
           type="submit"
-          disabled={abrir.isPending}
+          disabled={abriendo}
           className="mt-1 rounded-[9px] bg-brand-deep py-3.5 text-[15px] font-bold text-white transition-opacity disabled:cursor-wait disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
         >
           {abrir.isPending ? 'Abriendo…' : 'Ver información vital'}
         </button>
+        {user?.role === 'PROFESIONAL' && (
+          <button
+            type="button"
+            onClick={entrarConCuenta}
+            disabled={abriendo}
+            className="rounded-[9px] border border-brand-deep py-3.5 text-[15px] font-bold text-brand-deep disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          >
+            {conCuenta.isPending ? 'Abriendo…' : 'Entrar con mi cuenta de profesional'}
+          </button>
+        )}
       </form>
     </section>
   );
@@ -219,6 +272,7 @@ function Campo({
   autoComplete,
   autoFocus = false,
   mono = false,
+  errorId,
 }: {
   id: string;
   label: string;
@@ -227,6 +281,8 @@ function Campo({
   autoComplete: string;
   autoFocus?: boolean;
   mono?: boolean;
+  /** El id del mensaje de error, si este campo es el que falla. */
+  errorId?: string;
 }) {
   return (
     <label htmlFor={id} className="grid gap-1.5">
@@ -239,6 +295,8 @@ function Campo({
         autoFocus={autoFocus}
         autoCapitalize={mono ? 'characters' : 'words'}
         spellCheck={false}
+        aria-invalid={errorId ? true : undefined}
+        aria-describedby={errorId}
         className={`min-h-12 rounded-[10px] border border-line-strong bg-white px-4 text-[16px] text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30 ${
           mono ? 'font-mono tracking-[0.12em]' : ''
         }`}

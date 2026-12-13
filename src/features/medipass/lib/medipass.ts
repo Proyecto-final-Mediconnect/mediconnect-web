@@ -64,3 +64,12 @@ export function recortarPorScope(vital: VitalBlock, scope: MediPassScope | undef
   for (const bloque of BLOQUES_SCOPE) if (!scope[bloque]) delete recortada[bloque];
   return recortada;
 }
+
+/**
+ * Si el texto puede ser una matrícula (ENG-139). Espeja la regla del backend
+ * (`esMatriculaValida`) para avisar antes de mandar: sin puntos, espacios ni
+ * guiones, sigla opcional de hasta 6 letras y de 3 a 8 dígitos, no todos cero.
+ */
+export function esMatriculaValida(matricula: string): boolean {
+  return /^[A-Za-z]{0,6}(?!0+$)\d{3,8}$/.test(matricula.replace(/[.\s-]/g, ''));
+}
