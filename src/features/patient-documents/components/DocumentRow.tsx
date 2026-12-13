@@ -29,9 +29,9 @@ export function DocumentIcon({ mimeType }: { mimeType: string }) {
 /** Un documento en una fila: qué es, de cuándo y de dónde, y sus acciones. */
 export function DocumentRow({ doc, actions }: { doc: PatientDocument; actions: ReactNode }) {
   return (
-    <li className="flex items-center gap-3.5 px-5 py-3.5">
+    <li className="flex flex-wrap items-center gap-x-3.5 gap-y-2 px-5 py-3.5">
       <DocumentIcon mimeType={doc.mimeType} />
-      <span className="min-w-0 flex-1">
+      <span className="min-w-0 flex-1 basis-[180px]">
         <span className="block truncate text-[14px] font-semibold text-brand-deep">
           {doc.title}
         </span>
@@ -40,7 +40,7 @@ export function DocumentRow({ doc, actions }: { doc: PatientDocument; actions: R
           <span className="text-muted-soft"> · {formatSize(doc.sizeBytes)}</span>
         </span>
       </span>
-      <span className="flex flex-none items-center gap-1">{actions}</span>
+      <span className="ml-auto flex flex-wrap items-center justify-end gap-1">{actions}</span>
     </li>
   );
 }

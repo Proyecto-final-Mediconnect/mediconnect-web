@@ -1,8 +1,12 @@
 import { useState } from 'react';
+import type { ApiError } from '../../../shared/api/apiError';
 import { useOpenDocument, usePatientDocuments } from '../hooks/usePatientDocuments';
-import { isIps } from '../lib/documents';
+import { useRequestStudyDraft, useStudyDrafts } from '../hooks/useStudyDrafts';
+import { isIps, isPdf } from '../lib/documents';
 import { DocumentRow, ROW_ACTION } from './DocumentRow';
 import { IpsSummaryDrawer } from './IpsSummary';
+import { StudyDraftAction } from './StudyDraftAction';
+import { StudyDraftDialog } from './StudyDraftDialog';
 
 /**
  * Lo que aportó el paciente, visto por el profesional (ENG-164). Va en su
@@ -17,6 +21,11 @@ export function PatientDocumentsPanel({ patientId }: { patientId: string }) {
   const abrir = useOpenDocument();
   // El resumen de salud IPS se lee ordenado en un panel (ENG-246).
   const [resumen, setResumen] = useState<string | null>(null);
+  // Borradores de HC con IA a partir de un PDF. El id abierto vive solo en
+  // memoria: nada clínico en la URL ni en el storage del navegador.
+  const borradores = useStudyDrafts(patientId, !!documentos.data?.some((d) => isPdf(d.mimeType)));
+  const pedir = useRequestStudyDraft(patientId);
+  const [borrador, setBorrador] = useState<string | null>(null);
 
   if (documentos.isPending || (documentos.data && documentos.data.length === 0)) return null;
 
@@ -48,14 +57,30 @@ export function PatientDocumentsPanel({ patientId }: { patientId: string }) {
               key={doc.id}
               doc={doc}
               actions={
-                <button
-                  type="button"
-                  onClick={() => (isIps(doc.mimeType) ? setResumen(doc.id) : abrir.mutate(doc.id))}
-                  aria-label={`Ver ${doc.title}`}
-                  className={`${ROW_ACTION} text-brand-hover hover:bg-surface-teal`}
-                >
-                  Ver
-                </button>
+                <>
+                  {isPdf(doc.mimeType) && borradores.data && (
+                    <StudyDraftAction
+                      list={borradores.data}
+                      documentId={doc.id}
+                      title={doc.title}
+                      requesting={pedir.isPending && pedir.variables === doc.id}
+                      onRequest={() =>
+                        pedir.mutate(doc.id, { onSuccess: (d) => setBorrador(d.id) })
+                      }
+                      onOpen={setBorrador}
+                    />
+                  )}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      isIps(doc.mimeType) ? setResumen(doc.id) : abrir.mutate(doc.id)
+                    }
+                    aria-label={`Ver ${doc.title}`}
+                    className={`${ROW_ACTION} text-brand-hover hover:bg-surface-teal`}
+                  >
+                    Ver
+                  </button>
+                </>
               }
             />
           ))}
@@ -68,6 +93,32 @@ export function PatientDocumentsPanel({ patientId }: { patientId: string }) {
         >
           {abrir.error.message}
         </p>
+      )}
+      {/* Un 404 es un backend sin la función: no se dice nada. */}
+      {[
+        borradores.isError && (borradores.error as Partial<ApiError>).status !== 404
+          ? borradores.error.message
+          : null,
+        pedir.error?.message,
+      ].map(
+        (message) =>
+          message && (
+            <p
+              key={message}
+              role="alert"
+              className="border-t border-line-soft bg-white px-5 py-3 text-[13px] text-danger"
+            >
+              {message}
+            </p>
+          ),
+      )}
+      {borrador && (
+        <StudyDraftDialog
+          key={borrador}
+          patientId={patientId}
+          draftId={borrador}
+          onClose={() => setBorrador(null)}
+        />
       )}
       <IpsSummaryDrawer
         documentId={resumen}
