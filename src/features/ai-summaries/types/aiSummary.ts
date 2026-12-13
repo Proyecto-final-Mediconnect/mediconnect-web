@@ -31,11 +31,27 @@ export type AiSummaryErrorCode =
   | 'RESUMEN_INVALIDO'
   | 'INTERNO';
 
-export interface SummaryDraft {
+/** Los cuatro campos de la evolución que propone la IA. */
+export interface SummaryFields {
   reason: string;
   findings: string;
   diagnosis: string;
   plan: string;
+}
+
+/**
+ * Un término que la transcripción trajo deformado y la IA corrigió en el texto
+ * («En abril» → enalapril). Se muestra para que el profesional lo verifique; no
+ * va a la historia clínica.
+ */
+export interface SummaryCorrection {
+  heard: string;
+  meant: string;
+}
+
+export interface SummaryDraft extends SummaryFields {
+  /** Falta en los borradores anteriores a las correcciones. */
+  corrections?: SummaryCorrection[];
 }
 
 export interface TranscriptSegment {

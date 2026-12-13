@@ -7,6 +7,7 @@ import {
   AI_SUMMARY_ERRORS,
   type AiSummary,
   type SummaryDraft,
+  type SummaryFields,
   type TranscriptSegment,
 } from '../types/aiSummary';
 
@@ -219,15 +220,14 @@ function DraftForm({
   onDone?: (summary: AiSummary) => void;
   onDirtyChange?: (dirty: boolean) => void;
 }) {
-  const [form, setForm] = useState<SummaryDraft>(draft);
+  const [form, setForm] = useState<SummaryFields>(() => fieldsOf(draft));
+  const corrections = draft.corrections ?? [];
   const [attempted, setAttempted] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const { accept, discard } = useAiSummaryActions(consultationId);
   const pending = accept.isPending || discard.isPending;
 
-  const dirty = (Object.keys(draft) as (keyof SummaryDraft)[]).some(
-    (key) => form[key] !== draft[key],
-  );
+  const dirty = FIELDS.some((key) => form[key] !== draft[key]);
   useEffect(() => {
     onDirtyChange?.(dirty);
   }, [dirty, onDirtyChange]);
@@ -236,7 +236,7 @@ function DraftForm({
 
   const reason = form.reason.trim();
   const reasonError = attempted && reason.length === 0 ? 'El motivo es obligatorio.' : undefined;
-  const set = (key: keyof SummaryDraft) => (value: string) =>
+  const set = (key: keyof SummaryFields) => (value: string) =>
     setForm((current) => ({ ...current, [key]: value }));
 
   function handleSubmit(event: FormEvent) {
@@ -267,6 +267,27 @@ function DraftForm({
         haga falta: lo que guardes queda en la historia clínica firmado por vos, marcado como
         asistido por IA, y <span className="font-semibold">no se puede editar ni borrar</span>.
       </div>
+
+      {corrections.length > 0 && (
+        <div
+          role="note"
+          aria-label="Términos que interpretó la IA"
+          className="rounded-[10px] border border-amber-300 bg-amber-50 px-4 py-3 text-[13px] leading-[1.7] text-amber-900"
+        >
+          <p className="font-semibold">Revisá estos términos que interpretó la IA</p>
+          <p>
+            La transcripción los trajo distinto y en el borrador ya están corregidos. Confirmá que
+            sean los correctos antes de guardar.
+          </p>
+          <ul className="mt-1 grid gap-0.5">
+            {corrections.map(({ heard, meant }) => (
+              <li key={`${heard}→${meant}`}>
+                «{heard}» → <span className="font-semibold">{meant}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       <EntryField
         id="ai-reason"
@@ -381,4 +402,16 @@ function Transcript({ segments }: { segments: TranscriptSegment[] }) {
       </ol>
     </details>
   );
+}
+
+const FIELDS: (keyof SummaryFields)[] = ['reason', 'findings', 'diagnosis', 'plan'];
+
+/** Solo los campos del formulario: las correcciones no se editan ni se guardan. */
+function fieldsOf(draft: SummaryDraft): SummaryFields {
+  return {
+    reason: draft.reason,
+    findings: draft.findings,
+    diagnosis: draft.diagnosis,
+    plan: draft.plan,
+  };
 }

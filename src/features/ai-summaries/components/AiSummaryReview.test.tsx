@@ -177,6 +177,57 @@ describe('AiSummaryReview (ENG-214)', () => {
     expect(await screen.findByText(/Descartaste el resumen/)).toBeInTheDocument();
   });
 
+  it('test_should_list_interpreted_terms_given_draft_with_corrections', async () => {
+    const base = summary();
+    mockApi(
+      summary({
+        draft: {
+          ...base.draft!,
+          corrections: [
+            { heard: 'En abril', meant: 'enalapril' },
+            { heard: 'bizo prolol', meant: 'bisoprolol' },
+          ],
+        },
+      }),
+    );
+    renderReview();
+
+    const note = await screen.findByRole('note', { name: 'Términos que interpretó la IA' });
+    expect(note).toHaveTextContent('«En abril» → enalapril');
+    expect(note).toHaveTextContent('«bizo prolol» → bisoprolol');
+  });
+
+  it('test_should_not_show_interpreted_terms_given_no_corrections', async () => {
+    mockApi(summary());
+    renderReview();
+
+    await screen.findByText('Borrador generado con IA.');
+    expect(screen.queryByRole('note', { name: 'Términos que interpretó la IA' })).toBeNull();
+  });
+
+  it('test_should_not_send_corrections_given_professional_accepts', async () => {
+    const base = summary();
+    const fetchSpy = mockApi(
+      summary({
+        draft: { ...base.draft!, corrections: [{ heard: 'En abril', meant: 'enalapril' }] },
+      }),
+      () => jsonResponse(summary({ state: 'VALIDADO', draft: null, entryId: 'e-1' }), 201),
+    );
+    renderReview();
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Guardar en la historia clínica' }),
+    );
+
+    await waitFor(() =>
+      expect(fetchSpy.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(true),
+    );
+    const post = fetchSpy.mock.calls.find(([, init]) => init?.method === 'POST')!;
+    const body = JSON.parse(String(post[1]!.body)) as Record<string, unknown>;
+    expect(body).not.toHaveProperty('corrections');
+    expect(body.reason).toBe('Odinofagia de tres días.');
+  });
+
   it('test_should_show_transcript_given_ready_draft', async () => {
     mockApi(summary());
     renderReview();
