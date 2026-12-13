@@ -7,18 +7,12 @@ import type {
   LicenseQueueStatus,
 } from '../features/admin/api/adminApi';
 import { LicenseDecisionDialog } from '../features/admin/components/LicenseDecisionDialog';
+import { LicenseReviews } from '../features/admin/components/LicenseReviews';
 import { RegistryCheck } from '../features/admin/components/RegistryCheck';
 import { useLicenseQueue } from '../features/admin/hooks/useAdmin';
+import { REGISTRO_PUBLICO_URL } from '../features/admin/lib/refeps';
 import { DashboardLayout } from './DashboardLayout';
 import { jurisdictionLabel } from '../shared/lib/licenseJurisdictions';
-
-/**
- * El registro público donde se verifica una matrícula: SISA, del Ministerio de
- * Salud, con la consulta pública de profesionales (REFEPS). No admite un link
- * directo a un profesional, así que abre el buscador: ahí se busca por el DNI
- * que se muestra en la tarjeta (ENG-243), en la solapa REFEPS.
- */
-export const REGISTRO_PUBLICO_URL = 'https://sisa.msal.gov.ar/sisa/';
 
 const PESTANAS: { id: LicenseQueueStatus; label: string }[] = [
   { id: 'PENDIENTE_VALIDACION_MATRICULA', label: 'Pendientes' },
@@ -69,6 +63,9 @@ export function AdminLicensesPage() {
   return (
     <DashboardLayout barTitle="Matrículas">
       <div className="grid gap-4">
+        {/* ENG-245: validadas sobre las que el REFEPS cambió lo que informa. */}
+        <LicenseReviews />
+
         {aviso && (
           <p
             role="status"
