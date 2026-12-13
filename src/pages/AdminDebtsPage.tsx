@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import type { AdminDebt } from '../features/admin/api/adminDebtsApi';
+import type { AdminDebt, ManualRefund } from '../features/admin/api/adminDebtsApi';
+import { ReturnRefundDialog } from '../features/admin/components/ReturnRefundDialog';
 import { SettleDebtDialog } from '../features/admin/components/SettleDebtDialog';
-import { useAdminDebts } from '../features/admin/hooks/useAdmin';
+import { useAdminDebts, useManualRefunds } from '../features/admin/hooks/useAdmin';
 import { formatMoney } from '../shared/lib/formatMoney';
 import { Button } from '../shared/ui/Button';
 import { DashboardLayout } from './DashboardLayout';
@@ -25,7 +26,9 @@ const monto = (n: number) => formatMoney(n, 'ARS', 2);
  */
 export function AdminDebtsPage() {
   const deudas = useAdminDebts();
+  const reembolsos = useManualRefunds();
   const [aSaldar, setASaldar] = useState<AdminDebt | null>(null);
+  const [aDevolver, setADevolver] = useState<ManualRefund | null>(null);
   const [aviso, setAviso] = useState<{ texto: string; tipo: 'ok' | 'conflict' } | null>(null);
 
   return (
@@ -56,6 +59,17 @@ export function AdminDebtsPage() {
           </div>
         )}
 
+        {reembolsos.isError ? (
+          <p role="alert" className="text-sm text-danger">
+            {reembolsos.error.message}
+          </p>
+        ) : (
+          reembolsos.data &&
+          reembolsos.data.length > 0 && (
+            <Reembolsos reembolsos={reembolsos.data} onDevolver={setADevolver} />
+          )
+        )}
+
         {deudas.isPending ? (
           <div className="h-48 animate-pulse rounded-[14px] bg-line-soft" aria-hidden="true" />
         ) : deudas.isError ? (
@@ -81,6 +95,15 @@ export function AdminDebtsPage() {
         )}
       </div>
 
+      <ReturnRefundDialog
+        refund={aDevolver}
+        onClose={() => setADevolver(null)}
+        onDone={(texto, tipo) => {
+          setAviso({ texto, tipo });
+          if (tipo === 'conflict') void reembolsos.refetch();
+        }}
+      />
+
       <SettleDebtDialog
         debt={aSaldar}
         onClose={() => setASaldar(null)}
@@ -90,6 +113,126 @@ export function AdminDebtsPage() {
         }}
       />
     </DashboardLayout>
+  );
+}
+
+/**
+ * ENG-261: reembolsos que MercadoPago no pudo devolver (con split, porque se
+ * perdió el acceso a la cuenta del profesional). Hay que transferirle al paciente
+ * y registrarlo. Solo aparece si hay alguno.
+ */
+function Reembolsos({
+  reembolsos,
+  onDevolver,
+}: {
+  reembolsos: ManualRefund[];
+  onDevolver: (r: ManualRefund) => void;
+}) {
+  const total = reembolsos.reduce((s, r) => s + r.amount, 0);
+  return (
+    <section
+      aria-labelledby="reembolsos-a-mano"
+      className="overflow-hidden rounded-[14px] border border-tag-warm-dot/40 bg-white"
+    >
+      <div className="grid gap-1 border-b border-line-soft bg-tag-warm px-5 py-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="reembolsos-a-mano" className="text-[15px] font-semibold text-tag-warm-ink">
+            {reembolsos.length === 1
+              ? '1 reembolso para devolver a mano'
+              : `${reembolsos.length} reembolsos para devolver a mano`}
+          </h2>
+          <p className="text-sm text-tag-warm-ink tabular-nums">
+            Total <span className="font-semibold">{monto(total)}</span>
+          </p>
+        </div>
+        <p className="text-[13px] leading-[1.6] text-tag-warm-ink">
+          MercadoPago no pudo devolverlos. Transferile al paciente y registralo acá.
+        </p>
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-[760px] text-left text-sm">
+          <thead className="border-b border-line-soft text-[11px] uppercase tracking-[0.1em] text-muted">
+            <tr>
+              <th scope="col" className="px-5 py-3 font-semibold">
+                Paciente
+              </th>
+              <th scope="col" className="px-5 py-3 font-semibold">
+                Profesional
+              </th>
+              <th scope="col" className="px-5 py-3 text-right font-semibold">
+                Monto
+              </th>
+              <th scope="col" className="px-5 py-3 font-semibold">
+                Motivo
+              </th>
+              <th scope="col" className="px-5 py-3">
+                <span className="sr-only">Acciones</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-line-soft tabular-nums">
+            {reembolsos.map((r) => {
+              const paciente = `${r.patient.firstName} ${r.patient.lastName}`;
+              return (
+                <tr key={r.id}>
+                  <td className="whitespace-nowrap px-5 py-3">
+                    <p className="font-semibold text-ink">{paciente}</p>
+                    <p className="text-xs text-muted">
+                      Turno del {FECHA.format(new Date(r.appointment.scheduledAt))}
+                    </p>
+                    <p className="mt-1 grid gap-0.5 text-xs">
+                      <a
+                        href={`mailto:${r.patient.email}`}
+                        className="text-brand-deep hover:text-brand-hover hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                      >
+                        {r.patient.email}
+                      </a>
+                      {r.patient.phone && (
+                        <a
+                          href={`tel:${r.patient.phone.replace(/[^\d+]/g, '')}`}
+                          className="text-brand-deep hover:text-brand-hover hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                        >
+                          {r.patient.phone}
+                        </a>
+                      )}
+                    </p>
+                  </td>
+                  <td className="whitespace-nowrap px-5 py-3">
+                    <Link
+                      to={`/admin/profesionales/${r.professional.id}`}
+                      className="text-brand-deep hover:text-brand-hover hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                    >
+                      {r.professional.firstName} {r.professional.lastName}
+                    </Link>
+                  </td>
+                  <td className="whitespace-nowrap px-5 py-3 text-right font-semibold text-ink">
+                    {monto(r.amount)}
+                  </td>
+                  <td className="max-w-[280px] px-5 py-3 text-xs text-muted">
+                    {r.reason ?? '—'}
+                    {r.mercadopagoRefundId && (
+                      <p className="mt-1 font-semibold text-tag-warm-ink">
+                        Verificá en MercadoPago el reembolso {r.mercadopagoRefundId} antes de
+                        transferir: lo puede acreditar igual.
+                      </p>
+                    )}
+                  </td>
+                  <td className="whitespace-nowrap px-5 py-3 text-right">
+                    <Button
+                      variant="secondary"
+                      onClick={() => onDevolver(r)}
+                      aria-label={`Registrar devolución a ${paciente}`}
+                    >
+                      Registrar devolución
+                    </Button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
   );
 }
 

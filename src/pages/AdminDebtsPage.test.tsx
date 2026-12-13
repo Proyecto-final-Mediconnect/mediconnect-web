@@ -6,7 +6,7 @@ import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { AdminDebtsPage } from './AdminDebtsPage';
-import type { AdminDebt } from '../features/admin/api/adminDebtsApi';
+import type { AdminDebt, ManualRefund } from '../features/admin/api/adminDebtsApi';
 
 const SESION = {
   id: 'a1',
@@ -45,13 +45,37 @@ function json(body: unknown, status = 200): Response {
   });
 }
 
+const REEMBOLSO: ManualRefund = {
+  id: 'r-1',
+  amount: 18000,
+  reason: 'El profesional desvinculó su cuenta de MercadoPago.',
+  rejectedAt: '2026-12-12T10:00:00Z',
+  paymentModel: 'SPLIT',
+  appointment: { id: 't-1', scheduledAt: '2026-12-15T13:00:00Z' },
+  patient: {
+    id: 'pac-1',
+    firstName: 'Lucía',
+    lastName: 'Pérez',
+    email: 'lucia@test.com',
+    phone: '+54 11 5555-0000',
+  },
+  professional: { id: 'p-1', firstName: 'Ana', lastName: 'García' },
+  debtId: 'd-1',
+  returnedAt: null,
+  returnNote: null,
+};
+
 function renderPage(
   deudas: () => Response,
   saldar: () => Response = () => new Response(null, { status: 201 }),
+  reembolsos: () => Response = () => json([]),
+  devolver: () => Response = () => json(REEMBOLSO, 201),
 ) {
   const spy = vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
     const url = String(input);
     if (url.includes('/settlement') && init?.method === 'POST') return Promise.resolve(saldar());
+    if (url.includes('/returned') && init?.method === 'POST') return Promise.resolve(devolver());
+    if (url.includes('/admin/manual-refunds')) return Promise.resolve(reembolsos());
     if (url.includes('/admin/debts')) return Promise.resolve(deudas());
     if (url.includes('/notifications/me')) {
       return Promise.resolve(json({ unreadCount: 0, notifications: [] }));
@@ -151,5 +175,76 @@ describe('Deudas', () => {
 
     expect(await screen.findByText('Esa deuda ya está saldada.')).toBeVisible();
     expect(await screen.findByText('No hay deudas abiertas')).toBeVisible();
+  });
+});
+
+/** ENG-261 — reembolsos que MercadoPago no pudo devolver. */
+describe('Reembolsos para devolver a mano', () => {
+  it('test_should_hide_section_given_no_manual_refunds', async () => {
+    renderPage(() => json([VIGENTE]));
+
+    await screen.findByText('1 deuda abierta');
+    expect(screen.queryByText(/para devolver a mano/)).toBeNull();
+  });
+
+  it('test_should_list_manual_refunds_given_rejected_refunds', async () => {
+    renderPage(
+      () => json([VIGENTE]),
+      undefined,
+      () => json([REEMBOLSO]),
+    );
+
+    expect(await screen.findByText('1 reembolso para devolver a mano')).toBeVisible();
+    const seccion = screen.getByRole('region', { name: '1 reembolso para devolver a mano' });
+    expect(seccion).toHaveTextContent('Lucía Pérez');
+    expect(seccion).toHaveTextContent(/\$\s?18\.000/);
+    expect(seccion).toHaveTextContent('desvinculó su cuenta');
+    expect(within(seccion).getByRole('link', { name: 'lucia@test.com' })).toHaveAttribute(
+      'href',
+      'mailto:lucia@test.com',
+    );
+    expect(within(seccion).getByRole('link', { name: '+54 11 5555-0000' })).toHaveAttribute(
+      'href',
+      'tel:+541155550000',
+    );
+  });
+
+  it('test_should_warn_to_check_mercadopago_given_refund_already_requested', async () => {
+    renderPage(
+      () => json([VIGENTE]),
+      undefined,
+      () =>
+        json([
+          { ...REEMBOLSO, mercadopagoRefundId: '9001' },
+          { ...REEMBOLSO, id: 'otro' },
+        ]),
+    );
+
+    const seccion = await screen.findByRole('region', {
+      name: '2 reembolsos para devolver a mano',
+    });
+    const avisos = within(seccion).getAllByText(/Verificá en MercadoPago el reembolso/);
+    expect(avisos).toHaveLength(1);
+    expect(avisos[0]).toHaveTextContent('9001');
+  });
+
+  it('test_should_post_note_given_refund_marked_returned', async () => {
+    const user = userEvent.setup();
+    const spy = renderPage(
+      () => json([VIGENTE]),
+      undefined,
+      () => json([REEMBOLSO]),
+    );
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Registrar devolución a Lucía Pérez' }),
+    );
+    const dialog = screen.getByRole('dialog');
+    await user.type(within(dialog).getByLabelText('Nota'), 'Transferencia del 14/12');
+    await user.click(within(dialog).getByRole('button', { name: 'Registrar devolución' }));
+
+    expect(await screen.findByText('Registraste la devolución a Lucía Pérez.')).toBeVisible();
+    const post = spy.mock.calls.find(([url]) => String(url).includes('/r-1/returned'));
+    expect(JSON.parse(String(post?.[1]?.body))).toEqual({ note: 'Transferencia del 14/12' });
   });
 });

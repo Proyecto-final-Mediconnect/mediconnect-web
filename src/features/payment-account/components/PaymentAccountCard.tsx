@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { usePublicConfig } from '../../../shared/config/publicConfig';
 import { Button } from '../../../shared/ui/Button';
@@ -16,6 +16,11 @@ const RESULTADOS: Record<LinkOutcome, { texto: string; ok: boolean }> = {
   vencido: { texto: 'El pedido de vinculación venció. Volvé a intentarlo.', ok: false },
   'en-uso': {
     texto: 'Esa cuenta de MercadoPago ya está vinculada a otro profesional.',
+    ok: false,
+  },
+  'turnos-pendientes': {
+    texto:
+      'No cambiamos la cuenta: tenés turnos pagados con la actual que todavía se pueden cancelar, y sus reembolsos salen de ella.',
     ok: false,
   },
   error: { texto: 'MercadoPago no confirmó la vinculación. Volvé a intentarlo.', ok: false },
@@ -50,6 +55,10 @@ export function PaymentAccountCard() {
   const resultado = RESULTADOS[params.get('vinculacion') as LinkOutcome] ?? null;
   const view = cuenta.data;
   const pendientes = view?.upcomingSplitAppointments ?? 0;
+  // ENG-261: con turnos pagados con split por venir, el backend no deja
+  // desvincular ni cambiar la cuenta. Una revocada sí: con ella no se devuelve nada.
+  const bloqueada = pendientes > 0 && (view?.status === 'VINCULADA' || view?.status === 'ERROR');
+  const bloqueoId = useId();
   // Un cuerpo sin `status` no es una cuenta: no se muestra nada inventado.
   if (cuenta.isPending || (view && !('status' in view))) return null;
 
@@ -122,7 +131,11 @@ export function PaymentAccountCard() {
             <Button
               type="button"
               onClick={() => vincular.mutate()}
-              disabled={vincular.isPending || (view.status !== 'VINCULADA' && !acepta)}
+              disabled={
+                vincular.isPending ||
+                (view.status !== 'VINCULADA' && !acepta) ||
+                (view.status === 'VINCULADA' && bloqueada)
+              }
               variant={view.status === 'VINCULADA' ? 'secondary' : 'primary'}
             >
               {vincular.isPending
@@ -134,11 +147,26 @@ export function PaymentAccountCard() {
                     : 'Volver a vincular'}
             </Button>
             {view.status !== 'SIN_VINCULAR' && (
-              <Button type="button" variant="ghost" onClick={() => setConfirmando(true)}>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => setConfirmando(true)}
+                disabled={bloqueada}
+                aria-describedby={bloqueada ? bloqueoId : undefined}
+              >
                 Desvincular
               </Button>
             )}
           </div>
+          {bloqueada && (
+            <p id={bloqueoId} className="text-sm text-muted">
+              {pendientes === 1
+                ? 'Tenés 1 turno pagado que todavía se puede cancelar.'
+                : `Tenés ${pendientes} turnos pagados que todavía se pueden cancelar.`}{' '}
+              Hasta que pasen o se cancelen no podés desvincular ni cambiar la cuenta: si se
+              cancelan, el reembolso al paciente sale de ella.
+            </p>
+          )}
           {vincular.isError && (
             <p role="alert" className="text-sm text-tag-warm-ink">
               {vincular.error.message}
@@ -162,24 +190,9 @@ export function PaymentAccountCard() {
         onCancel={() => setConfirmando(false)}
       >
         <p>
-          Mientras no vincules otra cuenta, tus pacientes no van a poder pagar turnos nuevos.
-          {!pendientes && ' Los turnos ya pagados no cambian.'}
+          Mientras no vincules otra cuenta, tus pacientes no van a poder pagar turnos nuevos. Los
+          turnos ya pagados no cambian.
         </p>
-        {pendientes > 0 && (
-          <p
-            role="alert"
-            className="mt-3 rounded-[12px] border border-tag-warm-dot/40 bg-tag-warm px-4 py-3 text-sm text-tag-warm-ink"
-          >
-            <span className="font-semibold">
-              {pendientes === 1
-                ? 'Tenés 1 turno pagado que todavía se puede cancelar.'
-                : `Tenés ${pendientes} turnos pagados que todavía se pueden cancelar.`}
-            </span>{' '}
-            Sin tu cuenta no podemos devolverlo desde ahí: si se cancela, MediConnect le devuelve la
-            plata al paciente y ese monto te queda como deuda, que se descuenta de tus próximos
-            cobros.
-          </p>
-        )}
       </ConfirmDialog>
     </section>
   );

@@ -112,15 +112,31 @@ describe('appointmentTimeline (ENG-178)', () => {
 
     // Con uno acreditado y otro rechazado el backend manda lo acreditado como
     // monto y RECHAZADO como estado: el texto no puede afirmar esa cifra.
-    it('uno rechazado se ve mal, sin monto y con qué hacer', () => {
+    // ENG-261: un rechazado lo devuelve el equipo a mano por transferencia.
+    it('uno rechazado sigue en curso, sin monto, por transferencia', () => {
       const [paso] = appointmentTimeline(
         { ...CANCELADO, refundState: { amount: 7500, status: 'RECHAZADO' } },
         PAGO_APROBADO,
         NOW,
       ).slice(-1);
-      expect(paso.title).toBe('Hubo un problema con el reembolso. Escribinos y lo revisamos');
+      expect(paso.title).toBe(
+        'Te devolvemos la plata por transferencia: te escribimos para coordinarlo',
+      );
       expect(paso.title).not.toMatch(/\$/);
-      expect(paso.tone).toBe('bad');
+      expect(paso.tone).toBe('current');
+    });
+
+    it('test_should_say_transfer_given_refund_returned_manually', () => {
+      const [paso] = appointmentTimeline(
+        {
+          ...CANCELADO,
+          refundState: { amount: 15000, status: 'PROCESADO', returnedManually: true },
+        },
+        PAGO_APROBADO,
+        NOW,
+      ).slice(-1);
+      expect(paso.title).toMatch(/^Te devolvimos \$15\.000 por transferencia$/);
+      expect(paso.tone).toBe('done');
     });
 
     it('uno total con el pago ya reembolsado no repite "te devolvimos el pago"', () => {

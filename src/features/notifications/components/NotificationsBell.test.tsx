@@ -106,6 +106,7 @@ function renderBell(initial: InAppInbox = INBOX) {
             element={<ProfessionalDetailProbe />}
           />
           <Route path="/admin/profesionales" element={<p>Listado de profesionales</p>} />
+          <Route path="/admin/deudas" element={<p>Pantalla de deudas</p>} />
           <Route
             path="/turnos/:appointmentId"
             element={
@@ -297,6 +298,31 @@ describe('NotificationsBell', () => {
     );
 
     expect(await screen.findByText('Listado de profesionales')).toBeInTheDocument();
+  });
+
+  it('test_should_go_to_debts_given_manual_refund_notice_with_appointment', async () => {
+    const user = userEvent.setup();
+    renderBell({
+      unreadCount: 1,
+      notifications: [
+        {
+          id: 'n-reembolso',
+          type: 'REEMBOLSO_MANUAL',
+          appointmentId: 'turno-1',
+          title: 'Reembolso para devolver a mano',
+          body: 'Hay que devolverle $ 18.000 a Lucía Pérez (turno con Ana García del 15/12).',
+          createdAt: new Date().toISOString(),
+          readAt: null,
+        },
+      ],
+    });
+
+    await user.click(await screen.findByRole('button', { name: 'Avisos, 1 sin leer' }));
+    await user.click(
+      screen.getByRole('button', { name: /^Sin leer: Reembolso para devolver a mano/ }),
+    );
+
+    expect(await screen.findByText('Pantalla de deudas')).toBeInTheDocument();
   });
 
   it('un aviso de turno lleva a ese turno (ENG-208)', async () => {

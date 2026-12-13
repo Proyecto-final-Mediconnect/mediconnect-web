@@ -74,11 +74,16 @@ export function refundStep(appointment: Appointment): { title: string; tone: Ste
     case 'PENDIENTE':
       return { title: `Reembolso de ${monto} en curso`, tone: 'current' };
     case 'PROCESADO':
-      return { title: `Te devolvimos ${monto}`, tone: 'done' };
-    case 'RECHAZADO':
+      // ENG-261: si MercadoPago no pudo, MediConnect lo devolvió por transferencia.
       return {
-        title: 'Hubo un problema con el reembolso. Escribinos y lo revisamos',
-        tone: 'bad',
+        title: `Te devolvimos ${monto}${refund.returnedManually ? ' por transferencia' : ''}`,
+        tone: 'done',
+      };
+    case 'RECHAZADO':
+      // MercadoPago no la aceptó: el equipo la devuelve a mano (ENG-261).
+      return {
+        title: 'Te devolvemos la plata por transferencia: te escribimos para coordinarlo',
+        tone: 'current',
       };
     default:
       // Un estado nuevo del backend: mejor nada que un texto que no corresponde.
