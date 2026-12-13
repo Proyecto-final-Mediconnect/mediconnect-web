@@ -67,8 +67,8 @@ export function useManualRefunds() {
 export function useMarkRefundReturned() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: { id: string; note: string }) =>
-      markManualRefundReturned(input.id, input.note),
+    mutationFn: (input: { id: string; note: string; verifiedWithoutMercadoPago?: boolean }) =>
+      markManualRefundReturned(input.id, input.note, input.verifiedWithoutMercadoPago),
     onSettled: () => queryClient.invalidateQueries({ queryKey: MANUAL_REFUNDS_KEY }),
   });
 }

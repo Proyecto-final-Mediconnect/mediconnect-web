@@ -74,6 +74,16 @@ export interface ManualRefund {
    * no lo manda.
    */
   mercadopagoRefundId?: string | null;
+  /**
+   * No se puede consultar MercadoPago porque el profesional ya no tiene la
+   * cuenta vinculada, así que el administrador lo confirma por fuera:
+   * - `CONFIRMADO_CON_EL_PACIENTE`: que el paciente no reclamó el pago a su
+   *   banco (si lo hizo, ya recuperó la plata);
+   * - `VERIFICADO_EN_MERCADOPAGO`: que el reembolso ya pedido figura rechazado
+   *   o cancelado (lo ve el profesional desde su cuenta).
+   * Opcional: un backend anterior no lo manda.
+   */
+  manualCheck?: 'CONFIRMADO_CON_EL_PACIENTE' | 'VERIFICADO_EN_MERCADOPAGO' | null;
   returnedAt: string | null;
   returnNote: string | null;
 }
@@ -88,11 +98,18 @@ export async function getManualRefunds(): Promise<ManualRefund[]> {
 }
 
 /** `POST /admin/manual-refunds/:id/returned`: ya se le devolvió al paciente. */
-export async function markManualRefundReturned(id: string, note: string): Promise<void> {
+export async function markManualRefundReturned(
+  id: string,
+  note: string,
+  /** Lo que pide `manualCheck`, confirmado por el administrador. */
+  verifiedWithoutMercadoPago = false,
+): Promise<void> {
   const response = await apiFetch(`/admin/manual-refunds/${encodeURIComponent(id)}/returned`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ note }),
+    body: JSON.stringify(
+      verifiedWithoutMercadoPago ? { note, verifiedWithoutMercadoPago } : { note },
+    ),
   });
   if (!response.ok) {
     throw await toApiError(response, 'No pudimos registrar la devolución. Probá de nuevo.');

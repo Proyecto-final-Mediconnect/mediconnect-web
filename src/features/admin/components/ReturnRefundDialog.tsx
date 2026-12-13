@@ -21,17 +21,24 @@ export function ReturnRefundDialog({
   const mark = useMarkRefundReturned();
   const [note, setNote] = useState('');
   const [touched, setTouched] = useState(false);
+  const [checked, setChecked] = useState(false);
   const fieldId = useId();
   const helpId = useId();
+  const checkHelpId = useId();
 
   const trimmed = note.trim();
   const tooShort = trimmed.length < MIN_SETTLEMENT_NOTE;
+  // Sin la cuenta del profesional no se puede consultar MercadoPago: lo
+  // confirma el administrador por fuera y queda en la auditoría.
+  const manualCheck = refund?.manualCheck ?? null;
+  const missingCheck = manualCheck !== null && !checked;
   const paciente = refund ? `${refund.patient.firstName} ${refund.patient.lastName}` : '';
 
   function cerrar() {
     mark.reset();
     setNote('');
     setTouched(false);
+    setChecked(false);
     onClose();
   }
 
@@ -45,9 +52,13 @@ export function ReturnRefundDialog({
       onCancel={cerrar}
       onConfirm={() => {
         setTouched(true);
-        if (!refund || tooShort) return;
+        if (!refund || tooShort || missingCheck) return;
         mark.mutate(
-          { id: refund.id, note: trimmed },
+          {
+            id: refund.id,
+            note: trimmed,
+            ...(manualCheck !== null && { verifiedWithoutMercadoPago: true }),
+          },
           {
             onSuccess: () => {
               onDone(`Registraste la devolución a ${paciente}.`, 'ok');
@@ -71,11 +82,38 @@ export function ReturnRefundDialog({
             al paciente. El reembolso sale de esta lista; la deuda del profesional sigue abajo hasta
             que se recupere.
           </p>
-          {refund.mercadopagoRefundId && (
+          {refund.mercadopagoRefundId && manualCheck === null && (
             <p className="mt-3 font-semibold text-tag-warm-ink">
               Este reembolso ya se había pedido en MercadoPago ({refund.mercadopagoRefundId}). Antes
               de transferir, verificá allá que no se haya acreditado.
             </p>
+          )}
+          {manualCheck !== null && (
+            <div className="mt-3 grid gap-1.5">
+              <p id={checkHelpId} className="font-semibold text-tag-warm-ink">
+                {manualCheck === 'VERIFICADO_EN_MERCADOPAGO'
+                  ? `El profesional ya no tiene la cuenta de MercadoPago vinculada y este reembolso ya se había pedido (${refund.mercadopagoRefundId ?? 'sin número'}): no podemos ver si se acreditó. Pedile que lo busque desde su cuenta antes de transferir.`
+                  : 'El profesional ya no tiene la cuenta de MercadoPago vinculada: no podemos ver si el paciente reclamó el pago a su banco. Si lo hizo, ya recuperó la plata. Preguntale antes de transferir.'}
+              </p>
+              <label className="flex items-start gap-2 text-sm text-ink">
+                <input
+                  type="checkbox"
+                  checked={checked}
+                  onChange={(e) => setChecked(e.target.checked)}
+                  aria-describedby={checkHelpId}
+                  aria-invalid={touched && missingCheck}
+                  className="mt-0.5 h-4 w-4 accent-brand"
+                />
+                {manualCheck === 'VERIFICADO_EN_MERCADOPAGO'
+                  ? 'Verifiqué que en MercadoPago figura rechazado o cancelado.'
+                  : 'El paciente me confirmó que no reclamó el pago a su banco.'}
+              </label>
+              {touched && missingCheck && (
+                <p className="text-xs text-danger">
+                  Confirmalo antes de registrar la devolución. Anotá en la nota cómo lo verificaste.
+                </p>
+              )}
+            </div>
           )}
           <div className="mt-4 grid gap-1.5">
             <label htmlFor={fieldId} className="text-sm font-semibold text-ink">
