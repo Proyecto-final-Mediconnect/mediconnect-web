@@ -5,6 +5,11 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Videoconsulta: cuando el profesional finaliza, el paciente sale de la sala y pasa a la pantalla
+  de cierre, en vez de quedar en el cartel en inglés de Daily.
+
 ### Added
 
 - Contracargos: en "Mis cobros" y en Recaudación un pago desconocido por el paciente aparece
