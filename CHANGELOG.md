@@ -11,6 +11,20 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
   como "Contracargo", con el monto tachado, neto 0 y una explicación, y los totales muestran
   cuánto se retuvo. Los avisos de contracargo de la campanita llevan a "Mis cobros" (profesional)
   y al detalle del profesional (administrador) (ENG-260).
+- Deudas: sección "Reembolsos para devolver a mano" con los reembolsos que MercadoPago no
+  pudo devolver, el mail y el teléfono del paciente, y el botón para registrar la devolución.
+  El aviso "Reembolso para devolver a mano" de la campanita lleva a esa sección. Si el
+  reembolso ya se había pedido en MercadoPago, la fila y el diálogo piden verificarlo allá
+  antes de transferir (ENG-261).
+- Avisos al instante en la campanita, por Supabase Realtime, y "Marcar todas como leídas". El contador hace un pulso corto cuando llega un aviso, salvo con `prefers-reduced-motion`. Si el socket no conecta, se sigue consultando cada minuto (ENG-264).
+
+### Changed
+
+- Cuenta de cobro: con turnos pagados con split que todavía se pueden cancelar, no se puede
+  desvincular ni cambiar la cuenta de MercadoPago, y la tarjeta explica por qué (ENG-261).
+- Turno cancelado del paciente: un reembolso que MercadoPago no pudo devolver dice que se
+  devuelve por transferencia y que le escribimos; una vez devuelto, "Te devolvimos $X por
+  transferencia" (ENG-261).
 
 ## [2.0.0] - 2026-12-12
 

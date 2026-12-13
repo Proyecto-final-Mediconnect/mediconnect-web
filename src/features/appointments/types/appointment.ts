@@ -131,6 +131,9 @@ export interface AppointmentEarnings {
 export interface AppointmentRefundState {
   amount: number;
   status: RefundOutcome;
+  /** ENG-261: MercadoPago no lo pudo devolver y MediConnect lo devolvió por
+   *  transferencia. Opcional: un backend anterior no lo manda. */
+  returnedManually?: boolean;
 }
 
 /** Qué pasó con el reembolso de una cancelación (ENG-65). */

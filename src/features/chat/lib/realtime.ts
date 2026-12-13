@@ -19,9 +19,9 @@ import type { ChatMessage } from '../types/chat';
  *
  * ## Carga diferida
  *
- * `supabase-js` se importa recién al abrir un chat: el resto de la web no lo
- * usa, y sumarlo al bundle principal lo haría más pesado para todas las
- * pantallas.
+ * `supabase-js` se importa recién cuando algo se suscribe (un chat abierto, o
+ * la campanita de avisos, ENG-264), en un chunk aparte: sumarlo al bundle
+ * principal haría más pesada la primera carga de todas las pantallas.
  *
  * ## Si no hay Realtime
  *
@@ -186,6 +186,50 @@ export function subscribeToInbox(onChange: () => void): () => void {
         if (status === 'SUBSCRIBED') onChange();
         else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
           console.warn(`[chat] bandeja en vivo: ${status}`);
+        }
+      });
+    stop = () => void supabase.removeChannel(channel);
+  });
+
+  return () => {
+    stopped = true;
+    stop();
+  };
+}
+
+/**
+ * Escucha los avisos in-app propios (ENG-264): uno nuevo, o uno marcado como
+ * leído desde otra pestaña. Es solo una señal: el evento no trae el contenido
+ * del aviso (el grant de `notifications` es por columna), así que quien escucha
+ * vuelve a pedir la bandeja al backend. Sin `filter`: quien decide qué llega es
+ * la política RLS, que solo deja pasar las filas in-app del usuario.
+ */
+export function subscribeToNotifications(onChange: () => void): () => void {
+  if (!isRealtimeConfigured()) return () => {};
+  let stopped = false;
+  let stop = () => {};
+
+  void realtimeClient().then(async (supabase) => {
+    if (stopped || !supabase) return;
+    await authorized(supabase);
+    if (stopped) return;
+    const channel = supabase
+      .channel('notifications')
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'notifications' },
+        onChange,
+      )
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'notifications' },
+        onChange,
+      )
+      // Al (re)unirse se refresca: lo que llegó con el socket caído no se reenvía.
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') onChange();
+        else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          console.warn(`[avisos] en vivo: ${status}`);
         }
       });
     stop = () => void supabase.removeChannel(channel);

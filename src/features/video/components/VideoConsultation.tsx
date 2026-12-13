@@ -6,10 +6,12 @@ import { useMyAppointments } from '../../appointments/hooks/useAppointments';
 import { counterpartOf } from '../../appointments/lib/myAppointments';
 import { useSession } from '../../auth/hooks/useSession';
 import { ConsultationClosing } from '../../reviews/components/ConsultationClosing';
+import { useRecordingConsent } from '../hooks/useRecordingConsent';
 import { useVideoConsultationAccess } from '../hooks/useVideoConsultation';
 import { joinStateOf } from '../lib/joinWindow';
 import { ConsultationEvolution } from './ConsultationEvolution';
 import { LiveConsultation } from './LiveConsultation';
+import { RecordingConsent } from './RecordingConsent';
 import { WaitingRoom } from './WaitingRoom';
 
 /**
@@ -72,7 +74,16 @@ export function VideoConsultation({ appointmentId }: VideoConsultationProps) {
   // hacía que llegar temprano generara un 409.
   const habilitado = !appointments.isPending && (ventana === null || ventana.kind === 'OPEN');
 
-  const { estado, reintentar } = useVideoConsultationAccess(appointmentId, habilitado);
+  // El paciente decide sobre la grabación antes de que se pida la sala (ENG-125).
+  const consent = useRecordingConsent(
+    appointmentId,
+    habilitado && appointment !== null && appointment.patient?.id === user?.id,
+  );
+
+  const { estado, reintentar } = useVideoConsultationAccess(
+    appointmentId,
+    habilitado && !consent.checking && !consent.ask,
+  );
 
   const [fase, setFase] = useState<Fase>('CURSO');
 
@@ -147,6 +158,17 @@ export function VideoConsultation({ appointmentId }: VideoConsultationProps) {
         El turno está {appointment.status === 'CANCELADO' ? 'cancelado' : 'sin vigencia'}, así que
         no hay sala que abrir.
       </Aviso>
+    );
+  }
+
+  if (consent.ask && !adentro) {
+    return (
+      <RecordingConsent
+        consent={consent.ask}
+        pending={consent.pending}
+        error={consent.error}
+        onDecide={consent.decide}
+      />
     );
   }
 

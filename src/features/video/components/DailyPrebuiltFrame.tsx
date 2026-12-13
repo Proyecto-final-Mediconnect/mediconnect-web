@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { DailyCall } from '@daily-co/daily-js';
+import { callStateFrom, type CallState, type Participant } from '../lib/callState';
 import { splitRoomUrl } from '../lib/splitRoomUrl';
 
 /**
@@ -18,7 +19,33 @@ import { splitRoomUrl } from '../lib/splitRoomUrl';
  * el resto de la web no la usa.
  */
 
+export type { CallState };
+
+const CALL_EVENTS = [
+  'joined-meeting',
+  'participant-joined',
+  'participant-updated',
+  'participant-left',
+  'left-meeting',
+  'selected-devices-updated',
+] as const;
+
+/** Avisa quién está en la sala y cómo está el micrófono propio (ENG-125). */
+function watchCall(frame: DailyCall, notify: (state: CallState) => void) {
+  const report = async () => {
+    const participants = (frame.participants?.() ?? {}) as Record<string, Participant>;
+    const devices = await frame.getInputDevices?.().catch(() => null);
+    const mic = devices?.mic as { label?: string } | undefined;
+    notify({
+      ...callStateFrom(participants, frame.meetingState?.() === 'joined-meeting'),
+      micLabel: mic?.label || null,
+    });
+  };
+  CALL_EVENTS.forEach((event) => frame.on?.(event, () => void report()));
+}
+
 type DailyPrebuiltFrameProps = {
+  onCallState?: (state: CallState) => void;
   /** URL de la sala **con** el meeting token (`?t=...`): la sala es privada. */
   roomUrl: string;
   /** Se usa como `title` del iframe — es lo que anuncian los lectores de pantalla. */
@@ -39,7 +66,11 @@ function destroyFrame(frame: DailyCall) {
     .catch(() => {});
 }
 
-export function DailyPrebuiltFrame({ roomUrl, title }: DailyPrebuiltFrameProps) {
+export function DailyPrebuiltFrame({ roomUrl, title, onCallState }: DailyPrebuiltFrameProps) {
+  const onCallStateRef = useRef(onCallState);
+  useEffect(() => {
+    onCallStateRef.current = onCallState;
+  }, [onCallState]);
   const container = useRef<HTMLDivElement>(null);
   const frameRef = useRef<DailyCall | null>(null);
   const titleRef = useRef(title);
@@ -82,6 +113,7 @@ export function DailyPrebuiltFrame({ roomUrl, title }: DailyPrebuiltFrameProps) 
         });
         frameRef.current = frame;
         frame.iframe()?.setAttribute('title', titleRef.current);
+        watchCall(frame, (state) => onCallStateRef.current?.(state));
 
         await frame.join({ url, token });
       })

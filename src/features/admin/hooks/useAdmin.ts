@@ -1,6 +1,11 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { PUBLIC_CONFIG_KEY } from '../../../shared/config/publicConfig';
-import { getAdminDebts, settleAdminDebt } from '../api/adminDebtsApi';
+import {
+  getAdminDebts,
+  getManualRefunds,
+  markManualRefundReturned,
+  settleAdminDebt,
+} from '../api/adminDebtsApi';
 import { getAdminEarnings } from '../api/adminEarningsApi';
 import { getReconciliationIssues } from '../api/adminReconciliationApi';
 import {
@@ -9,6 +14,9 @@ import {
   type PlatformSettingsValues,
 } from '../api/adminSettingsApi';
 import {
+  checkLicenseRegistry,
+  dismissLicenseReview,
+  getLicenseReviews,
   changeAccountStatus,
   decideLicense,
   getAdminProfessional,
@@ -48,6 +56,23 @@ export function useSettleDebt() {
   });
 }
 
+const MANUAL_REFUNDS_KEY = ['admin', 'manual-refunds'] as const;
+
+/** Reembolsos que hay que devolverle al paciente por fuera (ENG-261). */
+export function useManualRefunds() {
+  return useQuery({ queryKey: MANUAL_REFUNDS_KEY, queryFn: getManualRefunds });
+}
+
+/** Registrar que ya se le devolvió al paciente. */
+export function useMarkRefundReturned() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { id: string; note: string }) =>
+      markManualRefundReturned(input.id, input.note),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: MANUAL_REFUNDS_KEY }),
+  });
+}
+
 /** El administrador que entra al panel (ENG-240). */
 export function useAdminProfile() {
   return useQuery({
@@ -76,6 +101,34 @@ export function useDecideLicense() {
     mutationFn: (input: { professionalId: string; decision: LicenseDecision; reason?: string }) =>
       decideLicense(input.professionalId, input.decision, input.reason),
     onSettled: () => queryClient.invalidateQueries({ queryKey: LICENSES_KEY }),
+  });
+}
+
+/**
+ * Vuelve a consultar la matrícula en el REFEPS (ENG-244). Al terminar se vuelve
+ * a pedir la cola, que trae el resultado nuevo.
+ */
+export function useCheckLicenseRegistry() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: checkLicenseRegistry,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: LICENSES_KEY }),
+  });
+}
+
+const REVIEWS_KEY = ['admin', 'license-reviews'] as const;
+
+/** Las matrículas validadas a revisar (ENG-245). */
+export function useLicenseReviews() {
+  return useQuery({ queryKey: REVIEWS_KEY, queryFn: getLicenseReviews, retry: false });
+}
+
+/** "Ya lo revisé": sale de la lista y la matrícula sigue validada. */
+export function useDismissLicenseReview() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: dismissLicenseReview,
+    onSettled: () => queryClient.invalidateQueries({ queryKey: REVIEWS_KEY }),
   });
 }
 
