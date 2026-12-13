@@ -247,4 +247,60 @@ describe('Reembolsos para devolver a mano', () => {
     const post = spy.mock.calls.find(([url]) => String(url).includes('/r-1/returned'));
     expect(JSON.parse(String(post?.[1]?.body))).toEqual({ note: 'Transferencia del 14/12' });
   });
+
+  it('test_should_require_patient_confirmation_given_professional_without_account', async () => {
+    const user = userEvent.setup();
+    const spy = renderPage(
+      () => json([VIGENTE]),
+      undefined,
+      () => json([{ ...REEMBOLSO, manualCheck: 'CONFIRMADO_CON_EL_PACIENTE' }]),
+    );
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Registrar devolución a Lucía Pérez' }),
+    );
+    const dialog = screen.getByRole('dialog');
+    await user.type(within(dialog).getByLabelText('Nota'), 'Transferencia del 14/12');
+    await user.click(within(dialog).getByRole('button', { name: 'Registrar devolución' }));
+
+    expect(within(dialog).getByText(/Confirmalo antes de registrar/)).toBeVisible();
+    expect(spy.mock.calls.some(([url]) => String(url).includes('/returned'))).toBe(false);
+
+    await user.click(
+      within(dialog).getByRole('checkbox', {
+        name: 'El paciente me confirmó que no reclamó el pago a su banco.',
+      }),
+    );
+    await user.click(within(dialog).getByRole('button', { name: 'Registrar devolución' }));
+
+    expect(await screen.findByText('Registraste la devolución a Lucía Pérez.')).toBeVisible();
+    const post = spy.mock.calls.find(([url]) => String(url).includes('/r-1/returned'));
+    expect(JSON.parse(String(post?.[1]?.body))).toEqual({
+      note: 'Transferencia del 14/12',
+      verifiedWithoutMercadoPago: true,
+    });
+  });
+
+  it('test_should_ask_to_verify_in_mp_given_requested_refund_without_account', async () => {
+    const user = userEvent.setup();
+    renderPage(
+      () => json([VIGENTE]),
+      undefined,
+      () =>
+        json([
+          { ...REEMBOLSO, mercadopagoRefundId: '9001', manualCheck: 'VERIFICADO_EN_MERCADOPAGO' },
+        ]),
+    );
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Registrar devolución a Lucía Pérez' }),
+    );
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByText(/Pedile que lo busque desde su cuenta/)).toBeVisible();
+    expect(
+      within(dialog).getByRole('checkbox', {
+        name: 'Verifiqué que en MercadoPago figura rechazado o cancelado.',
+      }),
+    ).not.toBeChecked();
+  });
 });

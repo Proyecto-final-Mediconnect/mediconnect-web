@@ -216,6 +216,12 @@ function Reembolsos({
                         transferir: lo puede acreditar igual.
                       </p>
                     )}
+                    {r.manualCheck === 'CONFIRMADO_CON_EL_PACIENTE' && (
+                      <p className="mt-1 font-semibold text-tag-warm-ink">
+                        Sin la cuenta del profesional: confirmá con el paciente que no reclamó el
+                        pago a su banco.
+                      </p>
+                    )}
                   </td>
                   <td className="whitespace-nowrap px-5 py-3 text-right">
                     <Button
