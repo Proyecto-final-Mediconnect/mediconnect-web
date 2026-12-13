@@ -1,7 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useNow } from '../../../shared/hooks/useNow';
-import { useMarkNotificationRead, useMyNotifications } from '../hooks/useNotifications';
+import {
+  useLiveNotifications,
+  useMarkAllNotificationsRead,
+  useMarkNotificationRead,
+  useMyNotifications,
+} from '../hooks/useNotifications';
 import { relativeTime } from '../lib/relativeTime';
 import { NotificationIcon } from './NotificationIcon';
 
@@ -14,6 +19,10 @@ import { NotificationIcon } from './NotificationIcon';
  *
  * Tocar un aviso lo marca como leído. El de un mensaje nuevo (ENG-70) además
  * lleva al chat; los de turnos no navegan: el texto ya dice qué pasó y con quién.
+ *
+ * ENG-264: los avisos llegan al instante por Realtime, el contador hace un pulso
+ * corto cuando sube (sin animación con `prefers-reduced-motion`) y "Marcar todas
+ * como leídas" deja el contador en 0.
  */
 export function NotificationsBell() {
   const [open, setOpen] = useState(false);
@@ -22,11 +31,27 @@ export function NotificationsBell() {
   const now = useNow(60_000);
   const inbox = useMyNotifications();
   const markRead = useMarkNotificationRead();
+  const markAll = useMarkAllNotificationsRead();
   const navigate = useNavigate();
+  useLiveNotifications();
 
   // Una respuesta con otra forma (un 200 que no es la bandeja) no rompe el shell.
   const notifications = Array.isArray(inbox.data?.notifications) ? inbox.data.notifications : [];
   const unread = typeof inbox.data?.unreadCount === 'number' ? inbox.data.unreadCount : 0;
+
+  // El pulso del contador: solo cuando sube (llegó un aviso), no al cargar ni al
+  // leer. Cambiar la `key` vuelve a montar el número y reinicia la animación.
+  const previousUnread = useRef<number | null>(null);
+  const [pulse, setPulse] = useState(0);
+  const [announcement, setAnnouncement] = useState('');
+  useEffect(() => {
+    const before = previousUnread.current;
+    previousUnread.current = unread;
+    if (before !== null && unread > before) {
+      setPulse((p) => p + 1);
+      setAnnouncement(unread === 1 ? 'Tenés un aviso nuevo.' : `Tenés ${unread} avisos sin leer.`);
+    }
+  }, [unread]);
 
   // Se cierra con Escape o tocando afuera, como cualquier menú desplegable.
   useEffect(() => {
@@ -49,6 +74,9 @@ export function NotificationsBell() {
 
   return (
     <div ref={rootRef} className="relative">
+      <span aria-live="polite" className="sr-only">
+        {announcement}
+      </span>
       <button
         type="button"
         aria-label={label}
@@ -60,8 +88,9 @@ export function NotificationsBell() {
         <IconBell />
         {unread > 0 && (
           <span
+            key={pulse}
             aria-hidden="true"
-            className="absolute right-1 top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-danger px-1 text-[10px] font-bold leading-none text-white"
+            className={`${pulse > 0 ? 'aviso-nuevo ' : ''}absolute right-1 top-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-danger px-1 text-[10px] font-bold leading-none text-white`}
           >
             {unread > 9 ? '9+' : unread}
           </span>
@@ -75,9 +104,22 @@ export function NotificationsBell() {
           aria-label="Avisos"
           className="absolute right-0 top-full z-40 mt-2 w-[360px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-[14px] border border-line bg-white shadow-[0_18px_40px_rgba(4,29,40,0.18)]"
         >
-          <p className="border-b border-line px-5 py-3.5 text-[15px] font-bold text-brand-deep">
-            Avisos
-          </p>
+          <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
+            <p className="text-[15px] font-bold text-brand-deep">Avisos</p>
+            <button
+              type="button"
+              onClick={() => markAll.mutate()}
+              disabled={unread === 0 || markAll.isPending}
+              className="text-[13px] font-semibold text-brand-hover hover:underline disabled:cursor-default disabled:text-muted disabled:no-underline"
+            >
+              Marcar todas como leídas
+            </button>
+          </div>
+          {markAll.isError && (
+            <p role="alert" className="border-b border-line px-5 py-2 text-[13px] text-danger">
+              {markAll.error.message}
+            </p>
+          )}
 
           {inbox.isPending ? (
             <p role="status" className="px-5 py-6 text-sm text-muted">

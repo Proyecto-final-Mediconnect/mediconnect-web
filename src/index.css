@@ -172,8 +172,24 @@ body {
 .confirmado-check {
   animation: confirmado-check 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
+/* El contador de la campanita cuando llega un aviso (ENG-264). */
+@keyframes aviso-nuevo {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.35);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.aviso-nuevo {
+  animation: aviso-nuevo 360ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
 @media (prefers-reduced-motion: reduce) {
-  .confirmado-check {
+  .confirmado-check,
+  .aviso-nuevo {
     animation: none;
   }
 }
