@@ -36,6 +36,28 @@ function stringAt(source: unknown, key: string): string | null {
   return typeof value === 'string' && value.length > 0 ? value : null;
 }
 
+/** La extensión FHIR con la que el backend marca lo redactado con IA (ENG-214). */
+export const AI_ASSISTED_EXTENSION = 'urn:mediconnect:fhir:extension:ai-assisted';
+
+/**
+ * Si la entrada salió de un resumen con IA que el profesional revisó y aceptó
+ * (ENG-214). La marca va dentro del recurso, así que entra al hash: no se puede
+ * sacar ni poner después.
+ */
+export function isAiAssisted(entry: ClinicalEntry): boolean {
+  const content = entry.content;
+  if (typeof content !== 'object' || content === null) return false;
+  const extension = (content as Record<string, unknown>).extension;
+  if (!Array.isArray(extension)) return false;
+  return extension.some(
+    (item) =>
+      typeof item === 'object' &&
+      item !== null &&
+      (item as Record<string, unknown>).url === AI_ASSISTED_EXTENSION &&
+      (item as Record<string, unknown>).valueBoolean === true,
+  );
+}
+
 export function readEntry(entry: ClinicalEntry): ReadableEntry {
   const content = entry.content;
 

@@ -24,3 +24,16 @@ export function CorrectedChip() {
     </span>
   );
 }
+
+/**
+ * La entrada salió de un resumen con IA que el profesional revisó y aceptó
+ * (ENG-214). Lo firma igual el profesional: la marca solo deja constancia.
+ */
+export function AiAssistedChip() {
+  return (
+    <span className="inline-flex flex-none items-center gap-1.5 rounded-full bg-surface-teal px-2.5 py-1 text-xs font-semibold text-brand-deep">
+      <span aria-hidden="true" className="size-1.5 rounded-full bg-brand" />
+      Asistida por IA
+    </span>
+  );
+}

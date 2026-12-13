@@ -102,6 +102,11 @@ export function NotificationsBell() {
                         if (n.conversationId) {
                           setOpen(false);
                           navigate(`/mensajes/${n.conversationId}`);
+                        } else if (n.consultationId) {
+                          // ENG-214: el resumen con IA está listo; se revisa
+                          // antes de que entre a la historia clínica.
+                          setOpen(false);
+                          navigate(`/consultas/${n.consultationId}/resumen-ia`);
                         } else if (n.type === 'MEDIPASS_ACCESO') {
                           // Alguien abrió el MediPass (ENG-177): se va a donde
                           // se ve quién está mirando y se le puede cortar.
