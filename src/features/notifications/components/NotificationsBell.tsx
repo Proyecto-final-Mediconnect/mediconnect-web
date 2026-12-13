@@ -44,14 +44,18 @@ export function NotificationsBell() {
   const previousUnread = useRef<number | null>(null);
   const [pulse, setPulse] = useState(0);
   const [announcement, setAnnouncement] = useState('');
+  const loaded = inbox.data !== undefined;
   useEffect(() => {
+    // Mientras carga, `unread` vale 0: tomarlo como base haría pulsar y anunciar
+    // los avisos que ya había apenas llega la primera respuesta.
+    if (!loaded) return;
     const before = previousUnread.current;
     previousUnread.current = unread;
     if (before !== null && unread > before) {
       setPulse((p) => p + 1);
       setAnnouncement(unread === 1 ? 'Tenés un aviso nuevo.' : `Tenés ${unread} avisos sin leer.`);
     }
-  }, [unread]);
+  }, [loaded, unread]);
 
   // Se cierra con Escape o tocando afuera, como cualquier menú desplegable.
   useEffect(() => {

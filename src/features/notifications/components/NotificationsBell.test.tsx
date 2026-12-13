@@ -397,6 +397,19 @@ describe('NotificationsBell', () => {
       expect(screen.getByText('Tenés 2 avisos sin leer.')).toBeInTheDocument();
     });
 
+    it('al cargar con avisos sin leer no pulsa ni anuncia nada', async () => {
+      renderBell({
+        ...INBOX,
+        unreadCount: 2,
+        notifications: INBOX.notifications.map((n) => ({ ...n, readAt: null })),
+      });
+
+      const bell = await screen.findByRole('button', { name: 'Avisos, 2 sin leer' });
+
+      expect(screen.queryByText(/Tenés/)).not.toBeInTheDocument();
+      expect(bell.querySelector('.aviso-nuevo')).toBeNull();
+    });
+
     it('"Marcar todas como leídas" deja el contador en 0', async () => {
       const user = userEvent.setup();
       const fetchMock = renderBell({
