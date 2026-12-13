@@ -7,6 +7,8 @@ export interface InAppNotification {
   conversationId?: string | null;
   /** Profesional de un aviso al admin de su cuenta de MercadoPago (ENG-259): tocarlo lleva a su detalle. */
   professionalId?: string | null;
+  /** Consulta de un aviso de resumen con IA listo (ENG-214): tocarlo lleva a revisarlo. */
+  consultationId?: string;
   title: string;
   body: string;
   /** ISO-8601. */

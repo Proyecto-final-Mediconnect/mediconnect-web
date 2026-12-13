@@ -71,6 +71,10 @@ const AdminProfessionalDetailPage = lazy(() =>
 const AdminProfessionalsPage = lazy(() =>
   import('./pages/AdminProfessionalsPage').then((m) => ({ default: m.AdminProfessionalsPage })),
 );
+// La revisión del resumen con IA (ENG-214) se abre solo desde su aviso.
+const AiSummaryPage = lazy(() =>
+  import('./pages/AiSummaryPage').then((m) => ({ default: m.AiSummaryPage })),
+);
 const VideoConsultationPage = lazy(() =>
   import('./pages/VideoConsultationPage').then((m) => ({ default: m.VideoConsultationPage })),
 );
@@ -372,6 +376,18 @@ function App() {
           <RequireAuth allow={['PACIENTE', 'PROFESIONAL']}>
             <LazyRoute title="Videoconsulta">
               <VideoConsultationPage />
+            </LazyRoute>
+          </RequireAuth>
+        }
+      />
+      {/* Revisión del resumen con IA de una consulta (ENG-214). Se llega desde
+          el aviso de la campanita. Que la consulta sea suya lo valida el backend. */}
+      <Route
+        path="/consultas/:consultationId/resumen-ia"
+        element={
+          <RequireAuth allow={['PROFESIONAL']}>
+            <LazyRoute title="Resumen de la consulta">
+              <AiSummaryPage />
             </LazyRoute>
           </RequireAuth>
         }

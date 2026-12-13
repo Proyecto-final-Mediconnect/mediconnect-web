@@ -75,6 +75,10 @@ function renderBell(initial: InAppInbox = INBOX) {
           <Route path="/paciente" element={<NotificationsBell />} />
           <Route path="/mensajes/:conversationId" element={<p>Pantalla del chat</p>} />
           <Route path="/medipass" element={<p>Pantalla del MediPass</p>} />
+          <Route
+            path="/consultas/:consultationId/resumen-ia"
+            element={<p>Pantalla del resumen con IA</p>}
+          />
           <Route path="/profesional/cobros" element={<p>Pantalla de Mis cobros</p>} />
           <Route
             path="/admin/profesionales/:professionalId"
@@ -161,6 +165,30 @@ describe('NotificationsBell', () => {
     await user.click(screen.getByRole('button', { name: /^Sin leer: Abrieron tu MediPass/ }));
 
     expect(await screen.findByText('Pantalla del MediPass')).toBeInTheDocument();
+  });
+
+  it('test_should_open_ai_summary_review_given_summary_ready_notice', async () => {
+    const user = userEvent.setup();
+    renderBell({
+      unreadCount: 1,
+      notifications: [
+        {
+          id: 'n-ia',
+          type: 'RESUMEN_IA_LISTO',
+          appointmentId: null,
+          consultationId: '33333333-3333-4333-8333-333333333333',
+          title: 'Resumen listo para revisar',
+          body: 'El resumen de tu consulta con Julián Pérez está listo.',
+          createdAt: new Date().toISOString(),
+          readAt: null,
+        },
+      ],
+    });
+
+    await user.click(await screen.findByRole('button', { name: 'Avisos, 1 sin leer' }));
+    await user.click(screen.getByRole('button', { name: /^Sin leer: Resumen listo para revisar/ }));
+
+    expect(await screen.findByText('Pantalla del resumen con IA')).toBeInTheDocument();
   });
 
   it('el aviso de la cuenta de MercadoPago lleva a Mis cobros (ENG-257)', async () => {
