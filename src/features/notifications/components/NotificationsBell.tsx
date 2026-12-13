@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useNow } from '../../../shared/hooks/useNow';
 import {
   useLiveNotifications,
@@ -7,8 +7,10 @@ import {
   useMarkNotificationRead,
   useMyNotifications,
 } from '../hooks/useNotifications';
+import { useSummaryReadyAlert } from '../hooks/useSummaryReadyAlert';
 import { relativeTime } from '../lib/relativeTime';
 import { NotificationIcon } from './NotificationIcon';
+import { SummaryReadyAlert } from './SummaryReadyAlert';
 
 /**
  * La campanita de avisos del shell privado (ENG-69).
@@ -23,6 +25,9 @@ import { NotificationIcon } from './NotificationIcon';
  * ENG-264: los avisos llegan al instante por Realtime, el contador hace un pulso
  * corto cuando sube (sin animación con `prefers-reduced-motion`) y "Marcar todas
  * como leídas" deja el contador en 0.
+ *
+ * ENG-214: cuando llega un resumen con IA listo, además aparece un cartel en
+ * cualquier pantalla con "Revisar el resumen".
  */
 export function NotificationsBell() {
   const [open, setOpen] = useState(false);
@@ -33,6 +38,7 @@ export function NotificationsBell() {
   const markRead = useMarkNotificationRead();
   const markAll = useMarkAllNotificationsRead();
   const navigate = useNavigate();
+  const location = useLocation();
   useLiveNotifications();
 
   // Una respuesta con otra forma (un 200 que no es la bandeja) no rompe el shell.
@@ -45,6 +51,7 @@ export function NotificationsBell() {
   const [pulse, setPulse] = useState(0);
   const [announcement, setAnnouncement] = useState('');
   const loaded = inbox.data !== undefined;
+  const summaryReady = useSummaryReadyAlert(notifications, loaded, location.pathname);
   useEffect(() => {
     // Mientras carga, `unread` vale 0: tomarlo como base haría pulsar y anunciar
     // los avisos que ya había apenas llega la primera respuesta.
@@ -78,6 +85,18 @@ export function NotificationsBell() {
 
   return (
     <div ref={rootRef} className="relative">
+      {summaryReady.alert && (
+        <SummaryReadyAlert
+          notification={summaryReady.alert}
+          onClose={summaryReady.dismiss}
+          onReview={() => {
+            const n = summaryReady.alert!;
+            summaryReady.dismiss();
+            markRead.mutate(n.id);
+            navigate(`/consultas/${n.consultationId}/resumen-ia`);
+          }}
+        />
+      )}
       <span aria-live="polite" className="sr-only">
         {announcement}
       </span>
