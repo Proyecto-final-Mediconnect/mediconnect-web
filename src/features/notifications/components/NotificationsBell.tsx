@@ -117,7 +117,15 @@ export function NotificationsBell() {
                           // "Mis cobros" se ve el estado y se vuelve a vincular.
                           setOpen(false);
                           navigate('/profesional/cobros');
-                        } else if (n.type === 'CUENTA_MERCADOPAGO_ADMIN') {
+                        } else if (n.type === 'CONTRACARGO') {
+                          // ENG-260: al profesional, un paciente desconoció un
+                          // pago; en "Mis cobros" se ve el contracargo.
+                          setOpen(false);
+                          navigate('/profesional/cobros');
+                        } else if (
+                          n.type === 'CUENTA_MERCADOPAGO_ADMIN' ||
+                          n.type === 'CONTRACARGO_ADMIN'
+                        ) {
                           // ENG-259: al admin, la cuenta de cobro de un
                           // profesional dejó de servir; va a su detalle. Si el
                           // aviso resume varias cuentas, no hay uno solo: va

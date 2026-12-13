@@ -1,5 +1,11 @@
 /** Espeja `GET /professionals/me/earnings` (ENG-194). */
-export type EarningState = 'COBRADO' | 'REEMBOLSO_PARCIAL' | 'REEMBOLSADO' | 'REEMBOLSO_PENDIENTE';
+export type EarningState =
+  | 'COBRADO'
+  | 'REEMBOLSO_PARCIAL'
+  | 'REEMBOLSADO'
+  | 'REEMBOLSO_PENDIENTE'
+  /** ENG-260: el paciente desconoció el pago y MercadoPago retuvo el monto. */
+  | 'CONTRACARGO';
 
 /** Dónde está la plata (ENG-213): retenida por MercadoPago, disponible o sin dato. */
 export type ReleaseState = 'A_LIBERAR' | 'LIBERADO' | 'SIN_DATO';
@@ -13,6 +19,8 @@ export interface EarningRow {
   amount: number;
   refunded: number;
   refundPending: number;
+  /** ENG-260: lo que MercadoPago retuvo por un contracargo. Opcional: un backend anterior no lo manda. */
+  chargedBack?: number;
   /** `null` en los pagos anteriores a la comisión. */
   commissionPercent: number | null;
   commission: number | null;
@@ -30,6 +38,8 @@ export interface EarningRow {
 export interface EarningsTotals {
   cobrado: number;
   reembolsado: number;
+  /** ENG-260: lo retenido por contracargos. Opcional: un backend anterior no lo manda. */
+  contracargos?: number;
   comision: number;
   costoMercadoPago: number;
   deudaRecuperada: number;

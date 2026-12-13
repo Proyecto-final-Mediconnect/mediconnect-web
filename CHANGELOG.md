@@ -3,6 +3,15 @@
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [Unreleased]
+
+### Added
+
+- Contracargos: en "Mis cobros" y en Recaudación un pago desconocido por el paciente aparece
+  como "Contracargo", con el monto tachado, neto 0 y una explicación, y los totales muestran
+  cuánto se retuvo. Los avisos de contracargo de la campanita llevan a "Mis cobros" (profesional)
+  y al detalle del profesional (administrador) (ENG-260).
+
 ## [2.0.0] - 2026-12-12
 
 Primera entrada del archivo: resume todo lo que hay en la web a esta versión,

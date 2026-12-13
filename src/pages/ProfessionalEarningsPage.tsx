@@ -26,6 +26,7 @@ const TONOS = {
   ok: 'bg-surface-teal text-brand-hover',
   warn: 'bg-tag-warm text-tag-warm-ink',
   neutral: 'bg-line-soft text-muted',
+  bad: 'bg-danger/10 text-danger',
 } as const;
 
 const SELECT =
@@ -268,11 +269,14 @@ function Contenido({
         <Total
           etiqueta="Reembolsado"
           valor={precio(totals.reembolsado)}
-          detalle={
+          detalle={[
             totals.pendiente > 0
               ? `${precio(totals.pendiente)} pendiente de devolver`
-              : 'Devuelto a pacientes'
-          }
+              : 'Devuelto a pacientes',
+            totals.contracargos ? `${precio(totals.contracargos)} en contracargos` : null,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
         />
         <Total
           etiqueta="Comisión y costos"
@@ -339,7 +343,13 @@ function Contenido({
                         {formatDate(fila.date)} · {fila.startTime}
                       </td>
                       <td className="px-5 py-3 font-semibold text-brand-deep">{fila.patient}</td>
-                      <td className="px-5 py-3 text-right text-ink">{precio(fila.amount)}</td>
+                      <td
+                        className={`px-5 py-3 text-right ${
+                          fila.state === 'CONTRACARGO' ? 'text-muted line-through' : 'text-ink'
+                        }`}
+                      >
+                        {precio(fila.amount)}
+                      </td>
                       <td className="px-5 py-3 text-right text-muted">
                         {fila.refunded > 0 ? `− ${precio(fila.refunded)}` : '—'}
                       </td>
@@ -379,8 +389,15 @@ function Contenido({
                         >
                           {chip.label}
                         </span>
-                        {liberacion && (
-                          <span className="mt-1 block text-[11px] text-muted">{liberacion}</span>
+                        {fila.state === 'CONTRACARGO' ? (
+                          <span className="mt-1 block max-w-[220px] whitespace-normal text-[11px] text-muted">
+                            El paciente desconoció el pago ante su banco. MercadoPago retuvo el
+                            monto.
+                          </span>
+                        ) : (
+                          liberacion && (
+                            <span className="mt-1 block text-[11px] text-muted">{liberacion}</span>
+                          )
                         )}
                       </td>
                     </tr>

@@ -165,6 +165,30 @@ describe('ProfessionalEarningsPage (ENG-194)', () => {
     expect(within(fila).getByText('Sin informar')).toBeVisible();
   });
 
+  it('test_should_show_chargeback_status_given_charged_back_payment', async () => {
+    const conContracargo = {
+      ...COBROS,
+      totals: { ...COBROS.totals, contracargos: 18000 },
+      rows: [
+        {
+          ...COBROS.rows[1],
+          state: 'CONTRACARGO',
+          chargedBack: 18000,
+          commission: 0,
+          mercadopagoFee: 0,
+          net: 0,
+        },
+      ],
+    };
+    renderPage(() => json(conContracargo));
+
+    const fila = (await screen.findByRole('cell', { name: 'Marina Quiroga' })).closest('tr')!;
+    expect(within(fila).getByText('Contracargo')).toHaveClass('text-danger');
+    expect(within(fila).getByText(/desconoció el pago ante su banco/)).toBeVisible();
+    expect(within(fila).getByText(/^\$\s?18\.000$/)).toHaveClass('line-through');
+    expect(screen.getByText(/en contracargos/)).toBeVisible();
+  });
+
   it('test_should_warn_about_debt_and_delist_date_given_open_debt', async () => {
     renderPage(() => json(COBROS), {
       totalBalance: 4500,
