@@ -7,6 +7,10 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Added
 
+- Contracargos: en "Mis cobros" y en Recaudación un pago desconocido por el paciente aparece
+  como "Contracargo", con el monto tachado, neto 0 y una explicación, y los totales muestran
+  cuánto se retuvo. Los avisos de contracargo de la campanita llevan a "Mis cobros" (profesional)
+  y al detalle del profesional (administrador) (ENG-260).
 - Deudas: sección "Reembolsos para devolver a mano" con los reembolsos que MercadoPago no
   pudo devolver, el mail y el teléfono del paciente, y el botón para registrar la devolución.
   El aviso "Reembolso para devolver a mano" de la campanita lleva a esa sección. Si el

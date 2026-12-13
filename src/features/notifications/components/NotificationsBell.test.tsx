@@ -300,6 +300,55 @@ describe('NotificationsBell', () => {
     expect(await screen.findByText('Listado de profesionales')).toBeInTheDocument();
   });
 
+  it('test_should_go_to_earnings_given_professional_chargeback_notice', async () => {
+    const user = userEvent.setup();
+    renderBell({
+      unreadCount: 1,
+      notifications: [
+        {
+          id: 'n-contracargo',
+          type: 'CONTRACARGO',
+          appointmentId: 'turno-1',
+          title: 'Un paciente desconoció un pago',
+          body: 'Lucía Pérez desconoció ante su banco el pago de $ 18.000.',
+          createdAt: new Date().toISOString(),
+          readAt: null,
+        },
+      ],
+    });
+
+    await user.click(await screen.findByRole('button', { name: 'Avisos, 1 sin leer' }));
+    await user.click(
+      screen.getByRole('button', { name: /^Sin leer: Un paciente desconoció un pago/ }),
+    );
+
+    expect(await screen.findByText('Pantalla de Mis cobros')).toBeInTheDocument();
+  });
+
+  it('test_should_go_to_professional_given_admin_chargeback_notice', async () => {
+    const user = userEvent.setup();
+    renderBell({
+      unreadCount: 1,
+      notifications: [
+        {
+          id: 'n-contracargo-admin',
+          type: 'CONTRACARGO_ADMIN',
+          appointmentId: null,
+          professionalId: 'pro-1',
+          title: 'Contracargo de un pago',
+          body: 'Lucía Pérez desconoció ante su banco el pago de $ 18.000.',
+          createdAt: new Date().toISOString(),
+          readAt: null,
+        },
+      ],
+    });
+
+    await user.click(await screen.findByRole('button', { name: 'Avisos, 1 sin leer' }));
+    await user.click(screen.getByRole('button', { name: /^Sin leer: Contracargo de un pago/ }));
+
+    expect(await screen.findByText('Detalle del profesional pro-1')).toBeInTheDocument();
+  });
+
   it('test_should_go_to_debts_given_manual_refund_notice_with_appointment', async () => {
     const user = userEvent.setup();
     renderBell({

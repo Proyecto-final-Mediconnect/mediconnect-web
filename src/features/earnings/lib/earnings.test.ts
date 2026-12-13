@@ -30,6 +30,11 @@ describe('Mis cobros: el mes (ENG-194)', () => {
     const fila = { state: 'REEMBOLSO_PARCIAL', refundPercent: 50 } as EarningRow;
     expect(earningChip(fila)).toEqual({ label: 'Reembolsado 50 %', tone: 'warn' });
   });
+
+  it('test_should_mark_chargeback_as_bad_given_charged_back_row', () => {
+    const fila = { state: 'CONTRACARGO', refundPercent: null } as EarningRow;
+    expect(earningChip(fila)).toEqual({ label: 'Contracargo', tone: 'bad' });
+  });
 });
 
 describe('Mis cobros: otros períodos (ENG-194)', () => {

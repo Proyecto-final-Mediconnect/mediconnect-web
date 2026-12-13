@@ -88,6 +88,7 @@ export const STATE_OPTIONS: { value: EarningState; label: string }[] = [
   { value: 'REEMBOLSO_PARCIAL', label: 'Reembolsado en parte' },
   { value: 'REEMBOLSADO', label: 'Reembolsado' },
   { value: 'REEMBOLSO_PENDIENTE', label: 'Reembolso pendiente' },
+  { value: 'CONTRACARGO', label: 'Contracargo' },
 ];
 
 export const ORDER_OPTIONS: { value: EarningsOrder; label: string }[] = [
@@ -97,7 +98,10 @@ export const ORDER_OPTIONS: { value: EarningsOrder; label: string }[] = [
 ];
 
 /** El chip de cada cobro: qué pasó con la plata. */
-export function earningChip(row: EarningRow): { label: string; tone: 'ok' | 'warn' | 'neutral' } {
+export function earningChip(row: EarningRow): {
+  label: string;
+  tone: 'ok' | 'warn' | 'neutral' | 'bad';
+} {
   switch (row.state) {
     case 'COBRADO':
       return { label: 'Cobrado', tone: 'ok' };
@@ -107,6 +111,8 @@ export function earningChip(row: EarningRow): { label: string; tone: 'ok' | 'war
       return { label: 'Reembolsado', tone: 'neutral' };
     case 'REEMBOLSO_PENDIENTE':
       return { label: 'Reembolso pendiente', tone: 'warn' };
+    case 'CONTRACARGO':
+      return { label: 'Contracargo', tone: 'bad' };
   }
 }
 

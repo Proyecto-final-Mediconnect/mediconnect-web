@@ -171,11 +171,14 @@ function Contenido({
         <Total
           etiqueta="Reembolsado"
           valor={monto(totals.reembolsado)}
-          detalle={
+          detalle={[
             totals.pendiente > 0
               ? `${monto(totals.pendiente)} pendiente de devolver`
-              : 'Devuelto a pacientes'
-          }
+              : 'Devuelto a pacientes',
+            totals.contracargos ? `${monto(totals.contracargos)} en contracargos` : null,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
         />
         <Total
           etiqueta="Neto a profesionales"
@@ -262,6 +265,11 @@ function Contenido({
                     <td className="px-5 py-3 text-right text-ink">{monto(f.cobrado)}</td>
                     <td className="px-5 py-3 text-right text-muted">
                       {f.reembolsado > 0 ? `− ${monto(f.reembolsado)}` : '—'}
+                      {f.contracargos ? (
+                        <span className="block text-[11px] text-danger">
+                          Contracargos − {monto(f.contracargos)}
+                        </span>
+                      ) : null}
                     </td>
                     <td className="px-5 py-3 text-right font-semibold text-brand-hover">
                       {monto(f.comision)}
