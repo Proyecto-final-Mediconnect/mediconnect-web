@@ -78,6 +78,16 @@ describe('AccessHistory', () => {
     expect(within(vistas).getByText('11:01')).toBeVisible();
   });
 
+  it('distingue la matrícula verificada de la declarada (ENG-139)', async () => {
+    const verificado = {
+      ...MARTIN,
+      consultante: { ...MARTIN.consultante, verificada: true },
+    };
+    renderHistory({ 1: { accesos: [verificado], pagina: 1, hayMas: false } });
+
+    expect(await screen.findByText(/Matrícula MP-33871 \(verificada\)/)).toBeVisible();
+  });
+
   it('un acceso que el paciente cortó lo dice, y dice a qué hora', async () => {
     renderHistory({ 1: { accesos: [GUARDIA], pagina: 1, hayMas: false } });
 

@@ -48,7 +48,7 @@ function toPayload(input: RegisterProfessionalInput) {
     passwordConfirmation: input.passwordConfirmation,
     firstName: input.firstName,
     lastName: input.lastName,
-    specialty: input.specialty,
+    specialtyId: input.specialtyId,
     licenseNumber: input.licenseNumber,
     dni: input.dni,
     licenseJurisdiction: input.licenseJurisdiction,

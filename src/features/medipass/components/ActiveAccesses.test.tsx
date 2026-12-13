@@ -72,6 +72,16 @@ describe('ActiveAccesses', () => {
     expect(screen.getAllByText(/Se corta solo en \d\d:\d\d/)).toHaveLength(2);
   });
 
+  it('distingue la matrícula verificada de la declarada (ENG-139)', async () => {
+    renderAccesses([
+      { ...OCAMPO, verificada: true },
+      { ...GUARDIA, matricula: 'MN 999' },
+    ]);
+
+    expect(await screen.findByText(/Matrícula MP 45120 \(verificada\)/)).toBeInTheDocument();
+    expect(screen.getByText(/Matrícula MN 999 \(declarada, sin verificar\)/)).toBeInTheDocument();
+  });
+
   it('sin accesos abiertos lo dice', async () => {
     renderAccesses([]);
 

@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
-import { anclaDe, formatEntryDate, readEntryFields } from '../lib/clinicalEntry';
+import { anclaDe, formatEntryDate, isAiAssisted, readEntryFields } from '../lib/clinicalEntry';
 import { nombreDe } from '../lib/filtrarEntradas';
 import type { ClinicalEntry } from '../types/clinicalRecord';
-import { CorrectedChip, TypeChip } from './entryType';
+import { AiAssistedChip, CorrectedChip, TypeChip } from './entryType';
 
 /**
  * El detalle de una entrada de la historia clínica: lo que se abre al tocar una
@@ -65,6 +65,7 @@ export function EntryCard({
         <div className="flex flex-wrap items-center gap-2">
           <TypeChip type={entry.entryType} />
           {corregida && <CorrectedChip />}
+          {isAiAssisted(entry) && <AiAssistedChip />}
         </div>
 
         {titular ? (

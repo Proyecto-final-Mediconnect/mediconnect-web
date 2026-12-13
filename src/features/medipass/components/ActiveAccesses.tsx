@@ -99,10 +99,11 @@ export function ActiveAccesses() {
                 </span>
                 <span className="block truncate text-[13px] text-muted">
                   {acceso.origen === 'TARJETA' ? 'Entró con tu tarjeta' : 'Entró con tu código'}
-                  {/* La matrícula la escribe quien escanea y nadie la verifica:
-                      dicho así, no se lee como la de un profesional validado. */}
+                  {/* Verificada solo si entró con su cuenta de profesional
+                      validado (ENG-139); la que escribe quien escanea se dice
+                      declarada, para que no se lea como validada. */}
                   {acceso.matricula
-                    ? ` · Matrícula ${acceso.matricula} (declarada, sin verificar)`
+                    ? ` · Matrícula ${acceso.matricula} (${acceso.verificada ? 'verificada' : 'declarada, sin verificar'})`
                     : ''}
                 </span>
                 <span className="block text-xs text-muted-soft">
