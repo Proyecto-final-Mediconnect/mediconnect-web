@@ -9,6 +9,7 @@ import {
   type PlatformSettingsValues,
 } from '../api/adminSettingsApi';
 import {
+  checkLicenseRegistry,
   changeAccountStatus,
   decideLicense,
   getAdminProfessional,
@@ -75,6 +76,18 @@ export function useDecideLicense() {
   return useMutation({
     mutationFn: (input: { professionalId: string; decision: LicenseDecision; reason?: string }) =>
       decideLicense(input.professionalId, input.decision, input.reason),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: LICENSES_KEY }),
+  });
+}
+
+/**
+ * Vuelve a consultar la matrícula en el REFEPS (ENG-244). Al terminar se vuelve
+ * a pedir la cola, que trae el resultado nuevo.
+ */
+export function useCheckLicenseRegistry() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: checkLicenseRegistry,
     onSettled: () => queryClient.invalidateQueries({ queryKey: LICENSES_KEY }),
   });
 }
