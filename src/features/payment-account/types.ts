@@ -17,4 +17,5 @@ export interface PaymentAccountView {
 }
 
 /** Cómo volvió de MercadoPago: `?vinculacion=` de la pantalla. */
-export type LinkOutcome = 'ok' | 'cancelado' | 'vencido' | 'en-uso' | 'error';
+/** `turnos-pendientes` (ENG-261): quiso cambiar de cuenta con turnos pagados por venir. */
+export type LinkOutcome = 'ok' | 'cancelado' | 'vencido' | 'en-uso' | 'turnos-pendientes' | 'error';

@@ -1,6 +1,11 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { PUBLIC_CONFIG_KEY } from '../../../shared/config/publicConfig';
-import { getAdminDebts, settleAdminDebt } from '../api/adminDebtsApi';
+import {
+  getAdminDebts,
+  getManualRefunds,
+  markManualRefundReturned,
+  settleAdminDebt,
+} from '../api/adminDebtsApi';
 import { getAdminEarnings } from '../api/adminEarningsApi';
 import { getReconciliationIssues } from '../api/adminReconciliationApi';
 import {
@@ -45,6 +50,23 @@ export function useSettleDebt() {
         queryClient.invalidateQueries({ queryKey: ['admin', 'earnings'] }),
         queryClient.invalidateQueries({ queryKey: PROFESSIONALS_KEY }),
       ]),
+  });
+}
+
+const MANUAL_REFUNDS_KEY = ['admin', 'manual-refunds'] as const;
+
+/** Reembolsos que hay que devolverle al paciente por fuera (ENG-261). */
+export function useManualRefunds() {
+  return useQuery({ queryKey: MANUAL_REFUNDS_KEY, queryFn: getManualRefunds });
+}
+
+/** Registrar que ya se le devolvió al paciente. */
+export function useMarkRefundReturned() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { id: string; note: string }) =>
+      markManualRefundReturned(input.id, input.note),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: MANUAL_REFUNDS_KEY }),
   });
 }
 

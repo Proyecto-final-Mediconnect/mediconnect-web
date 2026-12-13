@@ -3,6 +3,18 @@
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [Unreleased]
+
+### Added
+
+- Deudas: sección "Reembolsos para devolver a mano" con los reembolsos que MercadoPago no
+  pudo devolver y el botón para registrar la devolución al paciente (ENG-261).
+
+### Changed
+
+- Cuenta de cobro: con turnos pagados con split que todavía se pueden cancelar, no se puede
+  desvincular ni cambiar la cuenta de MercadoPago, y la tarjeta explica por qué (ENG-261).
+
 ## [2.0.0] - 2026-12-12
 
 Primera entrada del archivo: resume todo lo que hay en la web a esta versión,

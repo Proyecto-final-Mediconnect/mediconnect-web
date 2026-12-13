@@ -111,17 +111,24 @@ describe('PaymentAccountCard (ENG-209)', () => {
     );
   });
 
-  it('test_should_warn_about_debt_given_unlink_with_upcoming_split_appointments', async () => {
-    const user = userEvent.setup();
+  it('test_should_block_unlink_given_upcoming_split_appointments', async () => {
     renderCard(() => json({ ...VINCULADA, upcomingSplitAppointments: 2 }));
 
-    await user.click(await screen.findByRole('button', { name: 'Desvincular' }));
-
-    const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getByRole('alert')).toHaveTextContent(
-      /2 turnos pagados que todavía se pueden cancelar.*te queda como deuda/,
+    const boton = await screen.findByRole('button', { name: 'Desvincular' });
+    expect(boton).toBeDisabled();
+    expect(boton).toHaveAccessibleDescription(
+      /2 turnos pagados que todavía se pueden cancelar.*no podés desvincular ni cambiar la cuenta/,
     );
-    expect(within(dialog).queryByText(/Los turnos ya pagados no cambian/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Cambiar de cuenta' })).toBeDisabled();
+  });
+
+  it('test_should_explain_given_switch_blocked_by_upcoming_appointments', async () => {
+    renderCard(
+      () => json({ ...VINCULADA, upcomingSplitAppointments: 1 }),
+      '/profesional/cobros?vinculacion=turnos-pendientes',
+    );
+
+    expect(await screen.findByRole('status')).toHaveTextContent(/No cambiamos la cuenta/);
   });
 
   it('sin turnos con split, desvincular no avisa de deuda', async () => {
@@ -131,7 +138,6 @@ describe('PaymentAccountCard (ENG-209)', () => {
     await user.click(await screen.findByRole('button', { name: 'Desvincular' }));
 
     const dialog = screen.getByRole('dialog');
-    expect(within(dialog).queryByRole('alert')).toBeNull();
     expect(within(dialog).getByText(/Los turnos ya pagados no cambian/)).toBeVisible();
   });
 

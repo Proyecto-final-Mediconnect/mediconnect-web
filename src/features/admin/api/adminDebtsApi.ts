@@ -43,3 +43,45 @@ export async function settleAdminDebt(id: string, note: string): Promise<void> {
     throw await toApiError(response, 'No pudimos registrar el pago. Probá de nuevo.');
   }
 }
+
+/**
+ * Un reembolso que MercadoPago no pudo devolver (ENG-261): con split, porque se
+ * perdió el acceso a la cuenta del profesional. Alguien de MediConnect se lo
+ * devuelve al paciente por fuera y lo registra.
+ */
+export interface ManualRefund {
+  id: string;
+  amount: number;
+  /** Por qué no salió por MercadoPago. */
+  reason: string | null;
+  rejectedAt: string | null;
+  paymentModel: 'CENTRALIZADO' | 'SPLIT';
+  appointment: { id: string; scheduledAt: string };
+  patient: { id: string; firstName: string; lastName: string };
+  professional: { id: string; firstName: string; lastName: string };
+  /** La deuda del profesional que generó, si generó una. */
+  debtId: string | null;
+  returnedAt: string | null;
+  returnNote: string | null;
+}
+
+/** `GET /admin/manual-refunds`: los que falta devolver, los más viejos primero. */
+export async function getManualRefunds(): Promise<ManualRefund[]> {
+  const response = await apiFetch('/admin/manual-refunds');
+  if (!response.ok) {
+    throw await toApiError(response, 'No pudimos cargar los reembolsos pendientes.');
+  }
+  return (await response.json()) as ManualRefund[];
+}
+
+/** `POST /admin/manual-refunds/:id/returned`: ya se le devolvió al paciente. */
+export async function markManualRefundReturned(id: string, note: string): Promise<void> {
+  const response = await apiFetch(`/admin/manual-refunds/${encodeURIComponent(id)}/returned`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ note }),
+  });
+  if (!response.ok) {
+    throw await toApiError(response, 'No pudimos registrar la devolución. Probá de nuevo.');
+  }
+}
