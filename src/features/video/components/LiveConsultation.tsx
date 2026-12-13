@@ -1,10 +1,13 @@
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog';
 import { useNow } from '../../../shared/hooks/useNow';
 import { useCompleteAppointment } from '../../appointments/hooks/useAppointments';
+import { getRecordingConsent } from '../api/videoApi';
+import { useMicRecorder } from '../hooks/useMicRecorder';
 import { formatElapsed } from '../lib/elapsed';
 import type { VideoConsultationAccess } from '../types/dailyRoom';
-import { DailyPrebuiltFrame } from './DailyPrebuiltFrame';
+import { DailyPrebuiltFrame, type CallState } from './DailyPrebuiltFrame';
 import { PatientBrief } from './PatientBrief';
 
 /**
@@ -53,6 +56,32 @@ export function LiveConsultation({
   // Un tick por segundo: es un cronómetro a la vista, no un botón que aparece.
   const now = useNow(1000);
   const esProfesional = access.role === 'PROFESIONAL';
+  // El paciente puede decidir después de que el profesional ya entró: se
+  // consulta hasta que la grabación quede confirmada (ENG-125).
+  const consent = useQuery({
+    queryKey: ['recording-consent', access.appointmentId, 'live'],
+    queryFn: () => getRecordingConsent(access.appointmentId),
+    // Si la consulta falla, se sigue intentando: el profesional que entra
+    // primero recibe `recording.enabled` en false, y sin esto no grabaría nunca.
+    refetchInterval: (query) =>
+      query.state.data?.canChange || query.state.status === 'error' ? 10_000 : false,
+    retry: false,
+    gcTime: 0,
+  });
+  const grabacion = consent.data?.recording ?? access.recording.enabled;
+  const [call, setCall] = useState<CallState>({
+    bothPresent: false,
+    recordHere: true,
+    micOn: false,
+    micLabel: null,
+  });
+  const recorder = useMicRecorder({
+    active: grabacion && call.bothPresent && call.recordHere,
+    consultationId: access.consultationId,
+    expiresAt: access.expiresAt,
+    micOn: call.micOn,
+    micLabel: call.micLabel,
+  });
   // "Finalizar" cierra el turno en el backend (ENG-189) antes de pasar al
   // resumen: es lo que deja al paciente reseñar. Si falla, se queda en la
   // llamada con el error a la vista y se puede reintentar (es idempotente).
@@ -84,15 +113,42 @@ export function LiveConsultation({
       <div className="grid gap-3">
         <BarraDeEstado
           transcurrido={formatElapsed(now.getTime() - joinedAt.getTime())}
-          grabando={access.recording.enabled}
+          grabando={recorder.status === 'recording'}
         />
 
         <DailyPrebuiltFrame
           roomUrl={access.roomUrl}
           title={`Videoconsulta con ${counterpartName}`}
+          onCallState={setCall}
         />
 
-        <RecordingNotice enabled={access.recording.enabled} />
+        <RecordingNotice
+          estado={
+            !grabacion || recorder.status === 'unsupported' || recorder.status === 'denied'
+              ? 'no'
+              : recorder.status === 'recording'
+                ? 'grabando'
+                : !call.recordHere
+                  ? 'otra-pestana'
+                  : 'esperando'
+          }
+        />
+        {grabacion && recorder.status === 'unsupported' && (
+          <p role="alert" className="text-sm text-danger">
+            Tu voz no se está grabando: este navegador no permite grabar el micrófono.
+          </p>
+        )}
+        {grabacion && recorder.status === 'denied' && (
+          <p role="alert" className="text-sm text-danger">
+            Tu voz no se está grabando: no pudimos usar el micrófono. Revisá el permiso del
+            navegador y recargá la página.
+          </p>
+        )}
+        {recorder.status === 'recording' && recorder.upload === 'failing' && (
+          <p role="alert" className="text-sm text-danger">
+            El audio no se está subiendo por un problema de conexión. Lo seguimos intentando.
+          </p>
+        )}
 
         {/* El aviso vive acá y no en el subtítulo de la pantalla porque solo es
             cierto durante la llamada: en el resumen la consulta ya terminó. */}
@@ -213,17 +269,38 @@ function Chip({ tono, children }: { tono: 'ok' | 'aviso' | 'neutro'; children: R
 }
 
 /**
- * Aviso de grabación.
+ * Aviso de grabación. Dice lo que pasa con el micrófono propio, no solo si hay
+ * consentimiento.
  *
  * Se muestra **siempre**, diga lo que diga: que una consulta médica no se esté
  * grabando también es información que el paciente tiene derecho a tener antes de
  * hablar. Un aviso que solo aparece cuando se graba entrena a no leerlo.
  */
-function RecordingNotice({ enabled }: { enabled: boolean }) {
-  if (!enabled) {
+function RecordingNotice({ estado }: { estado: 'no' | 'grabando' | 'esperando' | 'otra-pestana' }) {
+  if (estado === 'no') {
     return (
       <p className="rounded-[10px] border border-line bg-surface px-4 py-2.5 text-xs text-muted">
         Esta consulta <span className="font-semibold">no se está grabando</span>.
+      </p>
+    );
+  }
+  if (estado === 'esperando' || estado === 'otra-pestana') {
+    return (
+      <p
+        role="status"
+        className="rounded-[10px] border border-line bg-surface px-4 py-2.5 text-xs text-muted"
+      >
+        {estado === 'esperando' ? (
+          <>
+            Tu audio <span className="font-semibold">todavía no se está grabando</span>: empieza
+            cuando estén los dos en la sala.
+          </>
+        ) : (
+          <>
+            Tu audio <span className="font-semibold">no se graba en esta pestaña</span>: tenés la
+            consulta abierta en otra, que es la que graba.
+          </>
+        )}
       </p>
     );
   }
