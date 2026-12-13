@@ -57,7 +57,14 @@ export interface ManualRefund {
   rejectedAt: string | null;
   paymentModel: 'CENTRALIZADO' | 'SPLIT';
   appointment: { id: string; scheduledAt: string };
-  patient: { id: string; firstName: string; lastName: string };
+  /** Para pedirle el CBU o alias y avisarle. */
+  patient: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+    phone: string | null;
+  };
   professional: { id: string; firstName: string; lastName: string };
   /** La deuda del profesional que generó, si generó una. */
   debtId: string | null;

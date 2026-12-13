@@ -52,7 +52,13 @@ const REEMBOLSO: ManualRefund = {
   rejectedAt: '2026-12-12T10:00:00Z',
   paymentModel: 'SPLIT',
   appointment: { id: 't-1', scheduledAt: '2026-12-15T13:00:00Z' },
-  patient: { id: 'pac-1', firstName: 'Lucía', lastName: 'Pérez' },
+  patient: {
+    id: 'pac-1',
+    firstName: 'Lucía',
+    lastName: 'Pérez',
+    email: 'lucia@test.com',
+    phone: '+54 11 5555-0000',
+  },
   professional: { id: 'p-1', firstName: 'Ana', lastName: 'García' },
   debtId: 'd-1',
   returnedAt: null,
@@ -193,6 +199,14 @@ describe('Reembolsos para devolver a mano', () => {
     expect(seccion).toHaveTextContent('Lucía Pérez');
     expect(seccion).toHaveTextContent(/\$\s?18\.000/);
     expect(seccion).toHaveTextContent('desvinculó su cuenta');
+    expect(within(seccion).getByRole('link', { name: 'lucia@test.com' })).toHaveAttribute(
+      'href',
+      'mailto:lucia@test.com',
+    );
+    expect(within(seccion).getByRole('link', { name: '+54 11 5555-0000' })).toHaveAttribute(
+      'href',
+      'tel:+541155550000',
+    );
   });
 
   it('test_should_post_note_given_refund_marked_returned', async () => {

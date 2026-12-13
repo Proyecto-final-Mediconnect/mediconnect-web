@@ -8,7 +8,8 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 ### Added
 
 - Deudas: sección "Reembolsos para devolver a mano" con los reembolsos que MercadoPago no
-  pudo devolver y el botón para registrar la devolución al paciente (ENG-261).
+  pudo devolver, el mail y el teléfono del paciente, y el botón para registrar la devolución.
+  El aviso "Reembolso para devolver a mano" de la campanita lleva a esa sección (ENG-261).
 
 ### Changed
 

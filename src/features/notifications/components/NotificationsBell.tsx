@@ -128,6 +128,11 @@ export function NotificationsBell() {
                               ? `/admin/profesionales/${n.professionalId}`
                               : '/admin/profesionales',
                           );
+                        } else if (n.type === 'REEMBOLSO_MANUAL') {
+                          // ENG-261: al admin, un reembolso que hay que devolver
+                          // a mano; la lista está arriba de las deudas.
+                          setOpen(false);
+                          navigate('/admin/deudas');
                         } else if (n.appointmentId) {
                           // ENG-208: un aviso de turno lleva a ese turno, donde
                           // están el detalle y lo que se puede hacer.

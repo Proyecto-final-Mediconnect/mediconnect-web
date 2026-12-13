@@ -180,6 +180,22 @@ function Reembolsos({
                     <p className="text-xs text-muted">
                       Turno del {FECHA.format(new Date(r.appointment.scheduledAt))}
                     </p>
+                    <p className="mt-1 grid gap-0.5 text-xs">
+                      <a
+                        href={`mailto:${r.patient.email}`}
+                        className="text-brand-deep hover:text-brand-hover hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                      >
+                        {r.patient.email}
+                      </a>
+                      {r.patient.phone && (
+                        <a
+                          href={`tel:${r.patient.phone.replace(/[^\d+]/g, '')}`}
+                          className="text-brand-deep hover:text-brand-hover hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                        >
+                          {r.patient.phone}
+                        </a>
+                      )}
+                    </p>
                   </td>
                   <td className="whitespace-nowrap px-5 py-3">
                     <Link
