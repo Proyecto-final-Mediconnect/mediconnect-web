@@ -3,6 +3,12 @@
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/)
 y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [Unreleased]
+
+### Added
+
+- Avisos al instante en la campanita, por Supabase Realtime, y "Marcar todas como leídas". El contador hace un pulso corto cuando llega un aviso, salvo con `prefers-reduced-motion`. Si el socket no conecta, se sigue consultando cada minuto (ENG-264).
+
 ## [2.0.0] - 2026-12-12
 
 Primera entrada del archivo: resume todo lo que hay en la web a esta versión,

@@ -16,3 +16,10 @@ export async function markNotificationRead(id: string): Promise<void> {
   });
   if (!response.ok) throw await toApiError(response, 'No pudimos marcar el aviso como leído.');
 }
+
+/** `POST /notifications/me/read-all` (ENG-264): marca todos los avisos propios como leídos. */
+export async function markAllNotificationsRead(): Promise<{ marked: number }> {
+  const response = await apiFetch('/notifications/me/read-all', { method: 'POST' });
+  if (!response.ok) throw await toApiError(response, 'No pudimos marcar los avisos como leídos.');
+  return (await response.json()) as { marked: number };
+}

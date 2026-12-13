@@ -27,6 +27,8 @@ const realtime = vi.hoisted(() => ({
 vi.mock('../features/chat/lib/realtime', () => ({
   isRealtimeConfigured: () => false,
   disconnectRealtime: () => {},
+  // ENG-264: la campanita del shell también escucha; acá no hace falta.
+  subscribeToNotifications: () => () => {},
   subscribeToConversation: (
     _id: string,
     onMessage: (m: ChatMessage) => void,
