@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { counterpartOf, formatLongDate } from '../../appointments/lib/myAppointments';
 import { formatPrice } from '../../appointments/lib/weeks';
 import type { Appointment } from '../../appointments/types/appointment';
 import { horaAR } from '../../appointments/lib/timeline';
 import { useSession } from '../../auth/hooks/useSession';
-import { useStartCheckout } from '../hooks/usePayment';
+import { usePaymentStatus, useStartCheckout } from '../hooks/usePayment';
 import { usePublicConfig } from '../../../shared/config/publicConfig';
 import { useMediaQuery } from '../../../shared/hooks/useMediaQuery';
-import { amountLinesFor, PAYMENT_METHODS, payabilityOf } from '../lib/checkout';
+import { amountLinesFor, PAYMENT_METHODS, payabilityOf, paymentOutcomeOf } from '../lib/checkout';
 import { abrirPestanaDePago, marcarPagoEnPestana, olvidarPagoEnPestana } from '../lib/checkoutTab';
 import { PaymentWaiting } from './PaymentWaiting';
 
@@ -86,6 +87,19 @@ export function Checkout({
   const [qrShown, setQrShown] = useState(false);
   const [aviso, setAviso] = useState<CheckoutNotice | undefined>(avisoInicial);
   const qrAvailable = !useMediaQuery(HANDHELD_QUERY);
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  // Al entrar, o al recargar con F5, el turno puede estar pago aunque la lista
+  // de turnos diga que no: el aviso de MercadoPago pudo no llegar (pasó con un
+  // pago con QR desde la app). Consultar el estado hace que el backend le
+  // pregunte a MercadoPago, y si ya se acreditó no se ofrece pagar de nuevo.
+  const previo = usePaymentStatus(appointment.id, false);
+  const yaPago = previo.data ? paymentOutcomeOf(previo.data) === 'CONFIRMADO' : false;
+  useEffect(() => {
+    if (!yaPago) return;
+    void queryClient.invalidateQueries({ queryKey: ['appointments', 'me'] });
+    navigate(`/turnos/${appointment.id}/confirmado`, { replace: true });
+  }, [yaPago, appointment.id, navigate, queryClient]);
   // Con el link en mano el navegador ya se está yendo: el botón no vuelve a
   // habilitarse, para que no se pida otro checkout en el medio.
   const yendo = checkout.isPending || (checkout.isSuccess && esperando === null);
