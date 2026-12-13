@@ -1,5 +1,12 @@
-import { describe, expect, it, vi } from 'vitest';
-import { MAX_PENDING_CHUNKS, uploadQueue } from './micRecorder';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  AUDIO_BITS_PER_SECOND,
+  MAX_PENDING_CHUNKS,
+  MIC_CONSTRAINTS,
+  openMic,
+  recordStream,
+  uploadQueue,
+} from './micRecorder';
 
 const chunk = (sequence: number) => ({
   blob: new Blob(['a']),
@@ -73,5 +80,71 @@ describe('uploadQueue', () => {
 
     expect(health).toHaveBeenCalledWith('failing');
     release();
+  });
+});
+
+describe('openMic', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const track = (label: string) => ({ label, stop: vi.fn() });
+
+  it('test_should_ask_for_echo_cancellation_and_noise_suppression_given_default_mic', async () => {
+    const getUserMedia = vi.fn().mockResolvedValue({
+      getAudioTracks: () => [track('Mic')],
+      getTracks: () => [],
+    });
+    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia } });
+
+    await openMic(null);
+
+    expect(getUserMedia).toHaveBeenCalledWith({ audio: MIC_CONSTRAINTS });
+    expect(MIC_CONSTRAINTS).toMatchObject({
+      echoCancellation: true,
+      noiseSuppression: true,
+      autoGainControl: true,
+    });
+  });
+
+  it('test_should_keep_the_constraints_given_the_daily_mic_is_another_device', async () => {
+    const getUserMedia = vi.fn().mockResolvedValue({
+      getAudioTracks: () => [track('Default')],
+      getTracks: () => [track('Default')],
+    });
+    const enumerateDevices = vi
+      .fn()
+      .mockResolvedValue([{ kind: 'audioinput', label: 'USB', deviceId: 'usb-1' }]);
+    vi.stubGlobal('navigator', { mediaDevices: { getUserMedia, enumerateDevices } });
+
+    await openMic('USB');
+
+    expect(getUserMedia).toHaveBeenLastCalledWith({
+      audio: { ...MIC_CONSTRAINTS, deviceId: { exact: 'usb-1' } },
+    });
+  });
+});
+
+describe('recordStream', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('test_should_record_at_32_kbps_given_a_new_recording', () => {
+    const created: unknown[] = [];
+    class FakeRecorder {
+      state = 'recording';
+      ondataavailable: unknown = null;
+      constructor(_stream: unknown, options: unknown) {
+        created.push(options);
+      }
+      start() {}
+      stop() {}
+    }
+    vi.stubGlobal('MediaRecorder', FakeRecorder);
+
+    const stop = recordStream({ getTracks: () => [] } as unknown as MediaStream, 0, () => {});
+    stop();
+
+    expect(AUDIO_BITS_PER_SECOND).toBe(32_000);
+    expect(created).toEqual([
+      { mimeType: 'audio/webm;codecs=opus', audioBitsPerSecond: AUDIO_BITS_PER_SECOND },
+    ]);
   });
 });

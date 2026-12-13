@@ -8,6 +8,21 @@
 
 const MIME_TYPE = 'audio/webm;codecs=opus';
 /**
+ * Opus a 32 kbps: voz clara para transcribir (a 24 se perdían consonantes) y
+ * ~240 KB por minuto, debajo del tope de 384 KB por fragmento del backend.
+ */
+export const AUDIO_BITS_PER_SECOND = 32_000;
+/**
+ * Se piden explícitas: el eco de los parlantes y el ruido de fondo son lo que
+ * más confunde al transcriptor. Mono, porque es una sola voz.
+ */
+export const MIC_CONSTRAINTS = {
+  echoCancellation: true,
+  noiseSuppression: true,
+  autoGainControl: true,
+  channelCount: 1,
+} satisfies MediaTrackConstraints;
+/**
  * Un fragmento por minuto. Si se cierra la pestaña se pierde el minuto en curso
  * (al ocultarse la página se intenta mandar, sin garantía) y lo que siga en la
  * cola de subida.
@@ -16,7 +31,7 @@ export const CHUNK_MS = 60_000;
 /** Espera entre reintentos; el último se repite hasta que el backend conteste. */
 const RETRY_DELAYS_MS = [2_000, 8_000, 20_000, 30_000];
 /**
- * Tope de la cola de subida: ~30 min de audio (~5 MB). Con más, la red está
+ * Tope de la cola de subida: ~30 min de audio (~7 MB). Con más, la red está
  * caída hace rato y se dejan de aceptar fragmentos nuevos.
  */
 export const MAX_PENDING_CHUNKS = 30;
@@ -54,7 +69,7 @@ export function canRecordMic(): boolean {
  * se busca por nombre; si no aparece, queda el predeterminado.
  */
 export async function openMic(label: string | null): Promise<MediaStream> {
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: MIC_CONSTRAINTS });
   if (!label || stream.getAudioTracks()[0]?.label === label) return stream;
 
   const device = (await navigator.mediaDevices.enumerateDevices()).find(
@@ -62,7 +77,9 @@ export async function openMic(label: string | null): Promise<MediaStream> {
   );
   if (!device) return stream;
   stream.getTracks().forEach((track) => track.stop());
-  return navigator.mediaDevices.getUserMedia({ audio: { deviceId: { exact: device.deviceId } } });
+  return navigator.mediaDevices.getUserMedia({
+    audio: { ...MIC_CONSTRAINTS, deviceId: { exact: device.deviceId } },
+  });
 }
 
 /**
@@ -118,7 +135,10 @@ export function recordStream(
   origin: number,
   onChunk: (chunk: AudioChunk) => void,
 ): () => void {
-  const recorder = new MediaRecorder(stream, { mimeType: MIME_TYPE, audioBitsPerSecond: 24_000 });
+  const recorder = new MediaRecorder(stream, {
+    mimeType: MIME_TYPE,
+    audioBitsPerSecond: AUDIO_BITS_PER_SECOND,
+  });
   const recordingId = crypto.randomUUID();
   const startedAt = Date.now();
   let last = -1;
