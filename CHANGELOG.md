@@ -29,8 +29,9 @@ tuvieron sección propia.
   cierre del turno (ENG-56, ENG-147, ENG-188, ENG-189, ENG-191).
 - Historia clínica: carga, correcciones, documentos, resumen IPS, PDF y registro
   de accesos (ENG-58, ENG-59, ENG-100, ENG-164, ENG-165, ENG-231, ENG-246).
-- MediPass: pase con QR, vista de emergencia, tarjeta imprimible y control de
-  accesos (ENG-76, ENG-135, ENG-149, ENG-176).
+- MediPass: pase con QR, vista de emergencia, tarjeta imprimible, control de
+  accesos y entrada del profesional con su cuenta, que muestra la matrícula como
+  verificada (ENG-76, ENG-135, ENG-139, ENG-149, ENG-176).
 - Chat con adjuntos, "escribiendo" y "Leído", avisos y reseñas con respuesta del
   profesional (ENG-69, ENG-70, ENG-80 a ENG-82, ENG-102, ENG-106, ENG-107,
   ENG-184, ENG-190).
