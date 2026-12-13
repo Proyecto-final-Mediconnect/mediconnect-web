@@ -71,6 +71,12 @@ export function ReturnRefundDialog({
             al paciente. El reembolso sale de esta lista; la deuda del profesional sigue abajo hasta
             que se recupere.
           </p>
+          {refund.mercadopagoRefundId && (
+            <p className="mt-3 font-semibold text-tag-warm-ink">
+              Este reembolso ya se había pedido en MercadoPago ({refund.mercadopagoRefundId}). Antes
+              de transferir, verificá allá que no se haya acreditado.
+            </p>
+          )}
           <div className="mt-4 grid gap-1.5">
             <label htmlFor={fieldId} className="text-sm font-semibold text-ink">
               Nota

@@ -208,7 +208,15 @@ function Reembolsos({
                   <td className="whitespace-nowrap px-5 py-3 text-right font-semibold text-ink">
                     {monto(r.amount)}
                   </td>
-                  <td className="max-w-[280px] px-5 py-3 text-xs text-muted">{r.reason ?? '—'}</td>
+                  <td className="max-w-[280px] px-5 py-3 text-xs text-muted">
+                    {r.reason ?? '—'}
+                    {r.mercadopagoRefundId && (
+                      <p className="mt-1 font-semibold text-tag-warm-ink">
+                        Verificá en MercadoPago el reembolso {r.mercadopagoRefundId} antes de
+                        transferir: lo puede acreditar igual.
+                      </p>
+                    )}
+                  </td>
                   <td className="whitespace-nowrap px-5 py-3 text-right">
                     <Button
                       variant="secondary"

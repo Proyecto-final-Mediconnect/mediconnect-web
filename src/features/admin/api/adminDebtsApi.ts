@@ -68,6 +68,12 @@ export interface ManualRefund {
   professional: { id: string; firstName: string; lastName: string };
   /** La deuda del profesional que generó, si generó una. */
   debtId: string | null;
+  /**
+   * El reembolso ya se había pedido en MercadoPago y lo puede acreditar igual:
+   * hay que verificarlo allá antes de transferir. Opcional: un backend anterior
+   * no lo manda.
+   */
+  mercadopagoRefundId?: string | null;
   returnedAt: string | null;
   returnNote: string | null;
 }

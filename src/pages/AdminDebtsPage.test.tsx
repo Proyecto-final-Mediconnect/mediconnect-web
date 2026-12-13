@@ -209,6 +209,25 @@ describe('Reembolsos para devolver a mano', () => {
     );
   });
 
+  it('test_should_warn_to_check_mercadopago_given_refund_already_requested', async () => {
+    renderPage(
+      () => json([VIGENTE]),
+      undefined,
+      () =>
+        json([
+          { ...REEMBOLSO, mercadopagoRefundId: '9001' },
+          { ...REEMBOLSO, id: 'otro' },
+        ]),
+    );
+
+    const seccion = await screen.findByRole('region', {
+      name: '2 reembolsos para devolver a mano',
+    });
+    const avisos = within(seccion).getAllByText(/Verificá en MercadoPago el reembolso/);
+    expect(avisos).toHaveLength(1);
+    expect(avisos[0]).toHaveTextContent('9001');
+  });
+
   it('test_should_post_note_given_refund_marked_returned', async () => {
     const user = userEvent.setup();
     const spy = renderPage(
