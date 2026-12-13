@@ -80,7 +80,7 @@ export type MediPassAccessStatus = 'ACTIVO' | 'VENCIDO' | 'REVOCADO';
 /** Un acceso de un consultante al MediPass, con lo que miró. */
 export interface MediPassAccess {
   sesionId: string;
-  consultante: { nombre: string | null; matricula: string | null };
+  consultante: { nombre: string | null; matricula: string | null; verificada?: boolean };
   /** Opcional por compatibilidad con un backend anterior a ENG-176. */
   origen?: MediPassOrigin;
   /** ISO-8601. */
@@ -107,6 +107,8 @@ export interface MediPassActiveAccess {
   id: string;
   consultante: string;
   matricula: string | null;
+  /** Entró con su cuenta de profesional validado (ENG-139). */
+  verificada?: boolean;
   /** ISO-8601. */
   desde: string;
   /** ISO-8601: cuándo se corta sola. */

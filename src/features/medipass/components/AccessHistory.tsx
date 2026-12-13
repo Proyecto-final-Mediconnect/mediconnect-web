@@ -129,10 +129,10 @@ function AccessItem({ acceso }: { acceso: MediPassAccess }) {
         <div className="min-w-0">
           <p className="text-[15px] font-bold text-brand-deep">{quien}</p>
           <p className="mt-0.5 text-[13px] text-muted">
-            {/* Declarada por quien escaneó, no verificada (como en los
-                accesos activos). */}
+            {/* Verificada o declarada por quien escaneó (como en los accesos
+                activos). */}
             {acceso.consultante.matricula
-              ? `Matrícula ${acceso.consultante.matricula} (declarada, sin verificar)`
+              ? `Matrícula ${acceso.consultante.matricula} (${acceso.consultante.verificada ? 'verificada' : 'declarada, sin verificar'})`
               : 'No dio matrícula'}{' '}
             · {WHEN.format(new Date(acceso.inicio))}
             {acceso.origen === 'TARJETA' && ' · con tu tarjeta de emergencia'}
