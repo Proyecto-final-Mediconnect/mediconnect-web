@@ -7,7 +7,7 @@ import type { PublicConfig } from './publicConfig';
  */
 export const TEST_PUBLIC_CONFIG: PublicConfig = {
   currency: 'ARS',
-  legalVersion: '2026-10-13',
+  legalVersion: '2026-12-13',
   booking: { horizonDays: 60, paymentWindowMinutes: 15 },
   videoConsultation: { opensMinutesBefore: 10, graceMinutesAfter: 15 },
   appointments: { manualCloseHoursAfter: 24 },
