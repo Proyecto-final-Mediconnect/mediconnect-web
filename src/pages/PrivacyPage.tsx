@@ -5,6 +5,7 @@ import { TwoStepVerification } from '../features/mfa/components/TwoStepVerificat
 import { FRASE_DE_BAJA } from '../features/privacy/api/privacyApi';
 import {
   useDeleteAccount,
+  useDownloadFhir,
   useDownloadMyData,
   usePreferences,
   useUpdatePreferences,
@@ -28,6 +29,7 @@ export function PrivacyPage() {
     <DashboardLayout barTitle="Privacidad y datos">
       <div className="grid max-w-[760px] gap-5">
         <DescargarDatos />
+        {esPaciente && <ExportarFhir />}
         <Rectificar rol={user?.role} />
         {esPaciente && <Recordatorios />}
         <TwoStepVerification />
@@ -69,6 +71,8 @@ function Tarjeta({
 const TEXTO = 'text-[14px] leading-[1.6] text-muted';
 const BOTON =
   'justify-self-start rounded-full bg-brand-deep px-5 py-2.5 text-[14px] font-semibold text-white disabled:cursor-wait disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand';
+const BOTON_SECUNDARIO =
+  'justify-self-start rounded-full border border-line-strong bg-white px-5 py-2.5 text-[14px] font-semibold text-brand-deep disabled:cursor-wait disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand';
 
 /** Acceso (art. 14). */
 function DescargarDatos() {
@@ -88,6 +92,44 @@ function DescargarDatos() {
       >
         {descargar.isPending ? 'Preparando…' : 'Descargar mis datos'}
       </button>
+      {descargar.isError && (
+        <p role="alert" className="text-[13px] font-semibold text-danger">
+          {descargar.error.message}
+        </p>
+      )}
+    </Tarjeta>
+  );
+}
+
+/** Portabilidad (ENG-265): la historia clínica en el estándar FHIR. */
+function ExportarFhir() {
+  const descargar = useDownloadFhir();
+  const pendiente = descargar.isPending ? descargar.variables : null;
+  return (
+    <Tarjeta id="fhir" titulo="Llevar tu historia clínica a otro sistema">
+      <p className={TEXTO}>
+        Tu historia clínica en HL7 FHIR, el estándar internacional para intercambiar datos de salud.
+        Sirve para cargarla en otro sistema médico. La completa incluye tu MediPass, las consultas
+        con el profesional que las firmó y los documentos que subiste (sus datos, no los archivos).
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => descargar.mutate('historia')}
+          disabled={descargar.isPending}
+          className={BOTON}
+        >
+          {pendiente === 'historia' ? 'Preparando…' : 'Descargar historia clínica (FHIR)'}
+        </button>
+        <button
+          type="button"
+          onClick={() => descargar.mutate('medipass')}
+          disabled={descargar.isPending}
+          className={BOTON_SECUNDARIO}
+        >
+          {pendiente === 'medipass' ? 'Preparando…' : 'Solo el MediPass (FHIR)'}
+        </button>
+      </div>
       {descargar.isError && (
         <p role="alert" className="text-[13px] font-semibold text-danger">
           {descargar.error.message}
