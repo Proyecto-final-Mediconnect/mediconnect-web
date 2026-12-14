@@ -1,5 +1,12 @@
 import type { ReactNode } from 'react';
-import { anclaDe, formatEntryDate, isAiAssisted, readEntryFields } from '../lib/clinicalEntry';
+import { useOpenDocument } from '../../patient-documents/hooks/usePatientDocuments';
+import {
+  aiSourceDocumentOf,
+  anclaDe,
+  formatEntryDate,
+  isAiAssisted,
+  readEntryFields,
+} from '../lib/clinicalEntry';
 import { nombreDe } from '../lib/filtrarEntradas';
 import type { ClinicalEntry } from '../types/clinicalRecord';
 import { AiAssistedChip, CorrectedChip, TypeChip } from './entryType';
@@ -51,6 +58,7 @@ export function EntryCard({
   const campos = readEntryFields(entry);
   const [titular, ...resto] = campos;
   const corregida = corregidaPor !== undefined;
+  const documentoOrigen = aiSourceDocumentOf(entry);
 
   return (
     <article
@@ -122,6 +130,8 @@ export function EntryCard({
           ))}
         </dl>
       )}
+
+      {documentoOrigen && <DocumentoOrigen id={documentoOrigen} variant={variant} />}
 
       {/* Las dos caras del vínculo de corrección. La original se conserva sin
           cambios: el registro clínico no se edita, se corrige con otro. */}
@@ -220,6 +230,32 @@ function VersionesAnteriores({ versiones }: { versiones: ClinicalEntry[] }) {
         })}
       </div>
     </details>
+  );
+}
+
+/**
+ * De qué documento del paciente salió una entrada armada con IA (ENG-269). El
+ * PDF es la fuente de verdad: desde acá se puede volver a él.
+ */
+function DocumentoOrigen({ id, variant }: { id: string; variant: 'card' | 'panel' }) {
+  const abrir = useOpenDocument();
+  return (
+    <Aviso variant={variant}>
+      Armada con IA a partir de un documento que subió el paciente, y revisada por quien la firmó.{' '}
+      <button
+        type="button"
+        onClick={() => abrir.mutate(id)}
+        disabled={abrir.isPending}
+        className="font-semibold text-brand-deep underline underline-offset-2 disabled:opacity-60 print:hidden"
+      >
+        {abrir.isPending ? 'Abriendo…' : 'Ver el documento original'}
+      </button>
+      {abrir.error && (
+        <span role="alert" className="mt-1 block text-danger">
+          {abrir.error.message}
+        </span>
+      )}
+    </Aviso>
   );
 }
 

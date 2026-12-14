@@ -58,6 +58,38 @@ export function isAiAssisted(entry: ClinicalEntry): boolean {
   );
 }
 
+/** Extensión de una entrada armada con IA a partir de un documento del paciente (ENG-269). */
+export const AI_SOURCE_DOCUMENT_EXTENSION = 'urn:mediconnect:fhir:extension:ai-source-document';
+
+/**
+ * El documento del paciente (`patient_documents.id`) del que salió una entrada
+ * armada con IA, o `null`. Va en la extensión `ai-source-document`, como
+ * `DocumentReference/<id>`.
+ */
+export function aiSourceDocumentOf(entry: ClinicalEntry): string | null {
+  const content = entry.content;
+  if (typeof content !== 'object' || content === null) return null;
+  const extension = (content as Record<string, unknown>).extension;
+  if (!Array.isArray(extension)) return null;
+  for (const item of extension) {
+    if (typeof item !== 'object' || item === null) continue;
+    const { url, extension: parts } = item as Record<string, unknown>;
+    if (url !== AI_SOURCE_DOCUMENT_EXTENSION || !Array.isArray(parts)) continue;
+    for (const part of parts) {
+      if (typeof part !== 'object' || part === null) continue;
+      const { url: name, valueReference } = part as Record<string, unknown>;
+      if (name !== 'document' || typeof valueReference !== 'object' || !valueReference) continue;
+      const reference = (valueReference as Record<string, unknown>).reference;
+      const match =
+        typeof reference === 'string'
+          ? /^DocumentReference\/([0-9a-f-]{36})$/i.exec(reference)
+          : null;
+      if (match) return match[1];
+    }
+  }
+  return null;
+}
+
 export function readEntry(entry: ClinicalEntry): ReadableEntry {
   const content = entry.content;
 
@@ -141,7 +173,15 @@ const ORDEN_POR_RECURSO: Record<string, string[]> = {
 };
 
 /** Andamiaje del recurso: identifica y referencia, no es contenido clínico. */
-const NO_CLINICO = new Set(['resourceType', 'status', 'subject', 'performer', 'date', 'id', 'meta']);
+const NO_CLINICO = new Set([
+  'resourceType',
+  'status',
+  'subject',
+  'performer',
+  'date',
+  'id',
+  'meta',
+]);
 
 /** `fecha_real` → `Fecha real`, para lo que no esté en `ROTULOS`. */
 function humanizar(clave: string): string {
@@ -182,8 +222,7 @@ export function readEntryFields(entry: ClinicalEntry): CampoLegible[] {
 
   return Object.entries(content as Record<string, unknown>)
     .filter(
-      ([clave, valor]) =>
-        !NO_CLINICO.has(clave) && typeof valor === 'string' && valor.length > 0,
+      ([clave, valor]) => !NO_CLINICO.has(clave) && typeof valor === 'string' && valor.length > 0,
     )
     .sort(([a], [b]) => posicion(a) - posicion(b))
     .map(([clave, valor]) => ({

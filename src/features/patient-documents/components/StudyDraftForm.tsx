@@ -61,6 +61,7 @@ export function StudyDraftForm({
   const [top, setTop] = useState<Record<StudyTopField, string>>({
     studyType: draft.studyType,
     date: draft.date,
+    institution: draft.institution ?? '',
     conclusion: draft.conclusion,
   });
   const [rows, setRows] = useState<Row[]>(() => toRows(draft));
@@ -72,6 +73,7 @@ export function StudyDraftForm({
   const dirty =
     top.studyType !== draft.studyType ||
     top.date !== draft.date ||
+    top.institution !== (draft.institution ?? '') ||
     top.conclusion !== draft.conclusion ||
     rows.length !== draft.results.length ||
     rows.some((row) => !row.original || RESULT_FIELDS.some((f) => row[f] !== row.original?.[f]));
@@ -79,11 +81,12 @@ export function StudyDraftForm({
     onDirtyChange(dirty);
   }, [dirty, onDirtyChange]);
 
-  const topFlagged = (f: StudyTopField) => draft.unverified.includes(f) && top[f] === draft[f];
+  const topFlagged = (f: StudyTopField) =>
+    draft.unverified.includes(f) && top[f] === (draft[f] ?? '');
   const rowFlagged = (row: Row, f: StudyResultField) =>
     !!row.original?.unverified.includes(f) && row[f] === row.original[f];
   const flagged =
-    (['studyType', 'date', 'conclusion'] as const).filter(topFlagged).length +
+    (['studyType', 'date', 'institution', 'conclusion'] as const).filter(topFlagged).length +
     rows.reduce((n, row) => n + RESULT_FIELDS.filter((f) => rowFlagged(row, f)).length, 0);
 
   const required = (value: string) =>
@@ -105,6 +108,7 @@ export function StudyDraftForm({
     setPayload({
       studyType: top.studyType.trim(),
       ...(top.date.trim() && { date: top.date.trim() }),
+      ...(top.institution.trim() && { institution: top.institution.trim() }),
       results: rows.map((r) => ({
         analyte: r.analyte.trim(),
         value: r.value.trim(),
@@ -153,6 +157,15 @@ export function StudyDraftForm({
             onChange={(date) => setTop((t) => ({ ...t, date }))}
           />
         </div>
+
+        <Field
+          id="study-institution"
+          label="Laboratorio o institución"
+          value={top.institution}
+          maxLength={STUDY_LIMITS.institution}
+          flagged={topFlagged('institution')}
+          onChange={(institution) => setTop((t) => ({ ...t, institution }))}
+        />
 
         <div className="grid gap-3">
           <h3 className="text-[14px] font-bold text-brand-deep">Resultados</h3>

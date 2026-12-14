@@ -49,12 +49,14 @@ export interface StudyResult {
 }
 
 export type StudyResultField = keyof StudyResult;
-export type StudyTopField = 'studyType' | 'date' | 'conclusion';
+export type StudyTopField = 'studyType' | 'date' | 'institution' | 'conclusion';
 
 /** Lo que propone la IA; `unverified` marca lo que no figura tal cual en el PDF. */
 export interface ReviewedStudyDraft {
   studyType: string;
   date: string;
+  /** El laboratorio o la institución. Falta en un backend anterior al campo. */
+  institution?: string;
   conclusion: string;
   unverified: StudyTopField[];
   results: (StudyResult & { unverified: StudyResultField[] })[];
@@ -77,6 +79,7 @@ export interface StudyDraft extends StudyDraftSummary {
 export interface SignStudyDraftPayload {
   studyType: string;
   date?: string;
+  institution?: string;
   results: { analyte: string; value: string; unit?: string; referenceRange?: string }[];
   conclusion?: string;
 }

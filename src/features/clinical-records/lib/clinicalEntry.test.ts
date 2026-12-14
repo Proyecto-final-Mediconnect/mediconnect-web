@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   AI_ASSISTED_EXTENSION,
+  AI_SOURCE_DOCUMENT_EXTENSION,
+  aiSourceDocumentOf,
   formatEntryDate,
   isAiAssisted,
   readEntry,
@@ -114,7 +116,15 @@ describe('readEntryFields', () => {
     // devuelve las claves por longitud, así que el orden de entrada acá es el
     // que sale de la base — y la descripción tiene que quedar primera igual.
     const campos = readEntryFields(
-      entry({ codigo: 'I10', estado: 'activo', sistema: 'ICD-10', descripcion: 'Hipertensión esencial' }, 'Condition'),
+      entry(
+        {
+          codigo: 'I10',
+          estado: 'activo',
+          sistema: 'ICD-10',
+          descripcion: 'Hipertensión esencial',
+        },
+        'Condition',
+      ),
     );
 
     expect(campos).toEqual([
@@ -129,7 +139,12 @@ describe('readEntryFields', () => {
     // Postgres ordena las claves por longitud: el medicamento salía último.
     const campos = readEntryFields(
       entry(
-        { dosis: '10 mg', duracion: '30 días', frecuencia: 'cada 24 horas', medicamento: 'Enalapril' },
+        {
+          dosis: '10 mg',
+          duracion: '30 días',
+          frecuencia: 'cada 24 horas',
+          medicamento: 'Enalapril',
+        },
         'MedicationRequest',
       ),
     );
@@ -179,13 +194,42 @@ describe('isAiAssisted (ENG-214)', () => {
   });
 
   it('no marca con otras extensiones ni con formas raras', () => {
-    expect(
-      isAiAssisted(entry({ extension: [{ url: 'urn:otra', valueBoolean: true }] })),
-    ).toBe(false);
+    expect(isAiAssisted(entry({ extension: [{ url: 'urn:otra', valueBoolean: true }] }))).toBe(
+      false,
+    );
     expect(
       isAiAssisted(entry({ extension: [{ url: AI_ASSISTED_EXTENSION, valueBoolean: false }] })),
     ).toBe(false);
     expect(isAiAssisted(entry({ extension: 'x' }))).toBe(false);
     expect(isAiAssisted(entry(null))).toBe(false);
+  });
+});
+
+describe('aiSourceDocumentOf (ENG-269)', () => {
+  const DOC = '6f1c2d3e-4a5b-4c6d-8e9f-0a1b2c3d4e5f';
+  const conOrigen = (reference: unknown) =>
+    entry({
+      ...COMPLETO,
+      extension: [
+        { url: AI_ASSISTED_EXTENSION, valueBoolean: true },
+        {
+          url: AI_SOURCE_DOCUMENT_EXTENSION,
+          extension: [
+            { url: 'document', valueReference: { reference } },
+            { url: 'reviewedBy', valueReference: { reference: 'Practitioner/x' } },
+          ],
+        },
+      ],
+    });
+
+  it('devuelve el documento del que salió la entrada', () => {
+    expect(aiSourceDocumentOf(conOrigen(`DocumentReference/${DOC}`))).toBe(DOC);
+  });
+
+  it('null sin la extensión o con una referencia rara', () => {
+    expect(aiSourceDocumentOf(entry(COMPLETO))).toBeNull();
+    expect(aiSourceDocumentOf(conOrigen('Patient/x'))).toBeNull();
+    expect(aiSourceDocumentOf(conOrigen(3))).toBeNull();
+    expect(aiSourceDocumentOf(entry(null))).toBeNull();
   });
 });
