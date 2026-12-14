@@ -5,6 +5,11 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Fixed
+
+- Videoconsulta: cuando el profesional finaliza, el paciente sale de la sala y pasa a la pantalla
+  de cierre, en vez de quedar en el cartel en inglés de Daily.
+
 ### Added
 
 - Historia clínica del paciente: en los PDF que aportó, "Armar borrador con IA". El profesional
@@ -29,6 +34,12 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 - Turno cancelado del paciente: un reembolso que MercadoPago no pudo devolver dice que se
   devuelve por transferencia y que le escribimos; una vez devuelto, "Te devolvimos $X por
   transferencia" (ENG-261).
+
+### Fixed
+
+- Pago con QR: si el aviso de MercadoPago no confirma el turno, la pantalla de pago igual se
+  entera del pago acreditado. Al recargarla con el turno ya pago, lleva a la confirmación en vez
+  de ofrecer pagar de nuevo.
 
 ## [2.0.0] - 2026-12-12
 

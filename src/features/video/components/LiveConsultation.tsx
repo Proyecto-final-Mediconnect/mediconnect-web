@@ -40,7 +40,7 @@ type LiveConsultationProps = {
    *  `null` si el turno no está en la lista: se confirma siempre. */
   endsAt: Date | null;
   onFinish: () => void;
-  /** El paciente sale de la sala: va a la pantalla de cierre (ENG-190). */
+  /** El paciente sale de la sala, o Daily lo saca: va a la pantalla de cierre (ENG-190). */
   onLeave: () => void;
 };
 
@@ -120,6 +120,8 @@ export function LiveConsultation({
           roomUrl={access.roomUrl}
           title={`Videoconsulta con ${counterpartName}`}
           onCallState={setCall}
+          // El profesional se queda: todavía tiene que tocar "Finalizar".
+          onEnded={esProfesional ? undefined : onLeave}
         />
 
         <RecordingNotice
