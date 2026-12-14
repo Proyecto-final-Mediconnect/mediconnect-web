@@ -50,6 +50,8 @@ type DailyPrebuiltFrameProps = {
   roomUrl: string;
   /** Se usa como `title` del iframe — es lo que anuncian los lectores de pantalla. */
   title: string;
+  /** Daily sacó a esta persona de una llamada en la que ya estaba (sala borrada o vencida). */
+  onEnded?: () => void;
 };
 
 /**
@@ -66,7 +68,16 @@ function destroyFrame(frame: DailyCall) {
     .catch(() => {});
 }
 
-export function DailyPrebuiltFrame({ roomUrl, title, onCallState }: DailyPrebuiltFrameProps) {
+export function DailyPrebuiltFrame({
+  roomUrl,
+  title,
+  onCallState,
+  onEnded,
+}: DailyPrebuiltFrameProps) {
+  const onEndedRef = useRef(onEnded);
+  useEffect(() => {
+    onEndedRef.current = onEnded;
+  }, [onEnded]);
   const onCallStateRef = useRef(onCallState);
   useEffect(() => {
     onCallStateRef.current = onCallState;
@@ -114,6 +125,20 @@ export function DailyPrebuiltFrame({ roomUrl, title, onCallState }: DailyPrebuil
         frameRef.current = frame;
         frame.iframe()?.setAttribute('title', titleRef.current);
         watchCall(frame, (state) => onCallStateRef.current?.(state));
+        // Sin botón "Leave", irse de una llamada ya empezada es cosa de Daily:
+        // el profesional finalizó (el backend borra la sala) o venció. Sin esto
+        // queda el cartel en inglés de Daily. `cancelled`: nuestro `destroy`.
+        let joined = false;
+        const ended = () => {
+          if (cancelled || !joined) return;
+          joined = false;
+          onEndedRef.current?.();
+        };
+        frame.on?.('joined-meeting', () => {
+          joined = true;
+        });
+        frame.on?.('left-meeting', ended);
+        frame.on?.('error', ended);
 
         await frame.join({ url, token });
       })
