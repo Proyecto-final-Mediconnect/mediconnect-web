@@ -26,6 +26,12 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
   devuelve por transferencia y que le escribimos; una vez devuelto, "Te devolvimos $X por
   transferencia" (ENG-261).
 
+### Fixed
+
+- Pago con QR: si el aviso de MercadoPago no confirma el turno, la pantalla de pago igual se
+  entera del pago acreditado. Al recargarla con el turno ya pago, lleva a la confirmación en vez
+  de ofrecer pagar de nuevo.
+
 ## [2.0.0] - 2026-12-12
 
 Primera entrada del archivo: resume todo lo que hay en la web a esta versión,
