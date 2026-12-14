@@ -8,17 +8,14 @@ export interface Preferences {
   recordatoriosPorEmail: boolean;
 }
 
-/**
- * `GET /me/data-export` (derecho de acceso, ENG-86): baja el archivo con todos
- * los datos y lo descarga. El nombre lo propone el backend.
- */
-export async function downloadMyData(): Promise<void> {
-  const response = await apiFetch('/me/data-export');
-  if (!response.ok) throw await toApiError(response, 'No pudimos preparar tus datos.');
+/** Baja un archivo de la API y lo descarga con el nombre que propone el backend. */
+async function downloadFile(path: string, fallbackName: string, error: string): Promise<void> {
+  const response = await apiFetch(path);
+  if (!response.ok) throw await toApiError(response, error);
 
   const nombre =
     /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') ?? '')?.[1] ??
-    'mediconnect-mis-datos.json';
+    fallbackName;
   const url = URL.createObjectURL(await response.blob());
   try {
     const enlace = document.createElement('a');
@@ -31,6 +28,39 @@ export async function downloadMyData(): Promise<void> {
     // Los datos de salud no se quedan colgados en memoria del navegador.
     URL.revokeObjectURL(url);
   }
+}
+
+/**
+ * `GET /me/data-export` (derecho de acceso, ENG-86): baja el archivo con todos
+ * los datos y lo descarga. El nombre lo propone el backend.
+ */
+export function downloadMyData(): Promise<void> {
+  return downloadFile(
+    '/me/data-export',
+    'mediconnect-mis-datos.json',
+    'No pudimos preparar tus datos.',
+  );
+}
+
+/** Qué se exporta en FHIR: la historia clínica completa o solo el MediPass. */
+export type FhirExport = 'historia' | 'medipass';
+
+/**
+ * `GET /me/fhir` y `GET /me/fhir/medipass` (ENG-265): la historia clínica o el
+ * MediPass como Bundle FHIR R5, para llevarlos a otro sistema de salud.
+ */
+export function downloadFhir(que: FhirExport): Promise<void> {
+  return que === 'medipass'
+    ? downloadFile(
+        '/me/fhir/medipass',
+        'mediconnect-medipass-fhir.json',
+        'No pudimos preparar tu MediPass.',
+      )
+    : downloadFile(
+        '/me/fhir',
+        'mediconnect-historia-clinica-fhir.json',
+        'No pudimos preparar tu historia clínica.',
+      );
 }
 
 /** `GET /me/preferences` (derecho de oposición, ENG-86). */
