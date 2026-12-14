@@ -46,6 +46,7 @@ const ready = view('LISTO', {
   draft: {
     studyType: 'Hemograma',
     date: '10/09/2026',
+    institution: 'Laboratorio Hidalgo',
     conclusion: '',
     unverified: [],
     results: [
@@ -178,6 +179,9 @@ describe('Borrador de HC desde un PDF', () => {
     });
     await open(/revisar borrador/i);
 
+    expect(await screen.findByRole('textbox', { name: 'Laboratorio o institución' })).toHaveValue(
+      'Laboratorio Hidalgo',
+    );
     const value = await screen.findByRole('textbox', { name: 'Valor' });
     expect(value).toHaveAccessibleDescription('No figura tal cual en el PDF');
     await userEvent.clear(value);
@@ -199,6 +203,7 @@ describe('Borrador de HC desde un PDF', () => {
     expect(JSON.parse(String(init?.body))).toEqual({
       studyType: 'Hemograma',
       date: '10/09/2026',
+      institution: 'Laboratorio Hidalgo',
       results: [{ analyte: 'Glucosa', value: '89', unit: 'mg/dl' }],
     });
     expect(window.localStorage).toHaveLength(0);

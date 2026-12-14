@@ -4,6 +4,7 @@ import type { StudyDraftState, StudyDraftSummary, StudyErrorCode } from '../stud
 export const STUDY_LIMITS = {
   studyType: 200,
   date: 40,
+  institution: 200,
   results: 100,
   analyte: 200,
   value: 100,
