@@ -16,6 +16,10 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
   ve el texto con los datos personales tapados y confirma el envío, corrige el borrador comparándolo
   con el PDF (lo que no figura tal cual va resaltado) y lo firma o lo descarta. Solo aparece si
   el backend tiene la función activada.
+- Consentimiento del paciente para los borradores con IA (ENG-269): en Privacidad, el paciente lee
+  el texto y lo acepta o lo retira. Sin él, el profesional no ve "Armar borrador con IA" y la
+  documentación aportada le dice que se lo pida. `/legales` suma la sección "Tus estudios en PDF y
+  la inteligencia artificial" (versión 14/12/2026).
 - Contracargos: en "Mis cobros" y en Recaudación un pago desconocido por el paciente aparece
   como "Contracargo", con el monto tachado, neto 0 y una explicación, y los totales muestran
   cuánto se retuvo. Los avisos de contracargo de la campanita llevan a "Mis cobros" (profesional)

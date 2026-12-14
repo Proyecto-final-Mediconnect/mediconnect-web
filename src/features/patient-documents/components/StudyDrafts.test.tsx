@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { STUDY_DRAFT_POLL_MS } from '../hooks/useStudyDrafts';
-import { studyErrorMessage } from '../lib/studyDrafts';
+import { NO_CONSENT_MESSAGE, studyErrorMessage } from '../lib/studyDrafts';
 import type { StudyDraft, StudyDraftList, StudyDraftState } from '../studyDraftTypes';
 import type { PatientDocument } from '../types';
 import { PatientDocumentsPanel } from './PatientDocumentsPanel';
@@ -70,11 +70,13 @@ const json = (body: unknown, status = 200) =>
 function setup({
   current = null,
   enabled = true,
+  patientConsent = true,
   documents = [DOC],
   onPost,
 }: {
   current?: StudyDraft | null;
   enabled?: boolean;
+  patientConsent?: boolean;
   documents?: PatientDocument[];
   onPost?: (url: string) => Response | undefined;
 } = {}) {
@@ -86,7 +88,11 @@ function setup({
     }
     if (url.includes('/documents')) return Promise.resolve(json(documents));
     if (url.endsWith('/ai-drafts')) {
-      const list: StudyDraftList = { enabled, drafts: server.current ? [server.current] : [] };
+      const list: StudyDraftList = {
+        enabled,
+        patientConsent,
+        drafts: server.current ? [server.current] : [],
+      };
       return Promise.resolve(json(list));
     }
     return Promise.resolve(json(server.current));
@@ -142,6 +148,27 @@ describe('Borrador de HC desde un PDF', () => {
     await screen.findByText('Hemograma');
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
     expect(screen.queryByRole('button', { name: /borrador/i })).not.toBeInTheDocument();
+  });
+
+  it('sin el consentimiento del paciente no ofrece el botón y dice cómo conseguirlo', async () => {
+    setup({ patientConsent: false });
+    expect(await screen.findByText(NO_CONSENT_MESSAGE)).toBeInTheDocument();
+    expect(NO_CONSENT_MESSAGE).toMatch(/pedile al paciente/);
+    expect(screen.queryByRole('button', { name: /armar borrador/i })).not.toBeInTheDocument();
+  });
+
+  it('con un borrador sin terminar y sin consentimiento, se puede abrir (para descartarlo)', async () => {
+    setup({ patientConsent: false, current: view('ERROR', { errorCode: 'SIN_CONSENTIMIENTO' }) });
+    await open(/ver error del borrador/i);
+    expect(await screen.findByText(studyErrorMessage('SIN_CONSENTIMIENTO'))).toBeInTheDocument();
+  });
+
+  it('si el backend rechaza el pedido por falta de consentimiento, muestra su mensaje', async () => {
+    const message =
+      'El paciente no autorizó que sus estudios se procesen con IA. Si querés usarlo, pedile que lo active desde Privacidad, en su cuenta.';
+    setup({ onPost: () => json({ statusCode: 403, message }, 403) });
+    await open(/armar borrador con ia/i);
+    expect(await screen.findByRole('alert')).toHaveTextContent(message);
   });
 
   it('no consulta borradores ni ofrece el botón para una imagen', async () => {

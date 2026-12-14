@@ -28,10 +28,22 @@ function json(body: unknown, status = 200, headers: Record<string, string> = {})
   });
 }
 
-type Opciones = { user?: SessionUser; fallaBaja?: boolean };
+type Opciones = {
+  user?: SessionUser;
+  fallaBaja?: boolean;
+  /** ENG-269: el consentimiento para estudios con IA; `null`, backend sin la función. */
+  estudiosIa?: { available: boolean; status: 'GRANTED' | 'DECLINED' | 'PENDING' } | null;
+};
 
-function renderPage({ user = PACIENTE, fallaBaja = false }: Opciones = {}) {
+const TEXTO_IA = ['Si aceptás, los profesionales pueden pedir un borrador con IA.'];
+
+function renderPage({
+  user = PACIENTE,
+  fallaBaja = false,
+  estudiosIa = { available: true, status: 'PENDING' },
+}: Opciones = {}) {
   let recordatorios = true;
+  let consentimiento = estudiosIa;
   const llamadas: { metodo: string; ruta: string; body?: unknown }[] = [];
   vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
     const ruta = String(input).replace(/^.*?(\/me|\/auth)/, '$1');
@@ -43,6 +55,14 @@ function renderPage({ user = PACIENTE, fallaBaja = false }: Opciones = {}) {
       recordatorios = (JSON.parse(String(init?.body)) as { recordatoriosPorEmail: boolean })
         .recordatoriosPorEmail;
       return Promise.resolve(json({ recordatoriosPorEmail: recordatorios }));
+    }
+    if (ruta === '/me/ai-study-consent') {
+      if (!consentimiento) return Promise.resolve(json({ message: 'Not Found' }, 404));
+      if (metodo === 'PUT') {
+        const { accepted } = JSON.parse(String(init?.body)) as { accepted: boolean };
+        consentimiento = { ...consentimiento, status: accepted ? 'GRANTED' : 'DECLINED' };
+      }
+      return Promise.resolve(json({ ...consentimiento, version: '2026-12-14', text: TEXTO_IA }));
     }
     if (ruta === '/me/data-export')
       return Promise.resolve(
@@ -186,5 +206,63 @@ describe('PrivacyPage (ENG-86)', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(/turno pendiente/);
     expect(client.getQueryData(SESSION_QUERY_KEY)).not.toBeNull();
+  });
+
+  describe('estudios con IA (ENG-269)', () => {
+    it('el paciente lee el texto y acepta con la versión que leyó', async () => {
+      const user = userEvent.setup();
+      const { llamadas } = renderPage();
+
+      expect(await screen.findByText(TEXTO_IA[0])).toBeVisible();
+      expect(screen.getByRole('status')).toHaveTextContent(/todavía no decidiste/i);
+      await user.click(screen.getByRole('button', { name: 'Acepto' }));
+
+      expect(await screen.findByText(/lo autorizaste/i)).toBeVisible();
+      expect(llamadas).toContainEqual({
+        metodo: 'PUT',
+        ruta: '/me/ai-study-consent',
+        body: { accepted: true, version: '2026-12-14' },
+      });
+    });
+
+    it('lo puede retirar, aunque la función esté apagada', async () => {
+      const user = userEvent.setup();
+      const { llamadas } = renderPage({ estudiosIa: { available: false, status: 'GRANTED' } });
+
+      await user.click(await screen.findByRole('button', { name: 'Retirar mi consentimiento' }));
+
+      expect(await screen.findByText(/no lo autorizaste/i)).toBeVisible();
+      expect(llamadas).toContainEqual({
+        metodo: 'PUT',
+        ruta: '/me/ai-study-consent',
+        body: { accepted: false, version: '2026-12-14' },
+      });
+    });
+
+    it('con la función apagada y sin consentimiento, no aparece', async () => {
+      const { llamadas } = renderPage({ estudiosIa: { available: false, status: 'PENDING' } });
+      await waitFor(() =>
+        expect(llamadas.some((l) => l.ruta === '/me/ai-study-consent')).toBe(true),
+      );
+      expect(
+        screen.queryByRole('heading', { name: /tus estudios y la inteligencia artificial/i }),
+      ).toBeNull();
+    });
+
+    it('un backend sin la función (404) no muestra nada ni un error', async () => {
+      renderPage({ estudiosIa: null });
+      await screen.findByRole('heading', { name: 'Descargar tus datos' });
+      await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+      expect(
+        screen.queryByRole('heading', { name: /tus estudios y la inteligencia artificial/i }),
+      ).toBeNull();
+    });
+
+    it('a un profesional no se lo ofrece', () => {
+      renderPage({ user: { ...PACIENTE, role: 'PROFESIONAL' } as SessionUser });
+      expect(
+        screen.queryByRole('heading', { name: /tus estudios y la inteligencia artificial/i }),
+      ).toBeNull();
+    });
   });
 });

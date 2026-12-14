@@ -3,6 +3,7 @@ import type { ApiError } from '../../../shared/api/apiError';
 import { useOpenDocument, usePatientDocuments } from '../hooks/usePatientDocuments';
 import { useRequestStudyDraft, useStudyDrafts } from '../hooks/useStudyDrafts';
 import { isIps, isPdf } from '../lib/documents';
+import { missingPatientConsent, NO_CONSENT_MESSAGE } from '../lib/studyDrafts';
 import { DocumentRow, ROW_ACTION } from './DocumentRow';
 import { IpsSummaryDrawer } from './IpsSummary';
 import { StudyDraftAction } from './StudyDraftAction';
@@ -42,6 +43,12 @@ export function PatientDocumentsPanel({ patientId }: { patientId: string }) {
           No validado
         </span>
       </header>
+
+      {missingPatientConsent(borradores.data) && (
+        <p className="border-t border-tag-warm-dot/30 px-5 py-2.5 text-[13px] text-muted">
+          {NO_CONSENT_MESSAGE}
+        </p>
+      )}
 
       {documentos.isError ? (
         <p

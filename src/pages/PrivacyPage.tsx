@@ -4,9 +4,11 @@ import { useSession } from '../features/auth/hooks/useSession';
 import { TwoStepVerification } from '../features/mfa/components/TwoStepVerification';
 import { FRASE_DE_BAJA } from '../features/privacy/api/privacyApi';
 import {
+  useDecideStudyConsent,
   useDeleteAccount,
   useDownloadMyData,
   usePreferences,
+  useStudyConsent,
   useUpdatePreferences,
 } from '../features/privacy/hooks/usePrivacy';
 import { DashboardLayout } from './DashboardLayout';
@@ -30,6 +32,7 @@ export function PrivacyPage() {
         <DescargarDatos />
         <Rectificar rol={user?.role} />
         {esPaciente && <Recordatorios />}
+        {esPaciente && <EstudiosConIa />}
         <TwoStepVerification />
         <DarDeBaja esPaciente={esPaciente} />
       </div>
@@ -67,6 +70,8 @@ function Tarjeta({
 }
 
 const TEXTO = 'text-[14px] leading-[1.6] text-muted';
+const BOTON_SECUNDARIO =
+  'justify-self-start rounded-full border border-line-strong px-5 py-2.5 text-[14px] font-semibold text-brand-deep disabled:cursor-wait disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand';
 const BOTON =
   'justify-self-start rounded-full bg-brand-deep px-5 py-2.5 text-[14px] font-semibold text-white disabled:cursor-wait disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand';
 
@@ -149,6 +154,59 @@ function Recordatorios() {
       {(preferencias.isError || guardar.isError) && (
         <p role="alert" className="text-[13px] font-semibold text-danger">
           {preferencias.isError ? preferencias.error.message : guardar.error?.message}
+        </p>
+      )}
+    </Tarjeta>
+  );
+}
+
+/**
+ * ENG-269 — Consentimiento para que los profesionales armen borradores con IA a
+ * partir de los estudios en PDF. Opcional y revocable. Se muestra si la función
+ * está prendida, o si ya lo había dado (para poder retirarlo siempre).
+ */
+function EstudiosConIa() {
+  const consentimiento = useStudyConsent();
+  const decidir = useDecideStudyConsent();
+  const datos = consentimiento.data;
+
+  if (consentimiento.isError) {
+    return (
+      <Tarjeta id="estudios-ia" titulo="Tus estudios y la inteligencia artificial">
+        <p role="alert" className="text-[13px] font-semibold text-danger">
+          {consentimiento.error.message}
+        </p>
+      </Tarjeta>
+    );
+  }
+  if (!datos || (!datos.available && datos.status !== 'GRANTED')) return null;
+
+  const dado = datos.status === 'GRANTED';
+  return (
+    <Tarjeta id="estudios-ia" titulo="Tus estudios y la inteligencia artificial">
+      {datos.text.map((parrafo) => (
+        <p key={parrafo} className={TEXTO}>
+          {parrafo}
+        </p>
+      ))}
+      <p role="status" className="text-[13px] font-semibold text-brand-deep">
+        {dado
+          ? 'Lo autorizaste. Podés retirarlo cuando quieras.'
+          : datos.status === 'DECLINED'
+            ? 'No lo autorizaste: nadie puede usar IA con tus estudios.'
+            : 'Todavía no decidiste: mientras tanto, nadie puede usar IA con tus estudios.'}
+      </p>
+      <button
+        type="button"
+        onClick={() => decidir.mutate({ accepted: !dado, version: datos.version })}
+        disabled={decidir.isPending}
+        className={dado ? BOTON_SECUNDARIO : BOTON}
+      >
+        {decidir.isPending ? 'Guardando…' : dado ? 'Retirar mi consentimiento' : 'Acepto'}
+      </button>
+      {decidir.isError && (
+        <p role="alert" className="text-[13px] font-semibold text-danger">
+          {decidir.error.message}
         </p>
       )}
     </Tarjeta>

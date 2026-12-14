@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { LEGAL_VERSION_LABEL } from '../features/legal/legal';
+import { EstudiosConIaLegal } from '../features/legal/components/EstudiosConIaLegal';
 import { PUBLIC_SHELL, PublicHeader } from '../shared/ui/PublicHeader';
 
 /**
@@ -59,6 +60,7 @@ export function LegalPage() {
               <Indice href="#terminos">Términos y condiciones</Indice>
               <Indice href="#privacidad">Política de privacidad</Indice>
               <Indice href="#consentimiento">Consentimiento de datos de salud</Indice>
+              <Indice href="#estudios-ia">Estudios con IA</Indice>
             </ol>
           </nav>
 
@@ -195,6 +197,10 @@ export function LegalPage() {
               aparte, antes de empezar. Podés retirar este consentimiento cuando quieras cerrando tu
               cuenta; eso no borra la historia clínica, que se conserva por el plazo legal.
             </p>
+          </Seccion>
+
+          <Seccion id="estudios-ia" titulo="Tus estudios en PDF y la inteligencia artificial">
+            <EstudiosConIaLegal Subtitulo={Subtitulo} />
           </Seccion>
         </div>
       </main>

@@ -54,6 +54,18 @@ describe('LegalPage (ENG-140)', () => {
     expect(screen.getByRole('heading', { name: /política de privacidad/i })).toBeInTheDocument();
   });
 
+  it('suma la sección de estudios con IA (ENG-269), con la transferencia y el consentimiento aparte', () => {
+    renderLegal();
+
+    const seccion = screen.getByRole('heading', {
+      name: /tus estudios en pdf y la inteligencia artificial/i,
+    }).parentElement!;
+    expect(seccion).toHaveTextContent(/Anthropic \(Estados Unidos\)/);
+    expect(seccion).toHaveTextContent(/Ley 25\.326 \(art\.\s+12\)/);
+    expect(seccion).toHaveTextContent(/desde Privacidad/);
+    expect(seccion).toHaveTextContent(/no es un diagnóstico/i);
+  });
+
   it('sin fragmento no scrollea a ninguna parte', () => {
     renderLegal();
 

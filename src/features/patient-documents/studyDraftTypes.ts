@@ -20,6 +20,7 @@ export type StudyErrorCode =
   | 'SEUDONIMIZACION_FALLO'
   | 'TEXTO_CAMBIO'
   | 'SIN_ACCESO'
+  | 'SIN_CONSENTIMIENTO'
   | 'EXTRACCION_FALLO'
   | 'EXTRACCION_RECHAZADA'
   | 'EXTRACCION_INVALIDA'
@@ -38,6 +39,12 @@ export interface StudyDraftSummary {
 export interface StudyDraftList {
   /** Si se puede pedir un borrador nuevo en este entorno. */
   enabled: boolean;
+  /**
+   * Si el paciente consintió que sus estudios se procesen con IA (ENG-269).
+   * Sin él, el backend rechaza el pedido.
+   */
+  patientConsent: boolean;
+  /** Con la función apagada, vacía. */
   drafts: StudyDraftSummary[];
 }
 

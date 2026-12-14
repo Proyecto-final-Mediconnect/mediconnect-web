@@ -3,9 +3,11 @@ import { logout as logoutRequest } from '../../auth/api/logout';
 import { SESSION_QUERY_KEY } from '../../auth/hooks/useSession';
 import { disconnectRealtime } from '../../chat/lib/realtime';
 import {
+  decideStudyConsent,
   deleteMyAccount,
   downloadMyData,
   getPreferences,
+  getStudyConsent,
   updatePreferences,
   type Preferences,
 } from '../api/privacyApi';
@@ -35,6 +37,22 @@ export function useUpdatePreferences() {
       if (contexto?.anteriores) queryClient.setQueryData(PREFERENCIAS_KEY, contexto.anteriores);
     },
     onSuccess: (guardadas) => queryClient.setQueryData(PREFERENCIAS_KEY, guardadas),
+  });
+}
+
+const CONSENTIMIENTO_IA_KEY = ['me', 'ai-study-consent'] as const;
+
+/** ENG-269: el consentimiento para procesar los estudios en PDF con IA. */
+export function useStudyConsent(enabled = true) {
+  return useQuery({ queryKey: CONSENTIMIENTO_IA_KEY, queryFn: getStudyConsent, enabled });
+}
+
+/** Sin optimismo: lo que vale es lo que quedó registrado en el backend. */
+export function useDecideStudyConsent() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: decideStudyConsent,
+    onSuccess: (guardado) => queryClient.setQueryData(CONSENTIMIENTO_IA_KEY, guardado),
   });
 }
 

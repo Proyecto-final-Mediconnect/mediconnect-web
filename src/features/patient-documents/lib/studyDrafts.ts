@@ -1,4 +1,9 @@
-import type { StudyDraftState, StudyDraftSummary, StudyErrorCode } from '../studyDraftTypes';
+import type {
+  StudyDraftList,
+  StudyDraftState,
+  StudyDraftSummary,
+  StudyErrorCode,
+} from '../studyDraftTypes';
 
 /** Los topes del DTO de la firma (backend#200). */
 export const STUDY_LIMITS = {
@@ -27,6 +32,8 @@ const ERRORS: Record<StudyErrorCode, string> = {
     'El texto ya no es el que confirmaste, así que no se envió. Descartá este borrador y armá uno nuevo.',
   SIN_ACCESO:
     'El paciente retiró el documento o ya no tenés permiso sobre su historia clínica: no se procesó.',
+  SIN_CONSENTIMIENTO:
+    'El paciente no autorizó (o retiró) el uso de IA con sus estudios: no se envió nada. Si lo vuelve a autorizar, podés reintentar.',
   EXTRACCION_FALLO: 'El servicio de IA no respondió.',
   EXTRACCION_RECHAZADA: 'El servicio de IA no quiso procesar este estudio.',
   EXTRACCION_INVALIDA: 'La respuesta de la IA llegó incompleta o con un formato inesperado.',
@@ -35,6 +42,20 @@ const ERRORS: Record<StudyErrorCode, string> = {
 
 export function studyErrorMessage(code: StudyErrorCode | null): string {
   return (code && ERRORS[code]) || ERRORS.INTERNO;
+}
+
+/** ENG-269: lo que se le dice al profesional si el paciente no consintió. */
+export const NO_CONSENT_MESSAGE =
+  'Para armar un borrador con IA, pedile al paciente que lo autorice desde Privacidad, en su cuenta.';
+
+/** Si se puede pedir uno nuevo. Un backend sin el campo cuenta como sin consentimiento. */
+export function canRequestStudyDraft(list: StudyDraftList): boolean {
+  return list.enabled && list.patientConsent === true;
+}
+
+/** Si hay que decirle al profesional que falta el consentimiento. */
+export function missingPatientConsent(list: StudyDraftList | undefined): boolean {
+  return !!list?.enabled && list.patientConsent !== true;
 }
 
 /** Los estados en los que trabaja el servidor: solo en estos se vuelve a preguntar. */
