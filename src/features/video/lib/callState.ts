@@ -19,6 +19,7 @@ export type Participant = {
   session_id?: string;
   joined_at?: Date | string;
   audio?: boolean;
+  tracks?: { audio?: { persistentTrack?: MediaStreamTrack } };
 };
 
 const joinedAt = (p: Participant) => (p.joined_at ? new Date(p.joined_at).getTime() : Infinity);
@@ -50,4 +51,25 @@ export function callStateFrom(
     recordHere: firstOfRole,
     micOn: local?.audio === true,
   };
+}
+
+/**
+ * La voz de la otra persona tal como llega por la llamada (ENG-268): el
+ * profesional la graba como respaldo de la del paciente. Si la otra persona
+ * tiene dos sesiones (una pestaña vieja que Daily mantiene unos segundos), se
+ * toma la última que entró: es la que sigue hablando.
+ */
+export function counterpartAudio(
+  participants: Record<string, Participant>,
+): MediaStreamTrack | null {
+  const owner = Boolean(participants.local?.owner);
+  const others = Object.entries(participants)
+    .filter(([key, p]) => key !== 'local' && !p.local && Boolean(p.owner) !== owner)
+    .map(([, p]) => p)
+    .sort((a, b) => joinedAt(b) - joinedAt(a));
+  for (const p of others) {
+    const track = p.tracks?.audio?.persistentTrack;
+    if (track && track.readyState !== 'ended') return track;
+  }
+  return null;
 }

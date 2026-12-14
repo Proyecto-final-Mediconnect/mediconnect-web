@@ -4,23 +4,21 @@ import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog';
 import { useNow } from '../../../shared/hooks/useNow';
 import { useCompleteAppointment } from '../../appointments/hooks/useAppointments';
 import { getRecordingConsent } from '../api/videoApi';
+import { useBackupRecorder } from '../hooks/useBackupRecorder';
 import { useMicRecorder } from '../hooks/useMicRecorder';
 import { formatElapsed } from '../lib/elapsed';
 import type { VideoConsultationAccess } from '../types/dailyRoom';
+import { DailyCallRoom } from './DailyCallRoom';
 import { DailyPrebuiltFrame, type CallState } from './DailyPrebuiltFrame';
 import { PatientBrief } from './PatientBrief';
 
 /**
  * Consulta en curso (ENG-56), con el diseño del canvas.
  *
- * **Los controles de la llamada son los de Daily**, dentro del iframe. El canvas
- * dibuja los suyos —micrófono, cámara, compartir pantalla, finalizar—, pero
- * tenerlos propios significa dejar Prebuilt y manejar la llamada con
- * `@daily-co/daily-js`: renderizar los tracks, los dispositivos y los eventos de
- * participantes. Es una decisión de arquitectura que el spike de ENG-51 dejó
- * escrita para más adelante, así que acá se construye todo lo que rodea a la
- * llamada y la llamada sigue siendo la que ya funciona. Dibujar botones propios
- * al lado de los de Daily sería peor: dos filas de controles, una de mentira.
+ * **La sala del profesional es propia** (ENG-268, `DailyCallRoom`): así su
+ * navegador puede grabar la voz del paciente tal como le llega, de respaldo para
+ * cuando el paciente no graba la suya (app mobile, iPhone). **La del paciente
+ * sigue siendo Daily Prebuilt**, con sus controles dentro del iframe.
  *
  * El panel lateral es **solo del profesional**. En el canvas se llama "Info de
  * la paciente" y existe para que el médico tenga las alergias a la vista
@@ -75,6 +73,14 @@ export function LiveConsultation({
     micOn: false,
     micLabel: null,
   });
+  // La voz del paciente tal como le llega al profesional (ENG-268).
+  const [patientAudio, setPatientAudio] = useState<MediaStreamTrack | null>(null);
+  const backup = useBackupRecorder({
+    active: esProfesional && grabacion && call.bothPresent && call.recordHere,
+    consultationId: access.consultationId,
+    expiresAt: access.expiresAt,
+    track: patientAudio,
+  });
   const recorder = useMicRecorder({
     active: grabacion && call.bothPresent && call.recordHere,
     consultationId: access.consultationId,
@@ -113,16 +119,26 @@ export function LiveConsultation({
       <div className="grid gap-3">
         <BarraDeEstado
           transcurrido={formatElapsed(now.getTime() - joinedAt.getTime())}
-          grabando={recorder.status === 'recording'}
+          grabando={recorder.status === 'recording' || backup.recording}
         />
 
-        <DailyPrebuiltFrame
-          roomUrl={access.roomUrl}
-          title={`Videoconsulta con ${counterpartName}`}
-          onCallState={setCall}
-          // El profesional se queda: todavía tiene que tocar "Finalizar".
-          onEnded={esProfesional ? undefined : onLeave}
-        />
+        {esProfesional ? (
+          // El profesional se queda al terminar la llamada: todavía tiene que
+          // tocar "Finalizar".
+          <DailyCallRoom
+            roomUrl={access.roomUrl}
+            counterpartName={counterpartName}
+            onCallState={setCall}
+            onCounterpartAudio={setPatientAudio}
+          />
+        ) : (
+          <DailyPrebuiltFrame
+            roomUrl={access.roomUrl}
+            title={`Videoconsulta con ${counterpartName}`}
+            onCallState={setCall}
+            onEnded={onLeave}
+          />
+        )}
 
         <RecordingNotice
           estado={
@@ -146,7 +162,8 @@ export function LiveConsultation({
             navegador y recargá la página.
           </p>
         )}
-        {recorder.status === 'recording' && recorder.upload === 'failing' && (
+        {((recorder.status === 'recording' && recorder.upload === 'failing') ||
+          (backup.recording && backup.upload === 'failing')) && (
           <p role="alert" className="text-sm text-danger">
             El audio no se está subiendo por un problema de conexión. Lo seguimos intentando.
           </p>

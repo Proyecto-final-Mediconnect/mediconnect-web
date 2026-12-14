@@ -107,21 +107,45 @@ export function LegalPage() {
           <Seccion id="privacidad" titulo="Política de privacidad">
             <Subtitulo>Qué datos guardamos</Subtitulo>
             <ul>
-              <li>De tu cuenta: email, nombre, apellido y rol (paciente o profesional).</li>
-              <li>De tus turnos: fecha, profesional, estado y pago.</li>
               <li>
-                De tu salud: la historia clínica que escriben los profesionales que te atienden, y
-                los datos de tu MediPass (alergias, condiciones, medicación, grupo sanguíneo y
-                contacto de emergencia).
+                De tu cuenta: email, nombre, apellido, rol (paciente o profesional) y, si los
+                cargás, DNI, fecha de nacimiento y teléfono.
+              </li>
+              <li>
+                Si sos profesional: matrícula, jurisdicción, DNI, especialidad, foto y la cuenta de
+                MercadoPago donde cobrás.
+              </li>
+              <li>De tus turnos: fecha, profesional, estado, pago y reseñas.</li>
+              <li>
+                De tu salud: la historia clínica que escriben los profesionales que te atienden, los
+                estudios y documentos que subís, los datos de tu MediPass (alergias, condiciones,
+                medicación, grupo sanguíneo y contacto de emergencia) y los mensajes y archivos del
+                chat con tus profesionales.
+              </li>
+              <li>
+                Si aceptás grabar una videoconsulta: el audio, su transcripción y el resumen clínico
+                que se arma a partir de ella.
               </li>
               <li>Quién accedió a tu historia clínica y a tu MediPass, y cuándo.</li>
             </ul>
 
             <Subtitulo>Para qué los usamos</Subtitulo>
             <p>
-              Solo para darte el servicio: gestionar tus turnos y pagos, que tus profesionales vean
-              tu historia clínica y que puedas compartir tu MediPass cuando lo decidas. No los
-              vendemos ni los usamos para publicidad.
+              Solo para darte el servicio: gestionar tus turnos y pagos, verificar la matrícula de
+              los profesionales, que tus profesionales vean tu historia clínica, avisarte de tus
+              turnos y mensajes (por mail, notificación en el celular o dentro de la app), y que
+              puedas compartir tu MediPass cuando lo decidas. No los vendemos ni los usamos para
+              publicidad.
+            </p>
+
+            <Subtitulo>Resúmenes de consulta con inteligencia artificial</Subtitulo>
+            <p>
+              Solo si lo aceptás antes de cada videoconsulta, se graba el audio (no el video) para
+              transcribirlo y armar un borrador de resumen clínico. Tu voz se graba desde tu
+              dispositivo y también desde la computadora del profesional, tal como le llega por la
+              llamada, y se usa una sola de las dos. Antes de generar el resumen se quitan tu nombre
+              y tus datos identificatorios. El borrador no es un diagnóstico: el profesional lo
+              revisa y corrige, y solo pasa a tu historia clínica si lo valida.
             </p>
 
             <Subtitulo>Quién puede verlos</Subtitulo>
@@ -133,32 +157,64 @@ export function LegalPage() {
                 limitado y dejando registro del acceso. Podés cortar el acceso cuando quieras.
               </li>
               <li>
-                Los proveedores que hacen funcionar la plataforma (alojamiento y base de datos,
-                videollamadas y pagos), solo en lo necesario para prestar el servicio.
+                Los proveedores que hacen funcionar la plataforma, solo en lo necesario para prestar
+                el servicio:
+                <ul className="mt-1.5">
+                  <li>Supabase (Brasil): base de datos, archivos e inicio de sesión.</li>
+                  <li>Render y Cloudflare: alojamiento y red del servidor y de la web.</li>
+                  <li>Daily (Estados Unidos): videollamadas.</li>
+                  <li>MercadoPago (Argentina): pagos.</li>
+                  <li>Resend (Estados Unidos): envío de mails.</li>
+                  <li>Expo (Estados Unidos): notificaciones en el celular.</li>
+                  <li>Sentry (Estados Unidos): registro de errores técnicos.</li>
+                  <li>
+                    OpenAI y Anthropic (Estados Unidos): transcripción y resumen de las consultas,
+                    solo si aceptaste grabarlas.
+                  </li>
+                </ul>
               </li>
             </ul>
 
+            <Subtitulo>Datos fuera de la Argentina</Subtitulo>
+            <p>
+              Algunos de estos proveedores guardan o procesan datos en Brasil y en Estados Unidos,
+              países que no figuran entre los de protección adecuada según la Ley 25.326 (art. 12).
+              Por eso la transferencia necesita tu consentimiento, que se pide en la sección de
+              abajo. Cada proveedor accede solo a lo que necesita para su parte del servicio.
+            </p>
+
             <Subtitulo>Cómo los protegemos</Subtitulo>
             <p>
-              Las conexiones van cifradas, cada usuario accede solo a lo que le corresponde, y la
-              historia clínica no se puede modificar ni borrar: una corrección es una entrada nueva
-              que queda a la vista. Cada acceso a tu historia clínica queda registrado.
+              Las conexiones van cifradas y cada usuario accede solo a lo que le corresponde. La
+              historia clínica, los documentos, los archivos del chat y los audios de las consultas
+              se guardan cifrados con una clave propia de cada paciente. La historia clínica no se
+              puede modificar ni borrar: una corrección es una entrada nueva que queda a la vista.
+              Cada acceso a tu historia clínica queda registrado.
             </p>
 
             <Subtitulo>Cuánto tiempo</Subtitulo>
-            <p>
-              La historia clínica se conserva durante al menos 10 años desde la última atención,
-              como exige la Ley 26.529 (art. 18), aunque cierres tu cuenta. El resto de los datos se
-              conserva mientras tengas la cuenta activa.
-            </p>
+            <ul>
+              <li>
+                La historia clínica, incluidos los resúmenes que valida el profesional, se conserva
+                durante al menos 10 años desde la última atención, como exige la Ley 26.529 (art.
+                18), aunque cierres tu cuenta.
+              </li>
+              <li>
+                El audio de una consulta se borra apenas se transcribe, o a las 72 horas si el
+                proceso falla. La transcripción se borra 30 días después de que el profesional
+                valide o descarte el resumen.
+              </li>
+              <li>El resto de los datos se conserva mientras tengas la cuenta activa.</li>
+            </ul>
 
             <Subtitulo>Tus derechos</Subtitulo>
             <p>
               Por la Ley 25.326 podés pedir acceso a tus datos, rectificarlos, actualizarlos o
               suprimirlos, salvo la historia clínica, que se tiene que conservar. Tenemos 10 días
               corridos para responder un pedido de acceso y 5 días hábiles para una rectificación o
-              supresión. La historia clínica es tuya (Ley 26.529, art. 14): podés pedir una copia en
-              cualquier momento.
+              supresión. Desde Privacidad podés descargar una copia de tus datos y cerrar tu cuenta.
+              La historia clínica es tuya (Ley 26.529, art. 14): podés pedir una copia en cualquier
+              momento.
             </p>
             <p>
               La Agencia de Acceso a la Información Pública, en su carácter de órgano de control de
@@ -186,14 +242,20 @@ export function LegalPage() {
                 clínica y a agregar entradas.
               </li>
               <li>
+                Aceptás que tus datos se transfieran a los proveedores de Brasil y Estados Unidos
+                que nombra esta política, solo para prestar el servicio (Ley 25.326, art. 12).
+              </li>
+              <li>
                 Entendés que compartir tu MediPass es decisión tuya en cada caso, y que podés
                 revocar un acceso en cualquier momento.
               </li>
             </ul>
             <p>
-              Si en algún momento grabamos o transcribimos una videoconsulta, te lo vamos a pedir
-              aparte, antes de empezar. Podés retirar este consentimiento cuando quieras cerrando tu
-              cuenta; eso no borra la historia clínica, que se conserva por el plazo legal.
+              Grabar una videoconsulta es aparte y opcional: te lo preguntamos antes de cada
+              consulta, con el detalle de qué se graba y quién lo procesa, y podés cambiar tu
+              decisión hasta que empiece. Si no aceptás, la consulta se hace igual. Podés retirar
+              este consentimiento cuando quieras cerrando tu cuenta; eso no borra la historia
+              clínica, que se conserva por el plazo legal.
             </p>
           </Seccion>
         </div>
