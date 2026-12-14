@@ -50,6 +50,14 @@ function renderPage({ user = PACIENTE, fallaBaja = false }: Opciones = {}) {
           'Content-Disposition': 'attachment; filename="mediconnect-mis-datos-2026-11-04.json"',
         }),
       );
+    if (ruta === '/me/fhir' || ruta === '/me/fhir/medipass')
+      return Promise.resolve(
+        json({ resourceType: 'Bundle', type: 'collection', entry: [] }, 200, {
+          'Content-Disposition': `attachment; filename="${
+            ruta === '/me/fhir' ? 'mediconnect-historia-clinica' : 'mediconnect-medipass'
+          }-fhir-2026-12-13.json"`,
+        }),
+      );
     if (ruta === '/me' && metodo === 'DELETE')
       return Promise.resolve(
         fallaBaja
@@ -130,6 +138,38 @@ describe('PrivacyPage (ENG-86)', () => {
     expect(crear).toHaveBeenCalled();
     // Los datos no quedan colgados en memoria del navegador.
     expect(revocar).toHaveBeenCalledWith('blob:x');
+  });
+
+  it('test_should_download_fhir_bundles_given_patient', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:x');
+    vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {});
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    const { llamadas } = renderPage();
+
+    expect(
+      screen.getByRole('heading', { name: 'Llevar tu historia clínica a otro sistema' }),
+    ).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Descargar historia clínica (FHIR)' }));
+    await waitFor(() => expect(click).toHaveBeenCalledTimes(1));
+    await user.click(screen.getByRole('button', { name: 'Solo el MediPass (FHIR)' }));
+    await waitFor(() => expect(click).toHaveBeenCalledTimes(2));
+
+    expect(click.mock.contexts.map((a) => (a as HTMLAnchorElement).download)).toEqual([
+      'mediconnect-historia-clinica-fhir-2026-12-13.json',
+      'mediconnect-medipass-fhir-2026-12-13.json',
+    ]);
+    expect(llamadas.map((l) => l.ruta)).toEqual(
+      expect.arrayContaining(['/me/fhir', '/me/fhir/medipass']),
+    );
+  });
+
+  it('test_should_not_offer_fhir_given_professional', () => {
+    renderPage({ user: { ...PACIENTE, role: 'PROFESIONAL' } as SessionUser });
+
+    expect(
+      screen.queryByRole('heading', { name: 'Llevar tu historia clínica a otro sistema' }),
+    ).toBeNull();
   });
 
   it('apaga los recordatorios', async () => {

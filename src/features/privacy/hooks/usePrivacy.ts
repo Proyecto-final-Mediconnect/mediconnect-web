@@ -4,6 +4,7 @@ import { SESSION_QUERY_KEY } from '../../auth/hooks/useSession';
 import { disconnectRealtime } from '../../chat/lib/realtime';
 import {
   deleteMyAccount,
+  downloadFhir,
   downloadMyData,
   getPreferences,
   updatePreferences,
@@ -14,6 +15,10 @@ const PREFERENCIAS_KEY = ['me', 'preferences'] as const;
 
 export function useDownloadMyData() {
   return useMutation({ mutationFn: downloadMyData });
+}
+
+export function useDownloadFhir() {
+  return useMutation({ mutationFn: downloadFhir });
 }
 
 export function usePreferences(enabled = true) {

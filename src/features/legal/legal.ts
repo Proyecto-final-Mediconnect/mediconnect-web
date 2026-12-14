@@ -6,10 +6,10 @@
  * el backend rechaza una aceptación de otra versión, y a quien ya tenía cuenta se
  * le vuelven a pedir los textos nuevos al entrar.
  */
-export const LEGAL_VERSION = '2026-10-13';
+export const LEGAL_VERSION = '2026-12-13';
 
 /** La misma fecha, para mostrar en pantalla. */
-export const LEGAL_VERSION_LABEL = '13 de octubre de 2026';
+export const LEGAL_VERSION_LABEL = '13 de diciembre de 2026';
 
 /** Mismo texto que el 400 del backend: en el formulario y en la respuesta del
  *  servidor dice lo mismo. */
