@@ -47,6 +47,34 @@ describe('splitRoomUrl', () => {
 });
 
 describe('DailyPrebuiltFrame', () => {
+  it('avisa una sola vez cuando Daily termina una llamada en la que ya estaba', async () => {
+    const handlers: Record<string, () => void> = {};
+    daily.createFrame.mockReturnValue({
+      join: daily.join,
+      destroy: daily.destroy,
+      iframe: daily.iframe,
+      on: (event: string, handler: () => void) => {
+        const previous = handlers[event];
+        handlers[event] = () => {
+          previous?.();
+          handler();
+        };
+      },
+    });
+    const onEnded = vi.fn();
+    render(<DailyPrebuiltFrame roomUrl={ROOM_URL} title="Sala" onEnded={onEnded} />);
+    await waitFor(() => expect(daily.join).toHaveBeenCalled());
+
+    // Un error antes de entrar no es una llamada terminada.
+    handlers.error();
+    expect(onEnded).not.toHaveBeenCalled();
+
+    handlers['joined-meeting']();
+    handlers.error();
+    handlers['left-meeting']();
+    expect(onEnded).toHaveBeenCalledTimes(1);
+  });
+
   it('arma el frame sin el botón "Leave" y entra con el token', async () => {
     render(<DailyPrebuiltFrame roomUrl={ROOM_URL} title="Sala de prueba" />);
 

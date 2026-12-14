@@ -133,6 +133,20 @@ afterEach(() => {
 });
 
 describe('Checkout (ENG-63)', () => {
+  it('test_should_go_to_confirmation_given_payment_already_credited_on_reload', async () => {
+    // Pagó con QR desde el celular, el aviso de MercadoPago no confirmó el turno
+    // y recargó la página: el backend lo encuentra acreditado al consultar.
+    renderCheckout(turno(), {
+      estado: json({
+        appointmentId: 'a1',
+        status: 'APROBADO',
+        appointmentStatus: 'CONFIRMADO',
+      }),
+    });
+
+    expect(await screen.findByRole('heading', { name: 'Turno confirmado' })).toBeVisible();
+  });
+
   it('muestra el importe del turno en el botón de pago', async () => {
     renderCheckout(turno());
 
@@ -200,7 +214,9 @@ describe('Checkout (ENG-63)', () => {
     await waitFor(() => expect(redirigir).toHaveBeenCalledWith(LINK.checkoutUrl));
     const pedido = vi
       .mocked(globalThis.fetch)
-      .mock.calls.find(([input]) => String(input).includes('/payment'));
+      .mock.calls.find(
+        ([input, init]) => String(input).includes('/payment') && init?.method === 'POST',
+      );
     expect(String(pedido?.[0])).toMatch(/\/appointments\/a1\/payment$/);
     expect(pedido?.[1]?.method).toBe('POST');
     // Mientras el navegador se va, no se puede pedir otro checkout.
