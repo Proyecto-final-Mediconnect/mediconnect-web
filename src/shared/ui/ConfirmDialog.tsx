@@ -59,6 +59,9 @@ export function ConfirmDialog({
       // quedaría en "abierto" y el diálogo no se podría volver a abrir.
       onCancel={(e) => {
         e.preventDefault();
+        // React hace subir `cancel`: si este diálogo está dentro de un `Modal`,
+        // sin esto el Escape lo cerraría a él también.
+        e.stopPropagation();
         if (!pendiente) onCancel();
       }}
       aria-labelledby="confirm-titulo"

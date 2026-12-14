@@ -12,6 +12,10 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Added
 
+- Historia clínica del paciente: en los PDF que aportó, "Armar borrador con IA". El profesional
+  ve el texto con los datos personales tapados y confirma el envío, corrige el borrador comparándolo
+  con el PDF (lo que no figura tal cual va resaltado) y lo firma o lo descarta. Solo aparece si
+  el backend tiene la función activada.
 - Contracargos: en "Mis cobros" y en Recaudación un pago desconocido por el paciente aparece
   como "Contracargo", con el monto tachado, neto 0 y una explicación, y los totales muestran
   cuánto se retuvo. Los avisos de contracargo de la campanita llevan a "Mis cobros" (profesional)
