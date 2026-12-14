@@ -98,6 +98,10 @@ export function DailyCallRoom({
   // Por sala: si llega otra `roomUrl`, se vuelve a intentar.
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const failed = failedUrl === roomUrl;
+  // Daily lo sacó de una llamada en la que ya estaba (venció el token, se
+  // borró la sala, error fatal). Sin esto queda en "Conectando con la sala…".
+  const [endedUrl, setEndedUrl] = useState<string | null>(null);
+  const ended = endedUrl === roomUrl;
   const [deviceError, setDeviceError] = useState(false);
 
   useEffect(() => {
@@ -148,6 +152,18 @@ export function DailyCallRoom({
         const c = call;
         CALL_EVENTS.forEach((event) => c.on(event, () => void report(c)));
         c.on('camera-error', () => setDeviceError(true));
+        let wasJoined = false;
+        c.on('joined-meeting', () => {
+          wasJoined = true;
+        });
+        const endedByDaily = () => {
+          // `cancelled`: es nuestro `destroy` al desmontar.
+          if (cancelled || !wasJoined) return;
+          wasJoined = false;
+          setEndedUrl(roomUrl);
+        };
+        c.on('left-meeting', endedByDaily);
+        c.on('error', endedByDaily);
         await c.join({ url, token });
         void report(c);
       })
@@ -196,6 +212,14 @@ export function DailyCallRoom({
             className="flex h-full items-center justify-center px-6 text-center text-sm text-on-night"
           >
             No pudimos abrir la sala. Recargá la página e intentá de nuevo.
+          </p>
+        ) : ended ? (
+          <p
+            role="alert"
+            className="flex h-full items-center justify-center px-6 text-center text-sm text-on-night"
+          >
+            La llamada se cortó. Recargá la página para volver a entrar, o tocá "Finalizar" si ya
+            terminaste la consulta.
           </p>
         ) : remoteVideo ? (
           <TrackVideo

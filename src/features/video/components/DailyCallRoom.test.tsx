@@ -134,4 +134,18 @@ describe('DailyCallRoom', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('No pudimos abrir la sala');
   });
+  it('test_should_show_call_ended_given_daily_drops_a_joined_call', async () => {
+    render(<DailyCallRoom roomUrl={ROOM_URL} counterpartName="Ana" />);
+    await waitFor(() => expect(call.join).toHaveBeenCalled());
+
+    // Un error antes de entrar no es una llamada cortada.
+    act(() => call.emit('error'));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    act(() => {
+      call.emit('joined-meeting');
+      call.emit('left-meeting');
+    });
+    expect(await screen.findByRole('alert')).toHaveTextContent('La llamada se cortó');
+  });
 });
