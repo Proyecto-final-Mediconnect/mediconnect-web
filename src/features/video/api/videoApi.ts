@@ -81,6 +81,8 @@ function consentPath(appointmentId: string): string {
 export async function uploadAudioChunk(
   consultationId: string,
   chunk: { blob: Blob; sequence: number; recordingId: string; startedAt: number },
+  /** `PACIENTE_RESPALDO`: la voz del paciente grabada por el profesional (ENG-268). */
+  track?: 'PACIENTE_RESPALDO',
 ): Promise<void> {
   const form = new FormData();
   form.append('sequence', String(chunk.sequence));
@@ -88,6 +90,7 @@ export async function uploadAudioChunk(
   // llega, así un reintento no corre el inicio de la grabación.
   form.append('ageMs', String(Math.max(0, Math.round(Date.now() - chunk.startedAt))));
   form.append('recordingId', chunk.recordingId);
+  if (track) form.append('track', track);
   form.append('file', chunk.blob, 'audio.webm');
 
   const response = await apiFetch(`/consultations/${encodeURIComponent(consultationId)}/audio`, {
