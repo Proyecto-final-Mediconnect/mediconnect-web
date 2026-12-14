@@ -71,6 +71,8 @@ function Tarjeta({
 const TEXTO = 'text-[14px] leading-[1.6] text-muted';
 const BOTON =
   'justify-self-start rounded-full bg-brand-deep px-5 py-2.5 text-[14px] font-semibold text-white disabled:cursor-wait disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand';
+const BOTON_SECUNDARIO =
+  'justify-self-start rounded-full border border-line-strong bg-white px-5 py-2.5 text-[14px] font-semibold text-brand-deep disabled:cursor-wait disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand';
 
 /** Acceso (art. 14). */
 function DescargarDatos() {
@@ -123,7 +125,7 @@ function ExportarFhir() {
           type="button"
           onClick={() => descargar.mutate('medipass')}
           disabled={descargar.isPending}
-          className="justify-self-start rounded-full border border-line-strong bg-white px-5 py-2.5 text-[14px] font-semibold text-brand-deep disabled:cursor-wait disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          className={BOTON_SECUNDARIO}
         >
           {pendiente === 'medipass' ? 'Preparando…' : 'Solo el MediPass (FHIR)'}
         </button>
