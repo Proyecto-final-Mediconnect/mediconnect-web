@@ -10,6 +10,7 @@ import App from './App.tsx';
 import { SESSION_QUERY_KEY } from './features/auth/hooks/useSession';
 import type { SessionUser } from './features/auth/types/session';
 import { onLegalNotAccepted } from './shared/api/apiFetch';
+import { redirectOldDomain } from './shared/lib/redirectOldDomain';
 import { reloadOnStaleChunk } from './shared/lib/reloadOnStaleChunk';
 import { ErrorBoundary } from './shared/ui/ErrorBoundary';
 
@@ -28,16 +29,19 @@ onLegalNotAccepted(() => {
 // pestaña apuntando a archivos viejos, se recarga una vez en vez de fallar.
 reloadOnStaleChunk();
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    {/* Envuelve a los providers: si falla el árbol, igual hay pantalla. */}
-    <ErrorBoundary>
-      <QueryClientProvider client={queryClient}>
-        <BrowserRouter>
-          {/* El `Suspense` de las pantallas que se cargan aparte va por ruta (ver `App`). */}
-          <App />
-        </BrowserRouter>
-      </QueryClientProvider>
-    </ErrorBoundary>
-  </StrictMode>,
-);
+// En la dirección vieja no se monta la app: se está yendo al dominio propio.
+if (!redirectOldDomain()) {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      {/* Envuelve a los providers: si falla el árbol, igual hay pantalla. */}
+      <ErrorBoundary>
+        <QueryClientProvider client={queryClient}>
+          <BrowserRouter>
+            {/* El `Suspense` de las pantallas que se cargan aparte va por ruta (ver `App`). */}
+            <App />
+          </BrowserRouter>
+        </QueryClientProvider>
+      </ErrorBoundary>
+    </StrictMode>,
+  );
+}

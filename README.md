@@ -5,7 +5,7 @@ pacientes (buscar profesionales, reservar y pagar turnos, videoconsulta, MediPas
 historia clínica), los profesionales (agenda, turnos, pacientes, cobros, reseñas)
 y los administradores (validación de matrículas y gestión de profesionales).
 
-- **Producción:** https://mediconnect-web-bigz.onrender.com
+- **Producción:** https://www.mediconnect.com.ar
 - **Backend:** repo `mediconnect-backend` (NestJS). La web no habla con la base:
   todo pasa por la API.
 - **Documentación funcional y ADRs:** repo `mediconnect-docs`.
