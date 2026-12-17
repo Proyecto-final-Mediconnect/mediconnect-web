@@ -6,6 +6,10 @@ export interface PaymentAccountView {
   available: boolean;
   status: PaymentAccountStatus;
   mpUserId: string | null;
+  /** Titular de la cuenta, para reconocerla. Falta con un backend anterior. */
+  holderName?: string | null;
+  /** Email del titular, enmascarado (`ju***@gmail.com`). */
+  holderEmail?: string | null;
   linkedAt: string | null;
   /** `false`: cuenta o credenciales de prueba. */
   liveMode: boolean | null;

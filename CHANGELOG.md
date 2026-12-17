@@ -12,6 +12,9 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Added
 
+- Cuenta de cobro: la tarjeta muestra el nombre del titular de la cuenta de MercadoPago
+  vinculada y su email enmascarado, en vez del número de usuario, que el profesional no reconoce.
+  Las cuentas vinculadas antes siguen mostrando el número hasta la próxima renovación del token.
 - Historia clínica del paciente: en los PDF que aportó, "Armar borrador con IA". El profesional
   ve el texto con los datos personales tapados y confirma el envío, corrige el borrador comparándolo
   con el PDF (lo que no figura tal cual va resaltado) y lo firma o lo descarta. Solo aparece si

@@ -218,7 +218,19 @@ function Detalle({ view }: { view: PaymentAccountView }) {
     case 'VINCULADA':
       return (
         <p className="text-sm text-ink">
-          Cobrás en la cuenta de MercadoPago <strong>N.º {view.mpUserId}</strong>
+          {view.holderName || view.holderEmail ? (
+            <>
+              Cobrás en la cuenta de MercadoPago de{' '}
+              <strong>{view.holderName ?? view.holderEmail}</strong>
+              {view.holderName && view.holderEmail && <> ({view.holderEmail})</>}
+            </>
+          ) : (
+            // Vinculada antes de que se guardara el titular: se completa en la
+            // próxima renovación del token.
+            <>
+              Cobrás en la cuenta de MercadoPago <strong>N.º {view.mpUserId}</strong>
+            </>
+          )}
           {view.linkedAt && (
             <>, vinculada el {new Date(view.linkedAt).toLocaleDateString('es-AR')}</>
           )}

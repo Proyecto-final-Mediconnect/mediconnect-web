@@ -96,6 +96,16 @@ describe('PaymentAccountCard (ENG-209)', () => {
     expect(screen.getByRole('button', { name: 'Cambiar de cuenta' })).toBeEnabled();
   });
 
+  it('test_should_show_holder_name_and_masked_email_given_linked_account', async () => {
+    renderCard(() =>
+      json({ ...VINCULADA, holderName: 'Juan Pérez', holderEmail: 'ju***@gmail.com' }),
+    );
+
+    expect(await screen.findByText('Juan Pérez')).toBeVisible();
+    expect(screen.getByText(/ju\*\*\*@gmail\.com/)).toBeVisible();
+    expect(screen.queryByText(/N\.º 3250900469/)).not.toBeInTheDocument();
+  });
+
   it('desvincular pide confirmación y llama al DELETE', async () => {
     const user = userEvent.setup();
     renderCard((_url, init) => (init?.method === 'DELETE' ? json(SIN_VINCULAR) : json(VINCULADA)));
