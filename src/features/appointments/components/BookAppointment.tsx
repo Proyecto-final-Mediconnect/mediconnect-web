@@ -437,7 +437,16 @@ function PanelRevision({
         ) : (
           <p className="rounded-[10px] border border-brand/30 bg-surface-teal px-4 py-3 text-[13px] leading-[1.6] text-brand-deep">
             El turno queda <strong className="font-bold">reservado sin pagar</strong>. Lo pagás en
-            el paso siguiente, con MercadoPago.
+            el paso siguiente, con MercadoPago
+            {config?.booking.paymentWindowMinutes ? (
+              <>
+                : tenés{' '}
+                <strong className="font-bold">{config.booking.paymentWindowMinutes} minutos</strong>{' '}
+                para pagarlo o se libera el horario.
+              </>
+            ) : (
+              '.'
+            )}
           </p>
         )}
 

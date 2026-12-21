@@ -140,10 +140,9 @@ describe('MyAppointments (ENG-178)', () => {
     mockApi({ mine: () => jsonResponse([UPCOMING]) });
     renderMyAppointments();
 
-    expect(await screen.findByRole('link', { name: 'Pagar' })).toHaveAttribute(
-      'href',
-      `/turnos/${UPCOMING.id}/pago`,
-    );
+    expect(
+      await screen.findByRole('link', { name: /^Pagar( antes de las \d{2}:\d{2})?$/ }),
+    ).toHaveAttribute('href', `/turnos/${UPCOMING.id}/pago`);
   });
 
   it('busca por nombre y, sin resultados, ofrece limpiar los filtros', async () => {

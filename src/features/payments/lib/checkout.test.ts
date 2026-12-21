@@ -8,6 +8,7 @@ import {
   findAppointment,
   payabilityOf,
   PAYMENT_METHODS,
+  paymentDeadlineOf,
   paymentOutcomeOf,
 } from './checkout';
 import type { Appointment } from '../../appointments/types/appointment';
@@ -69,6 +70,23 @@ describe('payabilityOf', () => {
     expect(
       canPay(turno({ scheduledAt: new Date(AHORA.getTime() + 1000).toISOString() }), AHORA),
     ).toBe(true);
+  });
+});
+
+describe('paymentDeadlineOf (ENG-289)', () => {
+  it('test_should_show_payment_deadline_given_unpaid_appointment', () => {
+    // 12:15 UTC = 09:15 en Argentina.
+    const t = turno({ paymentDueAt: '2026-09-03T12:15:00Z' });
+    expect(paymentDeadlineOf(t, AHORA)).toBe('09:15');
+  });
+
+  it('test_should_hide_deadline_given_paid_appointment', () => {
+    const t = turno({ status: 'CONFIRMADO', paymentDueAt: '2026-09-03T12:15:00Z' });
+    expect(paymentDeadlineOf(t, AHORA)).toBeNull();
+  });
+
+  it('sin plazo del backend no inventa uno', () => {
+    expect(paymentDeadlineOf(turno({ paymentDueAt: null }), AHORA)).toBeNull();
   });
 });
 

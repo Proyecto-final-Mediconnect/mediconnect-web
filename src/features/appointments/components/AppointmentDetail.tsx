@@ -8,7 +8,7 @@ import { describePolicy } from '../../cancellation-policy/lib/policy';
 import { usePublicProfile } from '../../catalog/hooks/usePublicProfile';
 import { getPaymentStatus } from '../../payments/api/paymentsApi';
 import { PaymentReceipt } from '../../payments/components/PaymentReceipt';
-import { canPay } from '../../payments/lib/checkout';
+import { canPay, paymentDeadlineOf } from '../../payments/lib/checkout';
 import { DeviceCheck } from '../../video/components/DeviceCheck';
 import { joinStateOf, timeUntilOpen } from '../../video/lib/joinWindow';
 import { getCancellationQuote } from '../api/appointmentsApi';
@@ -152,6 +152,7 @@ export function AppointmentDetail({
   );
   const join = joinStateOf(appointment, now);
   const payable = isPatient && canPay(appointment, now);
+  const payBy = payable ? paymentDeadlineOf(appointment, now) : null;
   const cancellable = canCancel(appointment, userId, now);
   const noShowable = canMarkNoShow(appointment, userId, now);
   // ENG-237: la consulta figura completada pero no se pudo hacer.
@@ -340,6 +341,11 @@ export function AppointmentDetail({
               </Link>
             )}
           </div>
+        )}
+        {payBy && join.kind !== 'OPEN' && (
+          <p className="rounded-[10px] bg-tag-warm px-4 py-3 text-sm font-semibold text-tag-warm-ink">
+            Pagalo antes de las {payBy} o se libera el horario.
+          </p>
         )}
         {join.kind === 'TOO_EARLY' && join.opensAt.getTime() - now.getTime() < 24 * 60 * 60_000 && (
           <p className="text-sm text-muted">

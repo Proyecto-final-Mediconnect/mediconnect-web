@@ -1,6 +1,7 @@
 import type { Appointment } from '../../appointments/types/appointment';
 import type { PublicConfig } from '../../../shared/config/publicConfig';
 import type { CheckoutResult, PaymentStatusView } from '../types/payment';
+import { horaAR } from '../../appointments/lib/timeline';
 
 /**
  * Reglas del pago de un turno (ENG-63).
@@ -100,6 +101,17 @@ export function payabilityOf(appointment: Appointment, now: Date = new Date()): 
   }
 
   return { kind: 'PAYABLE' };
+}
+
+/**
+ * La hora límite para pagar una reserva, para mostrarla junto a "Pagar"
+ * (ENG-289, pedido de Cecilia del 14/12). Sale de `paymentDueAt`, que manda el
+ * backend: acá no se recalculan los minutos. `null` si no hay nada que pagar o
+ * el backend no mandó el plazo.
+ */
+export function paymentDeadlineOf(appointment: Appointment, now: Date = new Date()): string | null {
+  if (!appointment.paymentDueAt || !canPay(appointment, now)) return null;
+  return horaAR(appointment.paymentDueAt);
 }
 
 /** Si conviene ofrecer "Pagar" en una fila de "Mis turnos". */
