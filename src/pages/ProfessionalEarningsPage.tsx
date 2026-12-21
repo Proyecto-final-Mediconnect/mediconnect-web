@@ -11,6 +11,7 @@ import {
   monthLabel,
   ORDER_OPTIONS,
   periodRange,
+  netParts,
   releaseLabel,
   shortDateAR,
   STATE_OPTIONS,
@@ -257,6 +258,7 @@ function Contenido({
   const monto = (n: number) => formatMoney(n, datos.currency, 2);
   const { totals } = datos;
   const descuentos = totals.comision + totals.costoMercadoPago + totals.deudaRecuperada;
+  const partes = netParts(totals);
 
   return (
     <>
@@ -290,16 +292,31 @@ function Contenido({
             .join(' · ')}
         />
         <Total
-          etiqueta="Neto"
+          etiqueta="Tu neto"
           valor={monto(totals.neto)}
           detalle={
-            totals.aLiberar > 0
-              ? `${monto(totals.aLiberar)} a liberar · ${monto(totals.liberado)} disponible`
+            partes.aLiberar > 0 || partes.sinFecha > 0
+              ? [
+                  `${monto(partes.aLiberar)} pendiente de liberación`,
+                  `${monto(partes.liberado)} disponible`,
+                  partes.sinFecha > 0 ? `${monto(partes.sinFecha)} sin fecha de MercadoPago` : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')
               : 'Lo que te queda'
           }
           destacado
         />
       </div>
+
+      {/* ENG-281: "pendiente de liberación" no es algo que el profesional tenga
+          que hacer. Lo dice una sola vez, arriba del detalle. */}
+      {totals.aLiberar > 0 && (
+        <p className="text-[13px] leading-[1.6] text-muted">
+          MercadoPago libera el dinero pendiente solo, en la fecha que figura en cada cobro. No
+          tenés que hacer nada: cuando se libera, pasa a disponible en tu cuenta de MercadoPago.
+        </p>
+      )}
 
       {totals.turnos === 0 ? (
         <section className="grid justify-items-center gap-1.5 rounded-[14px] border border-line bg-white px-6 py-10 text-center">
@@ -324,7 +341,7 @@ function Contenido({
                   <th className="px-5 py-3 font-semibold">Cobro</th>
                   <th className="px-5 py-3 font-semibold">Turno</th>
                   <th className="px-5 py-3 font-semibold">Paciente</th>
-                  <th className="px-5 py-3 text-right font-semibold">Monto</th>
+                  <th className="px-5 py-3 text-right font-semibold">Cobrado</th>
                   <th className="px-5 py-3 text-right font-semibold">Reembolso</th>
                   <th className="px-5 py-3 text-right font-semibold">Comisión</th>
                   <th className="px-5 py-3 text-right font-semibold">Cargo de MercadoPago</th>

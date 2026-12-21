@@ -104,7 +104,7 @@ function Metricas({ datos }: { datos: PlatformStats }) {
           detalle={`${plural(turnos.completados, 'consulta completada', 'consultas completadas')}`}
         />
         <Tile
-          etiqueta="Cobrado neto"
+          etiqueta="Cobrado menos reembolsos"
           valor={formatPrice(cobros.neto, cobros.moneda)}
           detalle={`${formatPrice(cobros.cobrado, cobros.moneda)} cobrado · ${formatPrice(cobros.reembolsado, cobros.moneda)} reembolsado`}
           accion={

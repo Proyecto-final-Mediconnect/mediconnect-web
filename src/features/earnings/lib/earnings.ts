@@ -1,4 +1,4 @@
-import type { EarningRow, EarningState, EarningsOrder } from '../types';
+import type { EarningRow, EarningState, EarningsOrder, EarningsTotals } from '../types';
 import { AR_TIME_ZONE, addDays, todayAR } from '../../../shared/lib/dates';
 
 /**
@@ -123,10 +123,19 @@ const AR_DATE = new Intl.DateTimeFormat('es-AR', {
 });
 
 /** Cuándo se puede usar la plata del cobro (ENG-213). `null` si MercadoPago no lo informó. */
-export function releaseLabel(row: Pick<EarningRow, 'release' | 'releaseAt'>): string | null {
+export function releaseLabel(
+  row: Pick<EarningRow, 'release' | 'releaseAt' | 'state' | 'net'>,
+): string | null {
+  // Un cobro devuelto entero o retenido por contracargo no deja nada para
+  // liberar: MercadoPago igual informa una fecha, pero mostrarla confunde.
+  if (row.state === 'REEMBOLSADO' || row.state === 'CONTRACARGO' || row.net <= 0) return null;
   if (row.release === 'LIBERADO') return 'Disponible';
-  if (row.release === 'A_LIBERAR' && row.releaseAt) {
-    return `Se libera el ${AR_DATE.format(new Date(row.releaseAt))}`;
+  // ENG-281: lo libera MercadoPago solo; el profesional no tiene que hacer nada.
+  // Sin fecha conocida no se presenta como disponible.
+  if (row.release === 'A_LIBERAR') {
+    return row.releaseAt
+      ? `MercadoPago lo libera el ${AR_DATE.format(new Date(row.releaseAt))}`
+      : 'Pendiente de liberación';
   }
   return null;
 }
@@ -134,4 +143,24 @@ export function releaseLabel(row: Pick<EarningRow, 'release' | 'releaseAt'>): st
 /** Una fecha ISO como `dd/mm`, en hora de Argentina. */
 export function shortDateAR(iso: string): string {
   return AR_DATE.format(new Date(iso));
+}
+
+/**
+ * En qué está el neto (ENG-281): pendiente de liberación, disponible y, si hay
+ * cobros sin fecha de MercadoPago (cobros viejos o que MercadoPago no informó),
+ * esa parte también. Sin ella las partes no sumaban el neto. En centavos para
+ * no mostrar restos de redondeo como "$0,01 sin fecha".
+ */
+export function netParts(totals: Pick<EarningsTotals, 'neto' | 'aLiberar' | 'liberado'>): {
+  aLiberar: number;
+  liberado: number;
+  sinFecha: number;
+} {
+  const centavos = (n: number) => Math.round(n * 100);
+  const sinFecha = centavos(totals.neto) - centavos(totals.aLiberar) - centavos(totals.liberado);
+  return {
+    aLiberar: totals.aLiberar,
+    liberado: totals.liberado,
+    sinFecha: sinFecha > 0 ? sinFecha / 100 : 0,
+  };
 }

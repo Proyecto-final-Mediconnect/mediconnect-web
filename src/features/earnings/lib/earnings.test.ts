@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  netParts,
+  releaseLabel,
   currentMonth,
   earningChip,
   monthLabel,
@@ -60,5 +62,66 @@ describe('Mis cobros: otros períodos (ENG-194)', () => {
     expect(periodRange('RANGO', { ...sin, desde: '2026-10-01', hasta: '2026-10-15' }, NOW)).toEqual(
       { from: '2026-10-01', to: '2026-10-15' },
     );
+  });
+});
+
+describe('releaseLabel (ENG-281)', () => {
+  const COBRO = { state: 'COBRADO' as const, net: 15120 };
+
+  it('test_should_name_mercadopago_given_pending_release_with_date', () => {
+    expect(
+      releaseLabel({ ...COBRO, release: 'A_LIBERAR', releaseAt: '2026-11-25T15:00:00Z' }),
+    ).toBe('MercadoPago lo libera el 25/11');
+  });
+
+  it('test_should_not_show_available_given_pending_release_without_date', () => {
+    expect(releaseLabel({ ...COBRO, release: 'A_LIBERAR', releaseAt: null })).toBe(
+      'Pendiente de liberación',
+    );
+  });
+
+  it('test_should_say_disponible_given_released', () => {
+    expect(releaseLabel({ ...COBRO, release: 'LIBERADO', releaseAt: '2026-11-25T15:00:00Z' })).toBe(
+      'Disponible',
+    );
+  });
+
+  it.each([
+    ['REEMBOLSADO', 0],
+    ['CONTRACARGO', 0],
+  ] as const)('test_should_hide_release_given_%s', (state, net) => {
+    expect(
+      releaseLabel({ state, net, release: 'A_LIBERAR', releaseAt: '2027-01-01T15:00:00Z' }),
+    ).toBeNull();
+  });
+
+  it('test_should_keep_release_given_partial_refund_with_net_left', () => {
+    expect(
+      releaseLabel({
+        state: 'REEMBOLSO_PARCIAL',
+        net: 7560,
+        release: 'A_LIBERAR',
+        releaseAt: '2026-11-25T15:00:00Z',
+      }),
+    ).toBe('MercadoPago lo libera el 25/11');
+  });
+});
+
+describe('netParts (ENG-281)', () => {
+  it('test_should_add_up_to_neto_given_rows_without_release_date', () => {
+    // 100 de neto: 30 pendiente, 50 disponible y 20 sin fecha de MercadoPago.
+    expect(netParts({ neto: 100, aLiberar: 30, liberado: 50 })).toEqual({
+      aLiberar: 30,
+      liberado: 50,
+      sinFecha: 20,
+    });
+  });
+
+  it('test_should_have_no_sin_fecha_given_all_rows_with_date', () => {
+    expect(netParts({ neto: 22680, aLiberar: 15120, liberado: 7560 }).sinFecha).toBe(0);
+  });
+
+  it('test_should_ignore_rounding_given_float_sums', () => {
+    expect(netParts({ neto: 0.3, aLiberar: 0.1, liberado: 0.2 }).sinFecha).toBe(0);
   });
 });
