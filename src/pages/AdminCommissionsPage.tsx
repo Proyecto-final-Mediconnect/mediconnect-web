@@ -6,6 +6,7 @@ import type {
 import { usePlatformSettings, useUpdatePlatformSettings } from '../features/admin/hooks/useAdmin';
 import { Button } from '../shared/ui/Button';
 import { ConfirmDialog } from '../shared/ui/ConfirmDialog';
+import { formatDateTime } from '../features/admin/lib/reconciliation';
 import { DashboardLayout } from './DashboardLayout';
 
 type Clave = keyof PlatformSettingsValues;
@@ -264,11 +265,8 @@ function Formulario({ vigente }: { vigente: PlatformSettings }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-[12px] text-muted">
           Última modificación:{' '}
-          {new Date(vigente.updatedAt).toLocaleString('es-AR', {
-            dateStyle: 'short',
-            timeStyle: 'short',
-            timeZone: 'America/Argentina/Buenos_Aires',
-          })}
+          {/* ENG-303: mismo formato que el resto (antes «8/12/26, 11:32 a. m.»). */}
+          {formatDateTime(vigente.updatedAt)}
         </p>
         <Button type="submit" disabled={sinCambios || guardar.isPending}>
           {guardar.isPending ? 'Guardando…' : 'Guardar cambios'}

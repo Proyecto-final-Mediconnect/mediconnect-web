@@ -31,11 +31,11 @@ const STATUS_LABELS: Record<string, string> = {
 
 const MONEY_FIELDS: ReconciliationField[] = ['amount', 'mercadopago_fee', 'marketplace_fee'];
 
+// ENG-303: «8 de diciembre · 06:15», como el resto de la web (antes 08/12/2026).
 const dateOnly = new Intl.DateTimeFormat('es-AR', {
   timeZone: AR_TIME_ZONE,
-  day: '2-digit',
-  month: '2-digit',
-  year: 'numeric',
+  day: 'numeric',
+  month: 'long',
 });
 
 const time = new Intl.DateTimeFormat('es-AR', {
@@ -45,10 +45,10 @@ const time = new Intl.DateTimeFormat('es-AR', {
   hourCycle: 'h23',
 });
 
-/** Fecha y hora en hora de Argentina, `dd/mm/aaaa hh:mm`. */
+/** Fecha y hora en hora de Argentina: `8 de diciembre · 06:15`. */
 export function formatDateTime(iso: string): string {
   const date = new Date(iso);
-  return `${dateOnly.format(date)} ${time.format(date)}`;
+  return `${dateOnly.format(date)} · ${time.format(date)}`;
 }
 
 /**

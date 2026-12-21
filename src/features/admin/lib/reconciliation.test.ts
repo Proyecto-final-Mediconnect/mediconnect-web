@@ -10,7 +10,7 @@ describe('formatIssueValue', () => {
   });
 
   it('la fecha de liberación va como fecha de Argentina', () => {
-    expect(formatIssueValue('money_release_date', '2026-12-22T02:00:00.000Z')).toBe('21/12/2026');
+    expect(formatIssueValue('money_release_date', '2026-12-22T02:00:00.000Z')).toBe('21 de diciembre');
   });
 
   it('los estados, nuestros y de MercadoPago, en castellano', () => {
@@ -32,6 +32,7 @@ describe('formatIssueValue', () => {
   });
 
   it('fecha y hora en hora de Argentina', () => {
-    expect(formatDateTime('2026-12-08T09:15:00.000Z')).toBe('08/12/2026 06:15');
+    // ENG-303: mismo formato que el resto de la web.
+    expect(formatDateTime('2026-12-08T09:15:00.000Z')).toBe('8 de diciembre · 06:15');
   });
 });
