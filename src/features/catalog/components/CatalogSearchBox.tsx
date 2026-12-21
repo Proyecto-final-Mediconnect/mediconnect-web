@@ -14,6 +14,9 @@ const MAX_SEARCH_LENGTH = 80;
  * botón "Buscar" como en el canvas: la búsqueda sale sola cuando se deja de
  * escribir.
  *
+ * La "×" nativa del `type="search"` se oculta: hacía lo mismo que "Borrar" y
+ * quedaban dos controles para una sola acción (ENG-292).
+ *
  * El `<form>` con `onSubmit` que no hace nada más que evitar el reload existe
  * para que Enter no rompa la página: en un campo de búsqueda es el gesto que
  * todo el mundo hace.
@@ -37,7 +40,7 @@ export function CatalogSearchBox({ value, onChange }: Props) {
           maxLength={MAX_SEARCH_LENGTH}
           onChange={(e) => onChange(e.target.value)}
           placeholder="Especialidad o nombre del profesional"
-          className="min-w-[240px] flex-1 rounded-[10px] border border-line-strong px-4 py-3.5 text-[15px] font-medium text-ink outline-none transition-colors focus:border-brand focus:ring-2 focus:ring-brand/25"
+          className="min-w-[240px] flex-1 rounded-[10px] [&::-webkit-search-cancel-button]:appearance-none border border-line-strong px-4 py-3.5 text-[15px] font-medium text-ink outline-none transition-colors focus:border-brand focus:ring-2 focus:ring-brand/25"
         />
         {value !== '' && (
           <button

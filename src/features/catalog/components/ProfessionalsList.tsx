@@ -70,8 +70,8 @@ export function ProfessionalsList({
           {search
             ? `No hay resultados para “${search}”. Revisá cómo está escrito o probá con otra especialidad.`
             : hasFilters
-            ? 'Ningún profesional coincide con los filtros que aplicaste. Probá ampliar el rango de precio o elegir otra especialidad.'
-            : 'Todavía no hay profesionales verificados en el catálogo. Volvé a intentarlo más tarde.'}
+              ? 'Ningún profesional coincide con los filtros que aplicaste. Probá ampliar el rango de precio o elegir otra especialidad.'
+              : 'Todavía no hay profesionales verificados en el catálogo. Volvé a intentarlo más tarde.'}
         </p>
       </div>
     );
@@ -80,19 +80,22 @@ export function ProfessionalsList({
   return (
     <div aria-busy={isFiltering}>
       {/* aria-live: al refiltrar, un lector de pantalla anuncia cuántos
-          resultados quedaron sin que el usuario tenga que recorrer la lista. */}
-      <p
-        className="mb-4 text-sm font-medium text-muted"
-        role="status"
-        aria-live="polite"
-      >
-        {total === 1 ? '1 profesional disponible' : `${total} profesionales disponibles`}
+          resultados quedaron sin que el usuario tenga que recorrer la lista.
+          Mientras busca lo dice (ENG-292): el backend tarda unos segundos y,
+          sin aviso, la lista anterior quieta parecía una búsqueda que no
+          filtraba. */}
+      <p className="mb-4 text-sm font-medium text-muted" role="status" aria-live="polite">
+        {isFiltering
+          ? 'Buscando profesionales…'
+          : total === 1
+            ? '1 profesional disponible'
+            : `${total} profesionales disponibles`}
       </p>
 
       {/* Una sola columna, a diferencia del grid de dos que había: la tarjeta
           del canvas es ancha y tiene su propia columna de decisión a la
           derecha, así que apilarlas de a dos la comprime y rompe esa lectura. */}
-      <ul className="grid gap-3.5">
+      <ul className={`grid gap-3.5 transition-opacity ${isFiltering ? 'opacity-50' : ''}`}>
         {professionals.map((professional) => (
           <ProfessionalCardItem
             key={professional.id}
