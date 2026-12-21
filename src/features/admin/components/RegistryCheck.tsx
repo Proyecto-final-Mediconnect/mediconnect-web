@@ -17,7 +17,8 @@ const DIFERENCIAS: Record<LicenseRegistryCheck['mismatches'][number], string> = 
 };
 
 const NO_DISPONIBLE: Record<NonNullable<LicenseRegistryCheck['reason']>, string> = {
-  SIN_CREDENCIALES: 'Todavía no tenemos la cuenta de SISA: verificala en el buscador público.',
+  // ENG-304: antes «Todavía no tenemos la cuenta de SISA», un texto interno del equipo.
+  SIN_CREDENCIALES: 'La consulta automática no está disponible: verificala en el buscador público.',
   SIN_DNI: 'Se registró sin DNI: verificala en el buscador público.',
   AUTENTICACION: 'SISA rechazó la cuenta de MediConnect.',
   CUOTA: 'La cuenta de SISA se quedó sin consultas disponibles.',
