@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  netParts,
   releaseLabel,
   currentMonth,
   earningChip,
@@ -103,5 +104,24 @@ describe('releaseLabel (ENG-281)', () => {
         releaseAt: '2026-11-25T15:00:00Z',
       }),
     ).toBe('MercadoPago lo libera el 25/11');
+  });
+});
+
+describe('netParts (ENG-281)', () => {
+  it('test_should_add_up_to_neto_given_rows_without_release_date', () => {
+    // 100 de neto: 30 pendiente, 50 disponible y 20 sin fecha de MercadoPago.
+    expect(netParts({ neto: 100, aLiberar: 30, liberado: 50 })).toEqual({
+      aLiberar: 30,
+      liberado: 50,
+      sinFecha: 20,
+    });
+  });
+
+  it('test_should_have_no_sin_fecha_given_all_rows_with_date', () => {
+    expect(netParts({ neto: 22680, aLiberar: 15120, liberado: 7560 }).sinFecha).toBe(0);
+  });
+
+  it('test_should_ignore_rounding_given_float_sums', () => {
+    expect(netParts({ neto: 0.3, aLiberar: 0.1, liberado: 0.2 }).sinFecha).toBe(0);
   });
 });

@@ -13,7 +13,8 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
   (ENG-279).
 - Dinero pendiente: "A liberar" pasa a "Pendiente de liberación". Cada cobro dice cuándo lo
   libera MercadoPago, y Mis cobros aclara que el profesional no tiene que hacer nada. Un cobro
-  devuelto entero o con contracargo ya no muestra fecha de liberación (ENG-281).
+  devuelto entero o con contracargo ya no muestra fecha de liberación. El desglose del neto suma
+  también lo que no tiene fecha de MercadoPago, así las partes dan el total (ENG-281).
 - Comisiones: "Días hasta la baja del catálogo" pasa a "Plazo para saldar una deuda", con una
   ayuda que explica que el profesional se suspende del catálogo pero su cuenta no se elimina.
   En Deudas, "Dado de baja del catálogo" pasa a "Suspendido del catálogo" (ENG-278).

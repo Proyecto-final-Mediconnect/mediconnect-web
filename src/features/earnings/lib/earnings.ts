@@ -1,4 +1,4 @@
-import type { EarningRow, EarningState, EarningsOrder } from '../types';
+import type { EarningRow, EarningState, EarningsOrder, EarningsTotals } from '../types';
 import { AR_TIME_ZONE, addDays, todayAR } from '../../../shared/lib/dates';
 
 /**
@@ -143,4 +143,24 @@ export function releaseLabel(
 /** Una fecha ISO como `dd/mm`, en hora de Argentina. */
 export function shortDateAR(iso: string): string {
   return AR_DATE.format(new Date(iso));
+}
+
+/**
+ * En qué está el neto (ENG-281): pendiente de liberación, disponible y, si hay
+ * cobros sin fecha de MercadoPago (cobros viejos o que MercadoPago no informó),
+ * esa parte también. Sin ella las partes no sumaban el neto. En centavos para
+ * no mostrar restos de redondeo como "$0,01 sin fecha".
+ */
+export function netParts(totals: Pick<EarningsTotals, 'neto' | 'aLiberar' | 'liberado'>): {
+  aLiberar: number;
+  liberado: number;
+  sinFecha: number;
+} {
+  const centavos = (n: number) => Math.round(n * 100);
+  const sinFecha = centavos(totals.neto) - centavos(totals.aLiberar) - centavos(totals.liberado);
+  return {
+    aLiberar: totals.aLiberar,
+    liberado: totals.liberado,
+    sinFecha: sinFecha > 0 ? sinFecha / 100 : 0,
+  };
 }

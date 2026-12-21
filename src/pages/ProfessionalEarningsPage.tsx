@@ -11,6 +11,7 @@ import {
   monthLabel,
   ORDER_OPTIONS,
   periodRange,
+  netParts,
   releaseLabel,
   shortDateAR,
   STATE_OPTIONS,
@@ -257,6 +258,7 @@ function Contenido({
   const monto = (n: number) => formatMoney(n, datos.currency, 2);
   const { totals } = datos;
   const descuentos = totals.comision + totals.costoMercadoPago + totals.deudaRecuperada;
+  const partes = netParts(totals);
 
   return (
     <>
@@ -293,8 +295,14 @@ function Contenido({
           etiqueta="Tu neto"
           valor={monto(totals.neto)}
           detalle={
-            totals.aLiberar > 0
-              ? `${monto(totals.aLiberar)} pendiente de liberación · ${monto(totals.liberado)} disponible`
+            partes.aLiberar > 0 || partes.sinFecha > 0
+              ? [
+                  `${monto(partes.aLiberar)} pendiente de liberación`,
+                  `${monto(partes.liberado)} disponible`,
+                  partes.sinFecha > 0 ? `${monto(partes.sinFecha)} sin fecha de MercadoPago` : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')
               : 'Lo que te queda'
           }
           destacado
