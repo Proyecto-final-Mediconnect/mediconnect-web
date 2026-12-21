@@ -16,11 +16,20 @@ import {
   STATE_OPTIONS,
   type PeriodKind,
 } from '../features/earnings/lib/earnings';
-import type { EarningsFilters, EarningsView, MyDebtsView } from '../features/earnings/types';
+import type {
+  EarningRow,
+  EarningsFilters,
+  EarningsView,
+  MyDebtsView,
+} from '../features/earnings/types';
 import { formatMoney } from '../shared/lib/formatMoney';
 import { PeriodPicker } from '../features/earnings/components/PeriodPicker';
 import { Button } from '../shared/ui/Button';
+import { useMediaQuery } from '../shared/hooks/useMediaQuery';
 import { DashboardLayout } from './DashboardLayout';
+
+/** Menos que `md`: no entra la tabla de cobros (ENG-298). */
+const NARROW_QUERY = '(max-width: 767px)';
 
 const TONOS = {
   ok: 'bg-surface-teal text-brand-hover',
@@ -256,6 +265,7 @@ function Contenido({
   // El desglose va con centavos: los renglones tienen que sumar exacto.
   const monto = (n: number) => formatMoney(n, datos.currency, 2);
   const { totals } = datos;
+  const angosta = useMediaQuery(NARROW_QUERY);
   const descuentos = totals.comision + totals.costoMercadoPago + totals.deudaRecuperada;
 
   return (
@@ -317,95 +327,103 @@ function Contenido({
           <h2 id="detalle-cobros" className="sr-only">
             Cobros por turno
           </h2>
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[960px] whitespace-nowrap text-left text-sm">
-              <thead className="border-b border-line-soft text-[11px] uppercase tracking-[0.1em] text-muted">
-                <tr>
-                  <th className="px-5 py-3 font-semibold">Cobro</th>
-                  <th className="px-5 py-3 font-semibold">Turno</th>
-                  <th className="px-5 py-3 font-semibold">Paciente</th>
-                  <th className="px-5 py-3 text-right font-semibold">Monto</th>
-                  <th className="px-5 py-3 text-right font-semibold">Reembolso</th>
-                  <th className="px-5 py-3 text-right font-semibold">Comisión</th>
-                  <th className="px-5 py-3 text-right font-semibold">Cargo de MercadoPago</th>
-                  <th className="px-5 py-3 text-right font-semibold">Neto</th>
-                  <th className="px-5 py-3 font-semibold">Estado</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line-soft tabular-nums">
-                {datos.rows.map((fila) => {
-                  const chip = earningChip(fila);
-                  const liberacion = releaseLabel(fila);
-                  return (
-                    <tr key={fila.appointmentId}>
-                      <td className="px-5 py-3 text-muted">{cuando(fila.paidAt)}</td>
-                      <td className="px-5 py-3 text-ink">
-                        {formatDate(fila.date)} · {fila.startTime}
-                      </td>
-                      <td className="px-5 py-3 font-semibold text-brand-deep">{fila.patient}</td>
-                      <td
-                        className={`px-5 py-3 text-right ${
-                          fila.state === 'CONTRACARGO' ? 'text-muted line-through' : 'text-ink'
-                        }`}
-                      >
-                        {precio(fila.amount)}
-                      </td>
-                      <td className="px-5 py-3 text-right text-muted">
-                        {fila.refunded > 0 ? `− ${precio(fila.refunded)}` : '—'}
-                      </td>
-                      <td className="px-5 py-3 text-right text-muted">
-                        {fila.commission == null ? (
-                          <span
-                            className="text-[12px]"
-                            title="Pago anterior a la comisión de MediConnect"
-                          >
-                            Sin comisión
-                          </span>
-                        ) : (
-                          <>
-                            − {monto(fila.commission)}
-                            <span className="block text-[11px]">{fila.commissionPercent} %</span>
-                          </>
-                        )}
-                      </td>
-                      <td className="px-5 py-3 text-right text-muted">
-                        {fila.mercadopagoFee == null ? (
-                          <span className="text-[12px]">Sin informar</span>
-                        ) : (
-                          `− ${monto(fila.mercadopagoFee)}`
-                        )}
-                      </td>
-                      <td className="px-5 py-3 text-right font-bold text-brand-deep">
-                        {monto(fila.net)}
-                        {fila.debtRecovered > 0 && (
-                          <span className="block text-[11px] font-normal text-muted">
-                            Saldo descontado − {monto(fila.debtRecovered)}
-                          </span>
-                        )}
-                      </td>
-                      <td className="px-5 py-3">
-                        <span
-                          className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${TONOS[chip.tone]}`}
+          {/* ENG-298: en el celular la tabla de 9 columnas se corría de costado;
+              ahí se ve una tarjeta por cobro (abajo). */}
+          {angosta ? (
+            <CobrosEnTarjetas filas={datos.rows} currency={datos.currency} />
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[960px] whitespace-nowrap text-left text-sm">
+                <thead className="border-b border-line-soft text-[11px] uppercase tracking-[0.1em] text-muted">
+                  <tr>
+                    <th className="px-5 py-3 font-semibold">Cobro</th>
+                    <th className="px-5 py-3 font-semibold">Turno</th>
+                    <th className="px-5 py-3 font-semibold">Paciente</th>
+                    <th className="px-5 py-3 text-right font-semibold">Monto</th>
+                    <th className="px-5 py-3 text-right font-semibold">Reembolso</th>
+                    <th className="px-5 py-3 text-right font-semibold">Comisión</th>
+                    <th className="px-5 py-3 text-right font-semibold">Cargo de MercadoPago</th>
+                    <th className="px-5 py-3 text-right font-semibold">Neto</th>
+                    <th className="px-5 py-3 font-semibold">Estado</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line-soft tabular-nums">
+                  {datos.rows.map((fila) => {
+                    const chip = earningChip(fila);
+                    const liberacion = releaseLabel(fila);
+                    return (
+                      <tr key={fila.appointmentId}>
+                        <td className="px-5 py-3 text-muted">{cuando(fila.paidAt)}</td>
+                        <td className="px-5 py-3 text-ink">
+                          {formatDate(fila.date)} · {fila.startTime}
+                        </td>
+                        <td className="px-5 py-3 font-semibold text-brand-deep">{fila.patient}</td>
+                        <td
+                          className={`px-5 py-3 text-right ${
+                            fila.state === 'CONTRACARGO' ? 'text-muted line-through' : 'text-ink'
+                          }`}
                         >
-                          {chip.label}
-                        </span>
-                        {fila.state === 'CONTRACARGO' ? (
-                          <span className="mt-1 block max-w-[220px] whitespace-normal text-[11px] text-muted">
-                            El paciente desconoció el pago ante su banco. MercadoPago retuvo el
-                            monto.
+                          {precio(fila.amount)}
+                        </td>
+                        <td className="px-5 py-3 text-right text-muted">
+                          {fila.refunded > 0 ? `− ${precio(fila.refunded)}` : '—'}
+                        </td>
+                        <td className="px-5 py-3 text-right text-muted">
+                          {fila.commission == null ? (
+                            <span
+                              className="text-[12px]"
+                              title="Pago anterior a la comisión de MediConnect"
+                            >
+                              Sin comisión
+                            </span>
+                          ) : (
+                            <>
+                              − {monto(fila.commission)}
+                              <span className="block text-[11px]">{fila.commissionPercent} %</span>
+                            </>
+                          )}
+                        </td>
+                        <td className="px-5 py-3 text-right text-muted">
+                          {fila.mercadopagoFee == null ? (
+                            <span className="text-[12px]">Sin informar</span>
+                          ) : (
+                            `− ${monto(fila.mercadopagoFee)}`
+                          )}
+                        </td>
+                        <td className="px-5 py-3 text-right font-bold text-brand-deep">
+                          {monto(fila.net)}
+                          {fila.debtRecovered > 0 && (
+                            <span className="block text-[11px] font-normal text-muted">
+                              Saldo descontado − {monto(fila.debtRecovered)}
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-5 py-3">
+                          <span
+                            className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${TONOS[chip.tone]}`}
+                          >
+                            {chip.label}
                           </span>
-                        ) : (
-                          liberacion && (
-                            <span className="mt-1 block text-[11px] text-muted">{liberacion}</span>
-                          )
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                          {fila.state === 'CONTRACARGO' ? (
+                            <span className="mt-1 block max-w-[220px] whitespace-normal text-[11px] text-muted">
+                              El paciente desconoció el pago ante su banco. MercadoPago retuvo el
+                              monto.
+                            </span>
+                          ) : (
+                            liberacion && (
+                              <span className="mt-1 block text-[11px] text-muted">
+                                {liberacion}
+                              </span>
+                            )
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
           <p className="border-t border-line-soft px-5 py-3 text-xs text-muted">
             <span className="font-semibold">Cargo de MercadoPago:</span> lo que cobra MercadoPago
             por procesar el pago. Lo descuenta solo al acreditarse el cobro.
@@ -431,6 +449,79 @@ function Contenido({
  * Saldo con MediConnect por reembolsos que cubrió la plataforma (ADR-019 §5):
  * cuánto es, cuánto se descuenta de cada cobro y qué pasa si no se salda.
  */
+/**
+ * Mis cobros en el celular (ENG-298): la tabla de 9 columnas se corría de
+ * costado. Una tarjeta por cobro, con el mismo desglose que la tabla.
+ */
+function CobrosEnTarjetas({ filas, currency }: { filas: EarningRow[]; currency: string }) {
+  const precio = (n: number) => formatPrice(n, currency);
+  const monto = (n: number) => formatMoney(n, currency, 2);
+  return (
+    <ul className="divide-y divide-line-soft tabular-nums">
+      {filas.map((fila) => {
+        const chip = earningChip(fila);
+        const liberacion = releaseLabel(fila);
+        return (
+          <li key={fila.appointmentId} className="grid gap-2 px-4 py-3.5 text-sm">
+            <div className="flex items-start justify-between gap-3">
+              <span className="min-w-0">
+                <span className="block truncate font-semibold text-brand-deep">{fila.patient}</span>
+                <span className="block text-[12px] text-muted">
+                  Turno {formatDate(fila.date)} · {fila.startTime}
+                </span>
+              </span>
+              <span
+                className={`inline-flex flex-none rounded-full px-2.5 py-1 text-xs font-semibold ${TONOS[chip.tone]}`}
+              >
+                {chip.label}
+              </span>
+            </div>
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-[13px]">
+              <dt className="text-muted">Cobrado</dt>
+              <dd
+                className={`text-right ${
+                  fila.state === 'CONTRACARGO' ? 'text-muted line-through' : 'text-ink'
+                }`}
+              >
+                {precio(fila.amount)}
+              </dd>
+              {fila.refunded > 0 && (
+                <>
+                  <dt className="text-muted">Reembolso</dt>
+                  <dd className="text-right text-muted">− {precio(fila.refunded)}</dd>
+                </>
+              )}
+              <dt className="text-muted">Comisión</dt>
+              <dd className="text-right text-muted">
+                {fila.commission == null
+                  ? 'Sin comisión'
+                  : `− ${monto(fila.commission)} (${fila.commissionPercent} %)`}
+              </dd>
+              <dt className="text-muted">Cargo de MercadoPago</dt>
+              <dd className="text-right text-muted">
+                {fila.mercadopagoFee == null ? 'Sin informar' : `− ${monto(fila.mercadopagoFee)}`}
+              </dd>
+              {fila.debtRecovered > 0 && (
+                <>
+                  <dt className="text-muted">Saldo descontado</dt>
+                  <dd className="text-right text-muted">− {monto(fila.debtRecovered)}</dd>
+                </>
+              )}
+              <dt className="font-semibold text-brand-deep">Neto</dt>
+              <dd className="text-right font-bold text-brand-deep">{monto(fila.net)}</dd>
+            </dl>
+            <p className="text-[11px] text-muted">
+              {fila.state === 'CONTRACARGO'
+                ? 'El paciente desconoció el pago ante su banco. MercadoPago retuvo el monto.'
+                : [`Cobrado ${cuando(fila.paidAt)}`, liberacion].filter(Boolean).join(' · ')}
+            </p>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 function AvisoDeuda({ deuda, moneda }: { deuda: MyDebtsView; moneda: string }) {
   const saldo = formatMoney(deuda.totalBalance, moneda, 2);
   return (
