@@ -1,13 +1,28 @@
 import {
+  DateRangeDropdown,
+  FilterDropdown,
+  type DropdownOption,
+} from '../../../../shared/ui/FilterDropdown';
+import {
+  EMPTY_AGENDA_FILTERS,
+  isFilteringAgenda,
+  ORDER_LABELS,
   PERIOD_LABELS,
   STATUS_FILTER_LABELS,
   type AgendaFilters,
-  type Period,
-  type StatusFilter,
 } from '../../lib/agenda';
 
-const SELECT =
-  'rounded-full border border-line-strong bg-white px-3.5 py-2 text-sm font-semibold text-brand-deep focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand';
+const opciones = <T extends string>(labels: Record<T, string>): DropdownOption<T>[] =>
+  (Object.keys(labels) as T[]).map((value) => ({ value, label: labels[value] }));
+
+// Pocos atajos a la vista (ENG-294): para cualquier otro período está
+// "Elegir fechas…". Los demás períodos siguen existiendo en `agenda.ts`.
+const ATAJOS = (['todos', 'hoy', 'esta-semana', 'este-mes'] as const).map((value) => ({
+  value,
+  label: PERIOD_LABELS[value],
+}));
+const ESTADOS = opciones(STATUS_FILTER_LABELS);
+const ORDENES = opciones(ORDER_LABELS);
 
 /**
  * Búsqueda y filtros de "Mis turnos" (ENG-178), separados del encabezado. Los
@@ -23,8 +38,7 @@ export function AgendaToolbar({
   onChange: (filters: AgendaFilters) => void;
   searchLabel: string;
 }) {
-  const filtrando =
-    filters.search.trim() !== '' || filters.period !== 'todos' || filters.status !== 'todos';
+  const filtrando = isFilteringAgenda(filters) || filters.order !== EMPTY_AGENDA_FILTERS.order;
 
   return (
     <div className="flex flex-wrap items-center gap-2.5">
@@ -46,49 +60,53 @@ export function AgendaToolbar({
           value={filters.search}
           onChange={(e) => onChange({ ...filters, search: e.target.value })}
           placeholder={searchLabel}
-          className="w-full rounded-full border border-line-strong bg-white py-2 pl-10 pr-4 text-sm text-ink placeholder:text-muted-soft focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          className="h-10 w-full rounded-full border border-line-strong bg-white pl-10 pr-4 text-sm text-ink placeholder:text-muted-soft focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
         />
       </label>
 
-      <label>
-        <span className="sr-only">Fecha</span>
-        <select
-          value={filters.period}
-          onChange={(e) => onChange({ ...filters, period: e.target.value as Period })}
-          className={SELECT}
-        >
-          {(Object.keys(PERIOD_LABELS) as Period[]).map((p) => (
-            <option key={p} value={p}>
-              {PERIOD_LABELS[p]}
-            </option>
-          ))}
-        </select>
-      </label>
+      {/* Rango propio (ENG-294): desde/hasta viven en el mismo panel que los
+        atajos, así la barra no gana una segunda fila. */}
+      <DateRangeDropdown
+        label="Fecha"
+        value={filters.period}
+        presets={ATAJOS}
+        customValue="personalizado"
+        from={filters.from}
+        to={filters.to}
+        defaultValue="todos"
+        onPreset={(period) => onChange({ ...filters, period, from: '', to: '' })}
+        onRange={(from, to) => onChange({ ...filters, period: 'personalizado', from, to })}
+      />
 
-      <label>
-        <span className="sr-only">Estado</span>
-        <select
-          value={filters.status}
-          onChange={(e) => onChange({ ...filters, status: e.target.value as StatusFilter })}
-          className={SELECT}
-        >
-          {(Object.keys(STATUS_FILTER_LABELS) as StatusFilter[]).map((s) => (
-            <option key={s} value={s}>
-              {STATUS_FILTER_LABELS[s]}
-            </option>
-          ))}
-        </select>
-      </label>
+      <FilterDropdown
+        label="Estado"
+        value={filters.status}
+        options={ESTADOS}
+        defaultValue="todos"
+        onChange={(status) => onChange({ ...filters, status })}
+      />
 
       {filtrando && (
         <button
           type="button"
-          onClick={() => onChange({ search: '', period: 'todos', status: 'todos' })}
-          className="px-2 text-sm font-semibold text-brand-hover underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          onClick={() => onChange(EMPTY_AGENDA_FILTERS)}
+          className="h-10 rounded-full px-2 text-sm font-semibold text-brand-hover underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
         >
           Limpiar
         </button>
       )}
+
+      {/* El orden va aparte, a la derecha: no recorta la lista. */}
+      <div className="ml-auto">
+        <FilterDropdown
+          label="Orden"
+          variant="sort"
+          value={filters.order}
+          options={ORDENES}
+          align="right"
+          onChange={(order) => onChange({ ...filters, order })}
+        />
+      </div>
     </div>
   );
 }
