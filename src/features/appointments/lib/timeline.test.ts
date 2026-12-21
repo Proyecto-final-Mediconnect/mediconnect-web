@@ -47,6 +47,32 @@ describe('appointmentTimeline (ENG-178)', () => {
     ]);
   });
 
+  it('test_should_date_payment_and_confirmation_given_professional_with_paid_at', () => {
+    // ENG-301: el profesional no lee el pago; la fecha viene del desglose.
+    const pasos = appointmentTimeline(
+      {
+        ...BASE,
+        status: 'CONFIRMADO',
+        earnings: {
+          commissionPercent: 10,
+          isFirstConsultation: true,
+          commission: 1500,
+          netBeforeMercadoPago: 13500,
+          mercadopagoFee: null,
+          debtRecovered: 0,
+          net: null,
+          paidAt: '2026-10-21T21:40:00.000Z',
+        },
+      },
+      null,
+      NOW,
+      'PROFESIONAL',
+    );
+    const fecha = (key: string) => pasos.find((p) => p.key === key)?.when;
+    expect(fecha('pago')).toBe('21 de octubre · 18:40');
+    expect(fecha('confirmado')).toBe('21 de octubre · 18:40');
+  });
+
   it('la reserva lleva la fecha en hora argentina', () => {
     expect(appointmentTimeline(BASE, null, NOW)[0].when).toBe('21 de octubre · 18:35');
   });

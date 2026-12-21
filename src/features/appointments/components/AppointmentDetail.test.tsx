@@ -88,7 +88,8 @@ describe('AppointmentDetail (ENG-178)', () => {
     expect(
       await within(historia).findByText(/Pagaste .*15\.000 con MercadoPago/),
     ).toBeInTheDocument();
-    expect(within(historia).getByText('17 de agosto · 08:00')).toBeInTheDocument();
+    // ENG-301: el pago y la confirmación son el mismo momento, con la misma fecha.
+    expect(within(historia).getAllByText('17 de agosto · 08:00')).toHaveLength(2);
 
     expect(screen.getByRole('link', { name: 'Reprogramar' })).toHaveAttribute(
       'href',

@@ -113,6 +113,9 @@ export function appointmentTimeline(
   // va en su propio paso después de la cancelación: así un parcial no se lee
   // como "te devolvimos el pago" ni uno pendiente desaparece.
   const pago = payment?.status;
+  // ENG-301: cuándo se acreditó. El paciente lo lee del pago; el profesional,
+  // del desglose del turno. Confirmar el turno es ese mismo momento.
+  const acreditado = cuando(payment?.confirmedAt ?? appointment.earnings?.paidAt);
   const reembolso = paciente ? refundStep(appointment) : null;
   if (
     pago === 'APROBADO' ||
@@ -124,7 +127,7 @@ export function appointmentTimeline(
       title: paciente
         ? `Pagaste ${formatPrice(appointment.price, appointment.currency)} con MercadoPago`
         : 'Pago acreditado',
-      when: cuando(payment?.confirmedAt),
+      when: acreditado,
       tone: 'done',
     });
   } else if (pago === 'REEMBOLSADO') {
@@ -171,7 +174,7 @@ export function appointmentTimeline(
   if (status === 'A_REPROGRAMAR') {
     const hasta = cuando(appointment.reprogramDeadline);
     pasos.push(
-      { key: 'confirmado', title: 'Quedó confirmado', when: null, tone: 'done' },
+      { key: 'confirmado', title: 'Quedó confirmado', when: acreditado, tone: 'done' },
       canceloElProfesional,
       {
         key: 'eleccion',
@@ -237,7 +240,7 @@ export function appointmentTimeline(
   }
 
   if (status !== 'RESERVADO_SIN_PAGAR') {
-    pasos.push({ key: 'confirmado', title: 'Quedó confirmado', when: null, tone: 'done' });
+    pasos.push({ key: 'confirmado', title: 'Quedó confirmado', when: acreditado, tone: 'done' });
   }
 
   const consulta = `${formatDate(appointment.date)} · ${appointment.startTime}`;

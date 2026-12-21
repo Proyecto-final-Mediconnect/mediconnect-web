@@ -125,6 +125,8 @@ export interface AppointmentEarnings {
   debtRecovered: number;
   /** `null` hasta que MercadoPago informa su cargo. */
   net: number | null;
+  /** Cuándo se acreditó el pago (ENG-301). Falta con un backend anterior. */
+  paidAt?: string | null;
 }
 
 /** El reembolso de un turno, tal como quedó registrado (ENG-174). */

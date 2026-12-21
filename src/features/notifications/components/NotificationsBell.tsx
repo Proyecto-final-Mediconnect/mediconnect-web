@@ -230,7 +230,9 @@ export function NotificationsBell() {
                       </span>
                       <span className="grid min-w-0 flex-1 gap-0.5">
                         <span className="flex items-baseline gap-2">
-                          <span className="min-w-0 flex-1 truncate text-[14px] font-bold text-brand-deep">
+                          {/* ENG-301: el título entra en hasta dos renglones; cortado en
+                              uno se leía «No te conectaste a una c…». */}
+                          <span className="line-clamp-2 min-w-0 flex-1 text-[14px] leading-[1.35] font-bold text-brand-deep">
                             {n.title}
                           </span>
                           <span className="flex-none text-[12px] text-muted">
