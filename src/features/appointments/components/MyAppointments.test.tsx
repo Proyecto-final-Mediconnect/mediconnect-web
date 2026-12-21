@@ -163,27 +163,42 @@ describe('MyAppointments (ENG-178)', () => {
     mockApi({ mine: () => jsonResponse([PAST, UPCOMING]) });
     renderMyAppointments();
 
-    await u.selectOptions(await screen.findByRole('combobox', { name: 'Estado' }), 'completados');
+    await u.click(await screen.findByRole('button', { name: /^Estado:/ }));
+    await u.click(screen.getByRole('option', { name: 'Completados' }));
 
     expect(screen.queryByRole('region', { name: 'Próximo turno' })).not.toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Agosto 2026' })).toBeInTheDocument();
   });
 
-  it('elegir fechas muestra desde/hasta y avisa un rango invertido (ENG-294)', async () => {
+  it('elegir fechas abre un calendario: primer y último día, sin rangos al revés (ENG-294)', async () => {
     const u = user();
     mockApi({ mine: () => jsonResponse([PAST, UPCOMING]) });
     renderMyAppointments();
 
-    await u.selectOptions(await screen.findByRole('combobox', { name: 'Fecha' }), 'personalizado');
-    const desde = screen.getByLabelText('Desde');
-    const hasta = screen.getByLabelText('Hasta');
-    await u.type(desde, '2026-12-20');
-    await u.type(hasta, '2026-12-01');
+    await u.click(await screen.findByRole('button', { name: 'Fecha: Cualquier fecha' }));
+    // Pocos atajos y la opción de elegir fechas.
+    expect(screen.getAllByRole('button', { pressed: false }).map((b) => b.textContent)).toEqual([
+      'Hoy',
+      'Esta semana',
+      'Este mes',
+      'Elegir fechas…',
+    ]);
+    await u.click(screen.getByRole('button', { name: 'Elegir fechas…' }));
+    expect(screen.getByRole('grid', { name: 'agosto de 2026' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Aplicar' })).toBeDisabled();
 
-    expect(screen.getByRole('alert')).toHaveTextContent('anterior');
-    expect(hasta).toHaveAttribute('aria-invalid', 'true');
-    // El rango invertido no se aplica: siguen los turnos.
-    expect(screen.getByRole('region', { name: 'Agosto 2026' })).toBeInTheDocument();
+    // Un día anterior al primero pasa a ser el primero: no se arma al revés.
+    await u.click(screen.getByRole('button', { name: /^martes,? 18 de agosto/ }));
+    await u.click(screen.getByRole('button', { name: /^domingo,? 9 de agosto/ }));
+    expect(screen.getByText('Ahora tocá el último día, o aplicá solo este.')).toBeInTheDocument();
+    await u.click(screen.getByRole('button', { name: /^martes,? 11 de agosto/ }));
+    expect(screen.getByText('9 ago – 11 ago')).toBeInTheDocument();
+
+    await u.click(screen.getByRole('button', { name: 'Aplicar' }));
+    expect(screen.getByRole('button', { name: 'Fecha: 9 ago – 11 ago' })).toBeInTheDocument();
+    // Queda el turno del 10/8 y se va el del 18/8.
+    expect(screen.queryByRole('region', { name: 'Próximo turno' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Limpiar' })).toBeInTheDocument();
   });
 
   it('ordena la historia de más antiguos a más recientes (ENG-294)', async () => {
@@ -191,10 +206,9 @@ describe('MyAppointments (ENG-178)', () => {
     mockApi({ mine: () => jsonResponse([PAST, UPCOMING]) });
     renderMyAppointments();
 
-    const orden = await screen.findByRole('combobox', { name: 'Orden' });
-    expect(orden).toHaveValue('recientes');
-    await u.selectOptions(orden, 'antiguos');
-    expect(orden).toHaveValue('antiguos');
+    await u.click(await screen.findByRole('button', { name: 'Orden: Más recientes primero' }));
+    await u.keyboard('{ArrowDown}{Enter}');
+    expect(screen.getByRole('button', { name: 'Orden: Más antiguos primero' })).toHaveFocus();
     expect(screen.getByRole('button', { name: 'Limpiar' })).toBeInTheDocument();
   });
 
