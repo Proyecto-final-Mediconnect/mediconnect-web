@@ -49,6 +49,8 @@ function turno(patientId: string) {
   };
 }
 
+const SIN_ACCESO = 'No tenés un turno con este paciente.';
+
 function json(body: unknown): Response {
   return new Response(JSON.stringify(body), {
     status: 200,
@@ -58,12 +60,21 @@ function json(body: unknown): Response {
 
 /** Responde por URL: los turnos y la historia son requests distintos. El POST
  *  agrega la entrada a la historia, para poder ver que aparece en la lista. */
-function renderPage(turnos: unknown[]) {
+function renderPage(turnos: unknown[], { sinAcceso = false } = {}) {
   let entradas: unknown[] = [];
 
   fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
     const url = String(input);
     if (url.includes('/appointments/me')) return Promise.resolve(json(turnos));
+    // Sin turno con el paciente el backend rechaza la historia y los documentos.
+    if (sinAcceso) {
+      return Promise.resolve(
+        new Response(JSON.stringify({ statusCode: 403, message: SIN_ACCESO }), {
+          status: 403,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      );
+    }
 
     // La corrección (ENG-100) va a una subruta y se guarda como una entrada más,
     // vinculada a la que corrige. El backend hereda `entryType: CORRECCION`.
@@ -150,6 +161,16 @@ afterEach(() => {
 });
 
 describe('PatientClinicalRecordPage', () => {
+  it('test_should_explain_once_and_hide_add_entry_given_no_access', async () => {
+    // ENG-303: el aviso salía dos veces (historia y documentos) y «Agregar
+    // entrada» seguía ofreciendo algo que el backend iba a rechazar.
+    renderPage([], { sinAcceso: true });
+
+    expect(await screen.findByText(SIN_ACCESO)).toBeInTheDocument();
+    expect(screen.getAllByText(SIN_ACCESO)).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: 'Agregar entrada' })).not.toBeInTheDocument();
+  });
+
   /**
    * Sin el nombre, un profesional con dos pestañas abiertas no tiene cómo saber
    * cuál es cuál. En un asiento clínico eso es escribirle en la historia
