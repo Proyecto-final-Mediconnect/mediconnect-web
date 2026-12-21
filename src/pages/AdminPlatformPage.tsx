@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   ACTIVITY_PERIODS,
   activityRange,
+  customRangeError,
   barHeights,
   DEFAULT_ACTIVITY_PERIOD,
   formatRating,
@@ -34,20 +35,30 @@ const TARJETA = 'rounded-[14px] border border-line bg-white p-5';
 export function AdminPlatformPage() {
   const now = useNow(60 * 60_000);
   const [periodo, setPeriodo] = useState<ActivityPeriod>(DEFAULT_ACTIVITY_PERIOD);
-  const stats = usePlatformStats(activityRange(periodo, now));
+  // "Elegir fechas" (ENG-294): mientras el rango no es válido se sigue
+  // mostrando el último período de los atajos, y se dice qué falta.
+  const [eligiendo, setEligiendo] = useState(false);
+  const [rango, setRango] = useState({ desde: '', hasta: '' });
+  const errorRango = eligiendo ? customRangeError(rango.desde, rango.hasta) : null;
+  const stats = usePlatformStats(
+    eligiendo && !errorRango ? { from: rango.desde, to: rango.hasta } : activityRange(periodo, now),
+  );
 
   return (
     <DashboardLayout barTitle="Plataforma">
       <div className="grid gap-6">
         <div role="group" aria-label="Período" className="flex flex-wrap gap-2">
           {ACTIVITY_PERIODS.map((p) => {
-            const activo = p.value === periodo;
+            const activo = !eligiendo && p.value === periodo;
             return (
               <button
                 key={p.value}
                 type="button"
                 aria-pressed={activo}
-                onClick={() => setPeriodo(p.value)}
+                onClick={() => {
+                  setPeriodo(p.value);
+                  setEligiendo(false);
+                }}
                 className={`rounded-full border px-3.5 py-1.5 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
                   activo
                     ? 'border-brand-deep bg-brand-deep text-white'
@@ -58,7 +69,49 @@ export function AdminPlatformPage() {
               </button>
             );
           })}
+          <button
+            type="button"
+            aria-pressed={eligiendo}
+            onClick={() => setEligiendo(true)}
+            className={`rounded-full border px-3.5 py-1.5 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
+              eligiendo
+                ? 'border-brand-deep bg-brand-deep text-white'
+                : 'border-line-strong bg-white text-brand-deep hover:border-brand'
+            }`}
+          >
+            Elegir fechas
+          </button>
         </div>
+
+        {eligiendo && (
+          <div className="flex flex-wrap items-center gap-2.5">
+            {(['desde', 'hasta'] as const).map((campo) => (
+              <label
+                key={campo}
+                className="flex items-center gap-2 text-sm font-semibold text-muted"
+              >
+                {campo === 'desde' ? 'Desde' : 'Hasta'}
+                <input
+                  type="date"
+                  value={rango[campo]}
+                  onChange={(e) => setRango({ ...rango, [campo]: e.target.value })}
+                  aria-invalid={errorRango && rango.desde && rango.hasta ? true : undefined}
+                  aria-describedby={errorRango ? 'plataforma-rango' : undefined}
+                  className="rounded-full border border-line-strong bg-white px-3.5 py-1.5 text-sm font-semibold text-brand-deep focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand aria-[invalid=true]:border-danger"
+                />
+              </label>
+            ))}
+            {errorRango && (
+              <p
+                id="plataforma-rango"
+                role={rango.desde && rango.hasta ? 'alert' : undefined}
+                className={`text-sm font-semibold ${rango.desde && rango.hasta ? 'text-danger' : 'text-muted'}`}
+              >
+                {errorRango}
+              </p>
+            )}
+          </div>
+        )}
 
         {stats.isPending ? (
           <p role="status" aria-live="polite" className="text-sm text-muted">

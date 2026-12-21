@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   FILTROS_VACIOS,
+  rangoInvertido,
   filtrarEntradas,
   idsEnCorreccion,
   nombreDe,
@@ -199,5 +200,13 @@ describe('orden y agrupación por mes', () => {
     const meses = agruparPorMes(ordenarRecientesPrimero(cadena)).map((g) => g.mes);
 
     expect(meses).toEqual(['2026-11', '2026-10']);
+  });
+});
+
+describe('rangoInvertido (ENG-294)', () => {
+  it('solo cuando las dos fechas están y "hasta" es anterior', () => {
+    expect(rangoInvertido({ desde: '2026-11-10', hasta: '2026-11-01' })).toBe(true);
+    expect(rangoInvertido({ desde: '2026-11-01', hasta: '2026-11-10' })).toBe(false);
+    expect(rangoInvertido({ desde: '2026-11-10', hasta: '' })).toBe(false);
   });
 });

@@ -168,6 +168,24 @@ describe('Plataforma', () => {
     await waitFor(() => expect(pedidos(spy).at(-1)).toContain('from=2025-12-01&to=2026-11-30'));
   });
 
+  it('elegir fechas pide ese rango y no manda uno invertido (ENG-294)', async () => {
+    const spy = renderPage();
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await screen.findByRole('group', { name: 'Usuarios' });
+
+    await user.click(screen.getByRole('button', { name: 'Elegir fechas' }));
+    expect(screen.getByText('Elegí las dos fechas.')).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText('Desde'), '2026-11-10');
+    await user.type(screen.getByLabelText('Hasta'), '2026-11-01');
+    expect(screen.getByRole('alert')).toHaveTextContent('anterior');
+    expect(pedidos(spy).some((u) => u.includes('from=2026-11-10'))).toBe(false);
+
+    await user.clear(screen.getByLabelText('Hasta'));
+    await user.type(screen.getByLabelText('Hasta'), '2026-11-20');
+    await waitFor(() => expect(pedidos(spy).at(-1)).toContain('from=2026-11-10&to=2026-11-20'));
+  });
+
   it('si falla, avisa y deja reintentar', async () => {
     let intentos = 0;
     renderPage(() => {
