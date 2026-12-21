@@ -260,6 +260,17 @@ describe('AppShell', () => {
       );
     });
 
+    it('test_should_explain_without_tooltip_given_disabled_videoconsulta', async () => {
+      // ENG-303: el `title` no se ve con teclado ni en el celular.
+      renderShell(PACIENTE);
+      await screen.findByText('Marina Sosa');
+
+      const item = menu().getByText('Videoconsulta').closest('[aria-disabled]') as HTMLElement;
+      expect(menu().getByText('Sin turno')).toBeVisible();
+      expect(item).toHaveAttribute('tabindex', '0');
+      expect(item).toHaveAccessibleDescription(/turno agendado/i);
+    });
+
     it('con un turno futuro lleva a su sala de espera, sin decir "en vivo"', async () => {
       // Se puede entrar antes de hora: la sala de espera dice cuánto falta.
       vi.useFakeTimers({ shouldAdvanceTime: true });

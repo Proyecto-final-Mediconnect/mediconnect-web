@@ -410,6 +410,8 @@ export function AppShell({ title, displayTitle = false, children }: AppShellProp
  * delante queda apagada: no se esconde, porque que el ítem exista es lo que le
  * cuenta a quien nunca tuvo una que la plataforma atiende por video.
  */
+const SIN_TURNO = 'Vas a poder entrar cuando tengas un turno agendado';
+
 function VideoconsultaLink({
   appointmentId,
   enVivo,
@@ -419,13 +421,30 @@ function VideoconsultaLink({
 }) {
   if (!appointmentId) {
     return (
+      // ENG-303: el motivo vivía solo en un `title`, que no se ve con teclado ni
+      // en el celular. Ahora se lee en el ítem («sin turno», como el «en vivo»)
+      // y el lector de pantalla recibe la explicación entera; el ítem toma foco
+      // para que con teclado también se llegue a ella.
       <span
-        title="Vas a poder entrar cuando tengas un turno agendado"
+        title={SIN_TURNO}
         aria-disabled="true"
-        className={`${ITEM} cursor-not-allowed text-on-night-soft opacity-50`}
+        aria-describedby="videoconsulta-sin-turno"
+        tabIndex={0}
+        className={`${ITEM} cursor-not-allowed text-on-night-soft`}
       >
-        <IconVideo />
-        <span className={ETIQUETA}>Videoconsulta</span>
+        <span className="flex flex-none opacity-50">
+          <IconVideo />
+        </span>
+        <span className={`opacity-50 ${ETIQUETA}`}>Videoconsulta</span>
+        <span
+          aria-hidden="true"
+          className={`ml-auto text-[10px] font-bold uppercase tracking-[0.08em] lg:ml-0 lg:group-hover/rail:ml-auto lg:group-focus-within/rail:ml-auto ${ETIQUETA}`}
+        >
+          Sin turno
+        </span>
+        <span id="videoconsulta-sin-turno" className="sr-only">
+          {SIN_TURNO}
+        </span>
       </span>
     );
   }
