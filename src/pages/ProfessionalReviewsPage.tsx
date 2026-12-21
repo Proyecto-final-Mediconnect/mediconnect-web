@@ -9,6 +9,16 @@ import {
 import { formatAverage, formatReviewDate } from '../features/reviews/lib/reviews';
 import { Stars } from '../features/reviews/components/Stars';
 import type { PublicReview } from '../features/reviews/types';
+import {
+  EMPTY_RECEIVED_FILTERS,
+  isFilteringReviews,
+  REVIEW_ORDER_LABELS,
+  REVIEW_PERIOD_LABELS,
+  reviewRangeError,
+  type ReceivedFilters,
+  type ReviewOrder,
+  type ReviewPeriod,
+} from '../features/reviews/lib/receivedFilters';
 import { DashboardLayout } from './DashboardLayout';
 
 /** El mismo tope que valida el backend (`REVIEW_RESPONSE_MAX_LENGTH`). */
@@ -23,11 +33,15 @@ export const RESPONSE_MAX_LENGTH = 1000;
  * filtro de lenguaje (ENG-107).
  */
 export function ProfessionalReviewsPage() {
-  const resenas = useReceivedReviews();
+  const [filtros, setFiltros] = useState<ReceivedFilters>(EMPTY_RECEIVED_FILTERS);
+  const resenas = useReceivedReviews(filtros);
   const paginas = resenas.data?.pages ?? [];
   const lista = paginas.flatMap((p) => p.reviews);
   const rating = paginas[0]?.rating;
   const sinResponder = lista.filter((r) => !r.response).length;
+  const filtrando = isFilteringReviews(filtros);
+  // Con filtros no se puede decir "todavía no tenés reseñas": puede haber.
+  const tieneResenas = (rating?.count ?? 0) > 0;
 
   return (
     <DashboardLayout barTitle="Mis reseñas">
@@ -43,7 +57,7 @@ export function ProfessionalReviewsPage() {
               Probá de nuevo
             </Button>
           </div>
-        ) : lista.length === 0 ? (
+        ) : lista.length === 0 && !tieneResenas ? (
           <section className="grid justify-items-center gap-1.5 rounded-[14px] border border-line bg-white px-6 py-10 text-center">
             <h2 className="text-[15px] font-semibold text-brand-deep">Todavía no tenés reseñas</h2>
             <p className="max-w-[420px] text-[13px] leading-[1.6] text-muted">
@@ -72,11 +86,33 @@ export function ProfessionalReviewsPage() {
               </section>
             )}
 
-            <ul className="grid gap-3">
-              {lista.map((r) => (
-                <ReviewCard key={r.id} review={r} />
-              ))}
-            </ul>
+            <ReviewFilters filtros={filtros} onChange={setFiltros} />
+
+            {lista.length === 0 ? (
+              <section className="grid justify-items-center gap-2 rounded-[14px] border border-dashed border-line-strong bg-white px-6 py-8 text-center">
+                <p className="text-[15px] font-semibold text-brand-deep">
+                  No hay reseñas con esos filtros
+                </p>
+                {filtrando && (
+                  <button
+                    type="button"
+                    onClick={() => setFiltros(EMPTY_RECEIVED_FILTERS)}
+                    className="text-[13px] font-semibold text-brand-hover underline-offset-2 hover:underline"
+                  >
+                    Limpiar filtros
+                  </button>
+                )}
+              </section>
+            ) : (
+              <ul
+                aria-busy={resenas.isPlaceholderData}
+                className={`grid gap-3 transition-opacity ${resenas.isPlaceholderData ? 'opacity-50' : ''}`}
+              >
+                {lista.map((r) => (
+                  <ReviewCard key={r.id} review={r} />
+                ))}
+              </ul>
+            )}
 
             {resenas.isFetchNextPageError && (
               <p role="alert" className="text-[13px] text-danger">
@@ -244,5 +280,113 @@ function ResponseEditor({
         </p>
       )}
     </form>
+  );
+}
+
+const SELECT =
+  'rounded-full border border-line-strong bg-white px-3.5 py-2 text-sm font-semibold text-brand-deep focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand';
+
+/**
+ * Filtros de las reseñas (ENG-294): período (con "Elegir fechas"),
+ * calificación, solo sin responder y orden. Los aplica el backend.
+ */
+function ReviewFilters({
+  filtros,
+  onChange,
+}: {
+  filtros: ReceivedFilters;
+  onChange: (f: ReceivedFilters) => void;
+}) {
+  const error = reviewRangeError(filtros);
+  const cambiado =
+    isFilteringReviews(filtros) || filtros.orden !== 'recientes' || filtros.period === 'elegir';
+  return (
+    <div className="grid gap-2.5">
+      <div className="flex flex-wrap items-center gap-2.5">
+        <label>
+          <span className="sr-only">Fecha</span>
+          <select
+            value={filtros.period}
+            onChange={(e) => onChange({ ...filtros, period: e.target.value as ReviewPeriod })}
+            className={SELECT}
+          >
+            {(Object.keys(REVIEW_PERIOD_LABELS) as ReviewPeriod[]).map((p) => (
+              <option key={p} value={p}>
+                {REVIEW_PERIOD_LABELS[p]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span className="sr-only">Calificación</span>
+          <select
+            value={filtros.rating}
+            onChange={(e) => onChange({ ...filtros, rating: e.target.value })}
+            className={SELECT}
+          >
+            <option value="">Todas las calificaciones</option>
+            {['5', '4', '3', '2', '1'].map((n) => (
+              <option key={n} value={n}>
+                {n} {n === '1' ? 'estrella' : 'estrellas'}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          <span className="sr-only">Orden</span>
+          <select
+            value={filtros.orden}
+            onChange={(e) => onChange({ ...filtros, orden: e.target.value as ReviewOrder })}
+            className={SELECT}
+          >
+            {(Object.keys(REVIEW_ORDER_LABELS) as ReviewOrder[]).map((o) => (
+              <option key={o} value={o}>
+                {REVIEW_ORDER_LABELS[o]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-brand-deep">
+          <input
+            type="checkbox"
+            checked={filtros.sinResponder}
+            onChange={(e) => onChange({ ...filtros, sinResponder: e.target.checked })}
+            className="size-4 accent-brand-deep"
+          />
+          Solo sin responder
+        </label>
+        {cambiado && (
+          <button
+            type="button"
+            onClick={() => onChange(EMPTY_RECEIVED_FILTERS)}
+            className="px-2 text-sm font-semibold text-brand-hover underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          >
+            Limpiar
+          </button>
+        )}
+      </div>
+      {filtros.period === 'elegir' && (
+        <div className="flex flex-wrap items-center gap-2.5">
+          {(['desde', 'hasta'] as const).map((campo) => (
+            <label key={campo} className="flex items-center gap-2 text-sm font-semibold text-muted">
+              {campo === 'desde' ? 'Desde' : 'Hasta'}
+              <input
+                type="date"
+                value={filtros[campo]}
+                onChange={(e) => onChange({ ...filtros, [campo]: e.target.value })}
+                aria-invalid={error ? true : undefined}
+                aria-describedby={error ? 'resenas-rango' : undefined}
+                className="rounded-full border border-line-strong bg-white px-3.5 py-1.5 text-sm font-semibold text-brand-deep focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand aria-[invalid=true]:border-danger"
+              />
+            </label>
+          ))}
+          {error && (
+            <p id="resenas-rango" role="alert" className="text-sm font-semibold text-danger">
+              {error}
+            </p>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
