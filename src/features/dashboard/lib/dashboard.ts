@@ -1,5 +1,7 @@
 import { awaitsPatientChoice, isActive } from '../../appointments/lib/myAppointments';
 import { formatDate } from '../../appointments/lib/weeks';
+import { reprogramTaskDetail, reprogramTaskTitle } from '../../appointments/lib/reprogramCause';
+import { cuando } from '../../appointments/lib/timeline';
 import type { Appointment, AppointmentParty } from '../../appointments/types/appointment';
 import type { PatientProfile } from '../../patient-profile/types/patientProfile';
 import type { ProfessionalProfile } from '../../profile/types/professionalProfile';
@@ -193,8 +195,9 @@ export function patientTasks(
     const pro = a.professional ? `${a.professional.firstName} ${a.professional.lastName}` : null;
     tasks.push({
       id: `reprogramar-${a.id}`,
-      title: `${pro ?? 'Tu profesional'} canceló tu turno del ${formatDate(a.date)}`,
-      detail: 'Elegí qué hacer: podés pedir el reembolso del 100 %. No perdés lo que pagaste.',
+      // ENG-277: "canceló" solo si canceló, y el plazo con lo que pasa si vence.
+      title: reprogramTaskTitle(a, pro ?? 'Tu profesional', formatDate(a.date)),
+      detail: reprogramTaskDetail(cuando(a.reprogramDeadline)),
       severity: 'warning',
       to: `/turnos/${a.id}`,
       cta: 'Elegir',

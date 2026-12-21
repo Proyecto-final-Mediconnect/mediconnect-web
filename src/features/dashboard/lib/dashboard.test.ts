@@ -341,6 +341,37 @@ describe('patientTasks con turnos a reprogramar (ENG-204)', () => {
     ]);
   });
 
+  it('test_should_not_say_cancelled_given_professional_did_not_connect (ENG-277)', () => {
+    const [tarea] = patientTasks({ completed: true } as PatientProfile, [
+      turno({
+        id: 'a',
+        status: 'A_REPROGRAMAR',
+        date: '2026-09-10',
+        professional: { id: 'pro', firstName: 'Ana', lastName: 'Pérez' },
+        reprogramCause: 'AUSENCIA_PROFESIONAL',
+        reprogramDeadline: '2026-09-12T13:00:00.000Z',
+      }),
+    ]);
+    expect(tarea.title).toBe('Ana Pérez no se conectó a tu consulta del 10 de septiembre');
+    expect(tarea.detail).toMatch(/^Tenés hasta el .+ para elegir otro horario/);
+    expect(tarea.detail).toContain('te lo devolvemos automáticamente');
+  });
+
+  it('test_should_name_technical_failure_given_failure_cause (ENG-277)', () => {
+    const [tarea] = patientTasks({ completed: true } as PatientProfile, [
+      turno({
+        id: 'a',
+        status: 'A_REPROGRAMAR',
+        date: '2026-09-10',
+        reprogramCause: 'FALLA_TECNICA',
+      }),
+    ]);
+    expect(tarea.title).toBe(
+      'Tu consulta del 10 de septiembre no se pudo completar por una falla técnica',
+    );
+    expect(tarea.detail).toContain('Si no elegís, te lo devolvemos automáticamente');
+  });
+
   it('sin turnos a reprogramar y con el perfil completo no pide nada', () => {
     expect(patientTasks({ completed: true } as PatientProfile, [turno({ id: 'b' })])).toEqual([]);
   });

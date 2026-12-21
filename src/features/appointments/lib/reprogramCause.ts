@@ -50,6 +50,35 @@ export function reprogramStepTitle(
 }
 
 /**
+ * El aviso del panel del paciente para un turno que espera que elija (ENG-277):
+ * qué pasó, según la causa, con el día del turno. "Canceló" solo si canceló.
+ */
+export function reprogramTaskTitle(
+  appointment: Pick<Appointment, 'reprogramCause'>,
+  profesional: string,
+  dia: string,
+): string {
+  switch (appointment.reprogramCause) {
+    case 'AUSENCIA_PROFESIONAL':
+      return `${profesional} no se conectó a tu consulta del ${dia}`;
+    case 'FALLA_TECNICA':
+      return `Tu consulta del ${dia} no se pudo completar por una falla técnica`;
+    default:
+      return `${profesional} canceló tu turno del ${dia}`;
+  }
+}
+
+/**
+ * Qué puede hacer el paciente y hasta cuándo (ENG-277), lo mismo que el aviso
+ * del backend: si no elige, el job de vencimiento le devuelve el 100 %.
+ */
+export function reprogramTaskDetail(plazo: string | null): string {
+  return plazo
+    ? `Tenés hasta el ${plazo} para elegir otro horario sin volver a pagar o pedir el reembolso del 100 %. Si no elegís, te lo devolvemos automáticamente.`
+    : 'Elegí otro horario sin volver a pagar o pedí el reembolso del 100 %. Si no elegís, te lo devolvemos automáticamente.';
+}
+
+/**
  * Si el motivo guardado le dice algo al paciente. El de la ausencia es fijo
  * ("El profesional no se conectó…") y repetiría el título.
  */
