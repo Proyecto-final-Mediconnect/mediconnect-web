@@ -249,11 +249,13 @@ function Tile({
 function PorMes({ meses }: { meses: ProfessionalStats['consultasPorMes'] }) {
   const altos = barHeights(meses.map((m) => m.consultas));
   return (
-    <div className={TARJETA}>
+    // ENG-301: la tarjeta se estira a la altura de la de Pacientes; las barras
+    // ocupan ese alto en lugar de dejar blanco abajo.
+    <div className={`${TARJETA} flex flex-col`}>
       <p className={ROTULO}>Consultas completadas por mes</p>
       <ol
         aria-label="Consultas completadas por mes"
-        className={`mt-4 flex h-[160px] items-end ${meses.length > 6 ? 'gap-1' : 'gap-3'}`}
+        className={`mt-4 flex min-h-[160px] flex-1 items-end ${meses.length > 6 ? 'gap-1' : 'gap-3'}`}
       >
         {meses.map((m, i) => (
           <li key={m.mes} className="flex h-full min-w-0 flex-1 flex-col items-center gap-1.5">

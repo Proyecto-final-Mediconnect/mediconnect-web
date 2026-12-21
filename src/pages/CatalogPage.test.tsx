@@ -183,7 +183,8 @@ describe('CatalogPage (ENG-49)', () => {
     await waitFor(() =>
       expect(screen.queryAllByRole('link', { name: 'Reservar turno' })).toHaveLength(0),
     );
-    expect(screen.getAllByText(/Las reservas son para cuentas de paciente/)[0]).toBeVisible();
+    // ENG-301: el aviso va una sola vez, arriba, no en cada tarjeta.
+    expect(screen.getAllByText(/Las reservas son para cuentas de paciente/)).toHaveLength(1);
   });
 
   it('pide 20 por página en la primera carga', async () => {

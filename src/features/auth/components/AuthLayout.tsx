@@ -44,17 +44,13 @@ const PUNTOS_POR_DEFECTO = [
   },
 ];
 
-export function AuthLayout({
-  title,
-  subtitle,
-  children,
-  footer,
-  eyebrow,
-  aside,
-}: AuthLayoutProps) {
+export function AuthLayout({ title, subtitle, children, footer, eyebrow, aside }: AuthLayoutProps) {
   return (
     <div className="flex min-h-svh">
-      <aside className="hidden w-1/2 flex-col justify-between bg-night p-12 text-white lg:flex">
+      {/* ENG-301: el panel mide lo que la pantalla y queda fijo. Antes se estiraba
+          con el formulario (el de profesional es largo, y más con errores) y el
+          texto del medio bajaba fuera de la vista. */}
+      <aside className="hidden w-1/2 flex-col justify-between bg-night p-12 text-white lg:sticky lg:top-0 lg:flex lg:h-svh lg:self-start">
         <Link to="/" className="flex items-center" aria-label="MediConnect — inicio">
           <Logo tone="light" className="h-[30px]" />
         </Link>

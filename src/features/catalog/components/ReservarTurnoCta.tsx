@@ -24,6 +24,7 @@ export function ReservarTurnoCta({
   ariaLabel,
   layout = '',
   botonClassName,
+  sinAviso = false,
 }: {
   professionalId: string;
   label: string;
@@ -34,10 +35,14 @@ export function ReservarTurnoCta({
   /** Pintura del botón: color, tipografía, padding. NO se aplica al aviso — si
    *  se compartiera, el cartel explicativo saldría con el fondo del botón. */
   botonClassName: string;
+  /** ENG-301: en el catálogo el aviso va una sola vez arriba (`AvisoSoloPacientes`);
+   *  repetido en cada tarjeta era ruido. Con esto la tarjeta no muestra nada. */
+  sinAviso?: boolean;
 }) {
   const { user } = useSession();
 
   if (user !== null && user.role !== 'PACIENTE') {
+    if (sinAviso) return null;
     return (
       <p
         className={`${layout} rounded-[10px] border border-dashed border-line-strong bg-surface px-3 py-3 text-center text-xs font-medium leading-snug text-muted`}
@@ -55,5 +60,20 @@ export function ReservarTurnoCta({
     >
       {label}
     </Link>
+  );
+}
+
+/**
+ * ENG-301: el aviso de que reservar es para pacientes, una sola vez arriba del
+ * catálogo. Con una sesión de paciente o sin sesión no muestra nada.
+ */
+export function AvisoSoloPacientes() {
+  const { user } = useSession();
+  if (user === null || user.role === 'PACIENTE') return null;
+  return (
+    <p className="mb-4 rounded-[10px] border border-dashed border-line-strong bg-surface px-4 py-3 text-sm font-medium leading-snug text-muted">
+      Las reservas son para cuentas de paciente. Tenés la sesión abierta como profesional: podés
+      mirar los perfiles, pero no reservar.
+    </p>
   );
 }
