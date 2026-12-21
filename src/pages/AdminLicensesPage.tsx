@@ -11,6 +11,16 @@ import { LicenseReviews } from '../features/admin/components/LicenseReviews';
 import { RegistryCheck } from '../features/admin/components/RegistryCheck';
 import { useLicenseQueue } from '../features/admin/hooks/useAdmin';
 import { REGISTRO_PUBLICO_URL } from '../features/admin/lib/refeps';
+import {
+  filterLicenses,
+  LICENSE_ORDER_LABELS,
+  REGISTRATION_PERIODS,
+  registrationRange,
+  type RegistrationPeriod,
+  type LicenseOrder,
+} from '../features/admin/lib/adminFilters';
+import { DateRangeDropdown, FilterDropdown } from '../shared/ui/FilterDropdown';
+import { todayAR } from '../shared/lib/dates';
 import { DashboardLayout } from './DashboardLayout';
 import { jurisdictionLabel } from '../shared/lib/licenseJurisdictions';
 
@@ -49,6 +59,14 @@ export function AdminLicensesPage() {
   const [aviso, setAviso] = useState<string | null>(null);
 
   const cola = useLicenseQueue(tab);
+  const [busqueda, setBusqueda] = useState('');
+  const [orden, setOrden] = useState<LicenseOrder>('antiguas');
+  // ENG-271: el día de alta, con los atajos y el calendario compartidos.
+  const [alta, setAlta] = useState<RegistrationPeriod>('TODAS');
+  const [rango, setRango] = useState({ desde: '', hasta: '' });
+  const visibles = cola.data
+    ? filterLicenses(cola.data, busqueda, orden, registrationRange(alta, rango))
+    : [];
   // El contador de la pestaña de pendientes se ve desde cualquier pestaña.
   const pendientes = useLicenseQueue('PENDIENTE_VALIDACION_MATRICULA');
 
@@ -79,7 +97,9 @@ export function AdminLicensesPage() {
           role="tablist"
           aria-label="Matrículas por estado"
           onKeyDown={onKeyDown}
-          className="flex gap-2 border-b border-line"
+          // ENG-303: a 350 px las tres pestañas medían ~340 px y la página se
+          // corría de costado; en el celular van más juntas y un punto más chicas.
+          className="flex gap-0.5 border-b border-line sm:gap-2"
         >
           {PESTANAS.map((p) => {
             const activa = p.id === tab;
@@ -95,7 +115,7 @@ export function AdminLicensesPage() {
                 aria-controls="panel-matriculas"
                 tabIndex={activa ? 0 : -1}
                 onClick={() => setTab(p.id)}
-                className={`-mb-px flex items-center gap-2 border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors focus:outline-none focus-visible:bg-surface ${
+                className={`-mb-px flex items-center gap-1.5 whitespace-nowrap border-b-2 px-2 py-2.5 text-[13px] font-semibold sm:gap-2 sm:px-3 sm:text-sm transition-colors focus:outline-none focus-visible:bg-surface ${
                   activa
                     ? 'border-brand text-brand-deep'
                     : 'border-transparent text-muted hover:text-brand-deep'
@@ -110,6 +130,47 @@ export function AdminLicensesPage() {
               </button>
             );
           })}
+        </div>
+
+        {/* ENG-294: buscar y ordenar dentro de la pestaña. En el cliente: la
+            cola viene entera (tope de 200). */}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <label className="min-w-[240px] flex-1">
+            <span className="sr-only">Buscar matrícula</span>
+            <input
+              type="search"
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              placeholder="Buscar por nombre, matrícula, DNI o mail"
+              className="h-10 w-full rounded-full border border-line-strong bg-white px-4 text-sm text-ink placeholder:text-muted-soft focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            />
+          </label>
+          <DateRangeDropdown
+            label="Alta"
+            value={alta}
+            presets={REGISTRATION_PERIODS}
+            customValue="RANGO"
+            from={rango.desde}
+            to={rango.hasta}
+            max={todayAR()}
+            defaultValue="TODAS"
+            onPreset={setAlta}
+            onRange={(desde, hasta) => {
+              setRango({ desde, hasta });
+              setAlta('RANGO');
+            }}
+          />
+          <FilterDropdown
+            label="Orden"
+            variant="sort"
+            align="right"
+            value={orden}
+            options={(Object.keys(LICENSE_ORDER_LABELS) as LicenseOrder[]).map((o) => ({
+              value: o,
+              label: LICENSE_ORDER_LABELS[o],
+            }))}
+            onChange={setOrden}
+          />
         </div>
 
         <div
@@ -141,9 +202,15 @@ export function AdminLicensesPage() {
             <p className="rounded-[14px] border border-dashed border-line-strong bg-white px-5 py-6 text-sm text-muted">
               {VACIO[tab]}
             </p>
+          ) : visibles.length === 0 ? (
+            <p className="rounded-[14px] border border-dashed border-line-strong bg-white px-5 py-6 text-sm text-muted">
+              {busqueda.trim()
+                ? `Ninguna matrícula coincide con «${busqueda.trim()}».`
+                : 'Ninguna matrícula se registró en esas fechas.'}
+            </p>
           ) : (
             <ul className="grid gap-3" aria-label="Profesionales">
-              {cola.data.map((pro) => (
+              {visibles.map((pro) => (
                 <li
                   key={pro.id}
                   className="grid gap-3 rounded-[14px] border border-line bg-white p-5"

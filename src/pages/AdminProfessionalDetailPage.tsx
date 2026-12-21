@@ -35,7 +35,8 @@ export function AdminProfessionalDetailPage() {
   const nombre = pro ? `${pro.firstName} ${pro.lastName}` : 'Profesional';
 
   return (
-    <DashboardLayout barTitle="Profesionales" greeting={nombre}>
+    // ENG-303: el nombre es el título; «Volver a profesionales» ya dice dónde está.
+    <DashboardLayout barTitle={nombre}>
       <div className="grid gap-5">
         <Link
           to="/admin/profesionales"

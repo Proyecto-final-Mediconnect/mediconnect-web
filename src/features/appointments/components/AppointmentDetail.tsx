@@ -385,6 +385,7 @@ export function AppointmentDetail({
               receipt={payment.data.receipt}
               confirmedAt={payment.data.confirmedAt}
               appointment={appointment}
+              refund={appointment.refundState}
             />
           )}
           {/* La reseña de una consulta que ya se hizo (ENG-80): va aparte,
@@ -491,7 +492,11 @@ export function AppointmentDetail({
               </ul>
             ) : (
               <p className="px-6 pb-5 text-sm text-muted">
-                No hay acciones disponibles para este turno.
+                {/* ENG-288: con el aviso de arriba ofreciendo opciones, "no hay
+                    acciones" se contradecía. */}
+                {choosing && isPatient
+                  ? 'Elegí arriba si querés otro horario o el reembolso del 100 %.'
+                  : 'No hay acciones disponibles para este turno.'}
               </p>
             )}
 

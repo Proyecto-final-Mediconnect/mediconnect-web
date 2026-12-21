@@ -6,6 +6,7 @@ import { SettleDebtDialog } from '../features/admin/components/SettleDebtDialog'
 import { useAdminDebts, useManualRefunds } from '../features/admin/hooks/useAdmin';
 import { formatMoney } from '../shared/lib/formatMoney';
 import { Button } from '../shared/ui/Button';
+import { matchesAll } from '../features/admin/lib/adminFilters';
 import { DashboardLayout } from './DashboardLayout';
 
 const FECHA = new Intl.DateTimeFormat('es-AR', {
@@ -33,11 +34,14 @@ export function AdminDebtsPage() {
 
   return (
     <DashboardLayout
-      barTitle="Deudas"
-      greeting="Deudas de profesionales"
+      // ENG-303: el título va una vez (antes «Deudas» arriba y «Deudas de
+      // profesionales» abajo, con dos tipografías).
+      barTitle="Deudas de profesionales"
       subtitle="Lo que los profesionales le deben a MediConnect por reembolsos que la plataforma cubrió. Se descuenta solo de sus próximos cobros."
     >
-      <div className="grid gap-5">
+      {/* `minmax(0,1fr)`: sin esto la columna crece al ancho mínimo de las tablas
+          y en el celular la página se mueve de costado (ENG-288). */}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
         {aviso && (
           <div
             role="status"
@@ -209,7 +213,13 @@ function Reembolsos({
                     {monto(r.amount)}
                   </td>
                   <td className="max-w-[280px] px-5 py-3 text-xs text-muted">
-                    {r.reason ?? '—'}
+                    {/* ENG-303: sin motivo guardado la celda quedaba vacía. Con id de
+                        MercadoPago es que lo rechazó sin decir por qué; sin id,
+                        nunca se le llegó a pedir. */}
+                    {r.reason ??
+                      (r.mercadopagoRefundId
+                        ? 'MercadoPago lo rechazó sin informar el motivo.'
+                        : 'No se llegó a pedir a MercadoPago: devolverlo a mano.')}
                     {r.mercadopagoRefundId && (
                       <p className="mt-1 font-semibold text-tag-warm-ink">
                         Verificá en MercadoPago el reembolso {r.mercadopagoRefundId} antes de
@@ -242,9 +252,24 @@ function Reembolsos({
   );
 }
 
-function Tabla({ deudas, onSaldar }: { deudas: AdminDebt[]; onSaldar: (d: AdminDebt) => void }) {
-  const total = deudas.reduce((s, d) => s + d.balance, 0);
-  const vencidas = deudas.filter((d) => d.overdue).length;
+function Tabla({
+  deudas: todas,
+  onSaldar,
+}: {
+  deudas: AdminDebt[];
+  onSaldar: (d: AdminDebt) => void;
+}) {
+  const total = todas.reduce((s, d) => s + d.balance, 0);
+  const vencidas = todas.filter((d) => d.overdue).length;
+  // ENG-294: buscar por profesional y ver solo las vencidas. El encabezado
+  // sigue contando todas las abiertas.
+  const [busqueda, setBusqueda] = useState('');
+  const [soloVencidas, setSoloVencidas] = useState(false);
+  const deudas = todas.filter(
+    (d) =>
+      (!soloVencidas || d.overdue) &&
+      matchesAll(busqueda, [d.professional.firstName, d.professional.lastName]),
+  );
 
   return (
     <section
@@ -253,7 +278,7 @@ function Tabla({ deudas, onSaldar }: { deudas: AdminDebt[]; onSaldar: (d: AdminD
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line-soft px-5 py-4">
         <h2 id="deudas-abiertas" className="text-[15px] font-semibold text-brand-deep">
-          {deudas.length === 1 ? '1 deuda abierta' : `${deudas.length} deudas abiertas`}
+          {todas.length === 1 ? '1 deuda abierta' : `${todas.length} deudas abiertas`}
         </h2>
         <p className="text-sm text-muted tabular-nums">
           Saldo total <span className="font-semibold text-ink">{monto(total)}</span>
@@ -267,6 +292,34 @@ function Tabla({ deudas, onSaldar }: { deudas: AdminDebt[]; onSaldar: (d: AdminD
           )}
         </p>
       </div>
+      <div className="flex flex-wrap items-center gap-3 border-b border-line-soft px-5 py-3">
+        <label className="min-w-[220px] flex-1">
+          <span className="sr-only">Buscar profesional</span>
+          <input
+            type="search"
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+            placeholder="Buscar profesional"
+            className="h-10 w-full max-w-[360px] rounded-full border border-line-strong bg-white px-4 text-sm text-ink placeholder:text-muted-soft focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          />
+        </label>
+        {vencidas > 0 && (
+          <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-brand-deep">
+            <input
+              type="checkbox"
+              checked={soloVencidas}
+              onChange={(e) => setSoloVencidas(e.target.checked)}
+              className="size-4 accent-brand-deep"
+            />
+            Solo vencidas
+          </label>
+        )}
+      </div>
+      {deudas.length === 0 && (
+        <p className="px-5 py-6 text-center text-sm text-muted">
+          Ninguna deuda coincide con la búsqueda.
+        </p>
+      )}
       <div className="overflow-x-auto">
         <table className="w-full min-w-[760px] whitespace-nowrap text-left text-sm">
           <thead className="border-b border-line-soft text-[11px] uppercase tracking-[0.1em] text-muted">
@@ -318,7 +371,7 @@ function Tabla({ deudas, onSaldar }: { deudas: AdminDebt[]; onSaldar: (d: AdminD
                   <td className="px-5 py-3">
                     {d.overdue ? (
                       <span className="rounded-full bg-danger/10 px-2.5 py-0.5 text-xs font-semibold text-danger">
-                        Dado de baja del catálogo
+                        Suspendido del catálogo
                       </span>
                     ) : (
                       <span className="rounded-full bg-tag-warm px-2.5 py-0.5 text-xs font-semibold text-tag-warm-ink">

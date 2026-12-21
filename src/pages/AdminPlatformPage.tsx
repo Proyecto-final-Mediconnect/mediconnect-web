@@ -3,9 +3,11 @@ import { Link } from 'react-router-dom';
 import {
   ACTIVITY_PERIODS,
   activityRange,
+  customRangeError,
   barHeights,
   DEFAULT_ACTIVITY_PERIOD,
   formatRating,
+  desdeElPrimerMesConTurnos,
   monthLong,
   monthShort,
   plural,
@@ -16,6 +18,8 @@ import { IntegrityCard } from '../features/admin/components/IntegrityCard';
 import { usePlatformStats } from '../features/admin/hooks/useAdmin';
 import { formatPrice } from '../features/appointments/lib/weeks';
 import { useNow } from '../shared/hooks/useNow';
+import { todayAR } from '../shared/lib/dates';
+import { DateRangeDropdown } from '../shared/ui/FilterDropdown';
 import { DashboardLayout } from './DashboardLayout';
 
 const ROTULO = 'text-[11px] font-semibold uppercase tracking-[0.12em] text-muted';
@@ -33,31 +37,39 @@ const TARJETA = 'rounded-[14px] border border-line bg-white p-5';
  */
 export function AdminPlatformPage() {
   const now = useNow(60 * 60_000);
-  const [periodo, setPeriodo] = useState<ActivityPeriod>(DEFAULT_ACTIVITY_PERIOD);
-  const stats = usePlatformStats(activityRange(periodo, now));
+  const [periodo, setPeriodo] = useState<ActivityPeriod | 'RANGO'>(DEFAULT_ACTIVITY_PERIOD);
+  // "Elegir fechas" (ENG-294): el calendario compartido. El tope de 366 días
+  // del backend se controla antes de aplicar.
+  const [rango, setRango] = useState({ desde: '', hasta: '' });
+  const rangoActual =
+    periodo === 'RANGO' ? { from: rango.desde, to: rango.hasta } : activityRange(periodo, now);
+  const stats = usePlatformStats(rangoActual);
+  // ENG-301: «Ver por profesional» abre Recaudación en este mismo período.
+  const recaudacion =
+    rangoActual.from && rangoActual.to
+      ? `/admin/recaudacion?desde=${rangoActual.from}&hasta=${rangoActual.to}`
+      : '/admin/recaudacion';
 
   return (
     <DashboardLayout barTitle="Plataforma">
       <div className="grid gap-6">
-        <div role="group" aria-label="Período" className="flex flex-wrap gap-2">
-          {ACTIVITY_PERIODS.map((p) => {
-            const activo = p.value === periodo;
-            return (
-              <button
-                key={p.value}
-                type="button"
-                aria-pressed={activo}
-                onClick={() => setPeriodo(p.value)}
-                className={`rounded-full border px-3.5 py-1.5 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
-                  activo
-                    ? 'border-brand-deep bg-brand-deep text-white'
-                    : 'border-line-strong bg-white text-brand-deep hover:border-brand'
-                }`}
-              >
-                {p.label}
-              </button>
-            );
-          })}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <DateRangeDropdown
+            label="Período"
+            value={periodo}
+            presets={ACTIVITY_PERIODS}
+            customValue="RANGO"
+            from={rango.desde}
+            to={rango.hasta}
+            max={todayAR(now)}
+            defaultValue={DEFAULT_ACTIVITY_PERIOD}
+            validate={customRangeError}
+            onPreset={setPeriodo}
+            onRange={(desde, hasta) => {
+              setRango({ desde, hasta });
+              setPeriodo('RANGO');
+            }}
+          />
         </div>
 
         {stats.isPending ? (
@@ -79,14 +91,14 @@ export function AdminPlatformPage() {
             </button>
           </div>
         ) : (
-          <Metricas datos={stats.data} />
+          <Metricas datos={stats.data} recaudacion={recaudacion} />
         )}
       </div>
     </DashboardLayout>
   );
 }
 
-function Metricas({ datos }: { datos: PlatformStats }) {
+function Metricas({ datos, recaudacion }: { datos: PlatformStats; recaudacion: string }) {
   const { usuarios, profesionales, turnos, cobros, resenas } = datos;
   return (
     <>
@@ -104,12 +116,12 @@ function Metricas({ datos }: { datos: PlatformStats }) {
           detalle={`${plural(turnos.completados, 'consulta completada', 'consultas completadas')}`}
         />
         <Tile
-          etiqueta="Cobrado neto"
+          etiqueta="Cobrado menos reembolsos"
           valor={formatPrice(cobros.neto, cobros.moneda)}
           detalle={`${formatPrice(cobros.cobrado, cobros.moneda)} cobrado · ${formatPrice(cobros.reembolsado, cobros.moneda)} reembolsado`}
           accion={
             <Link
-              to="/admin/recaudacion"
+              to={recaudacion}
               className="font-semibold text-brand-hover hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
             >
               Ver por profesional
@@ -183,7 +195,9 @@ function Metricas({ datos }: { datos: PlatformStats }) {
           )}
         </section>
 
-        <section aria-label="Turnos por estado" className={TARJETA}>
+        {/* ENG-303: la tarjeta se estira a la altura de la de al lado; el pie va
+            al fondo para que no quede un hueco abajo. */}
+        <section aria-label="Turnos por estado" className={`${TARJETA} flex flex-col`}>
           <p className={ROTULO}>Turnos del período por estado</p>
           <dl className="mt-3 grid gap-2 text-sm">
             <Fila etiqueta="Completados" valor={turnos.completados} />
@@ -195,7 +209,7 @@ function Metricas({ datos }: { datos: PlatformStats }) {
             <Fila etiqueta="El paciente no asistió" valor={turnos.noAsistio} />
             <Fila etiqueta="Liberados por falta de pago" valor={turnos.liberados} />
           </dl>
-          <p className="mt-4 text-xs text-muted">
+          <p className="mt-auto pt-4 text-xs text-muted">
             {plural(cobros.pagos, 'pago acreditado', 'pagos acreditados')} en el período.
           </p>
         </section>
@@ -252,13 +266,24 @@ function Fila({
 }
 
 /** Turnos por mes, con la parte completada resaltada. Divs, sin librería de gráficos. */
-function PorMes({ meses }: { meses: PlatformStats['turnos']['porMes'] }) {
+function PorMes({ meses: todos }: { meses: PlatformStats['turnos']['porMes'] }) {
+  // ENG-303: en 12 meses los primeros siete salían en 0 porque la plataforma
+  // todavía no existía. Se muestra desde el primer mes con turnos.
+  const meses = desdeElPrimerMesConTurnos(todos);
+  const recortados = todos.length - meses.length;
   const altos = barHeights(meses.map((m) => m.turnos));
   const max = Math.max(0, ...meses.map((m) => m.turnos));
   return (
     <div className={TARJETA}>
       <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <p className={ROTULO}>Turnos por mes</p>
+        <p className={ROTULO}>
+          Turnos por mes
+          {recortados > 0 && (
+            <span className="ml-2 normal-case tracking-normal">
+              · desde {monthLong(meses[0].mes)}, el primer mes con turnos
+            </span>
+          )}
+        </p>
         <p className="flex items-center gap-3 text-xs text-muted">
           <span className="flex items-center gap-1.5">
             <span aria-hidden="true" className="size-2.5 rounded-sm bg-brand" />

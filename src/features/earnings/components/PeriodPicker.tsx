@@ -1,4 +1,5 @@
 import { todayAR } from '../../../shared/lib/dates';
+import { DateRangeDropdown } from '../../../shared/ui/FilterDropdown';
 import {
   currentMonth,
   monthLabel,
@@ -6,12 +7,6 @@ import {
   shiftMonth,
   type PeriodKind,
 } from '../lib/earnings';
-
-const SELECT =
-  'rounded-full border border-line-strong bg-white px-3.5 py-2 text-sm font-semibold text-brand-deep focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand';
-
-const FECHA =
-  'rounded-full border border-line-strong bg-white px-3.5 py-1.5 text-sm font-semibold text-brand-deep focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand';
 
 export interface PeriodValue {
   tipo: PeriodKind;
@@ -38,26 +33,24 @@ export function PeriodPicker({
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <label>
-        <span className="sr-only">Período</span>
-        <select
-          value={tipo}
-          onChange={(e) => set({ tipo: e.target.value as PeriodKind })}
-          className={SELECT}
-        >
-          {PERIOD_OPTIONS.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
-      </label>
-
+      {/* ENG-294: atajos y rango propio en un solo desplegable, con el
+        calendario compartido en vez de dos campos de fecha nativos. */}
+      <DateRangeDropdown
+        label="Período"
+        value={tipo}
+        presets={PERIOD_OPTIONS.filter((o) => o.value !== 'RANGO')}
+        customValue="RANGO"
+        from={desde}
+        to={hasta}
+        max={todayAR()}
+        onPreset={(t) => set({ tipo: t })}
+        onRange={(d, h) => set({ tipo: 'RANGO', desde: d, hasta: h })}
+      />
       {tipo === 'MES' && (
         <div
           role="group"
           aria-label="Mes"
-          className="inline-flex items-center gap-1 rounded-full border border-line-strong bg-white p-0.5"
+          className="inline-flex h-10 items-center gap-1 rounded-full border border-line-strong bg-white p-1"
         >
           <button
             type="button"
@@ -79,32 +72,6 @@ export function PeriodPicker({
           >
             ›
           </button>
-        </div>
-      )}
-
-      {tipo === 'RANGO' && (
-        <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
-          <label className="flex items-center gap-2">
-            Desde
-            <input
-              type="date"
-              value={desde}
-              max={hasta || todayAR()}
-              onChange={(e) => set({ desde: e.target.value })}
-              className={FECHA}
-            />
-          </label>
-          <label className="flex items-center gap-2">
-            Hasta
-            <input
-              type="date"
-              value={hasta}
-              min={desde || undefined}
-              max={todayAR()}
-              onChange={(e) => set({ hasta: e.target.value })}
-              className={FECHA}
-            />
-          </label>
         </div>
       )}
     </div>

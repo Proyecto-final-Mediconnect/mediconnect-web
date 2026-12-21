@@ -6,6 +6,7 @@ import type {
 import { usePlatformSettings, useUpdatePlatformSettings } from '../features/admin/hooks/useAdmin';
 import { Button } from '../shared/ui/Button';
 import { ConfirmDialog } from '../shared/ui/ConfirmDialog';
+import { formatDateTime } from '../features/admin/lib/reconciliation';
 import { DashboardLayout } from './DashboardLayout';
 
 type Clave = keyof PlatformSettingsValues;
@@ -54,8 +55,11 @@ const CAMPOS: {
   },
   {
     clave: 'debtDelistDays',
-    label: 'Días hasta la baja del catálogo',
-    ayuda: 'Cuánto tiene un profesional para saldar una deuda antes de salir del catálogo.',
+    // ENG-278: "baja" sonaba a eliminar la cuenta. Es una suspensión: el
+    // profesional deja de aparecer en el catálogo hasta que salde.
+    label: 'Plazo para saldar una deuda',
+    ayuda:
+      'Días que tiene un profesional para saldar lo que debe. Si no lo salda, se lo suspende del catálogo: deja de aparecer en las búsquedas hasta que pague. Su cuenta no se elimina.',
     sufijo: 'días',
     alcance: 'nuevas',
   },
@@ -63,7 +67,7 @@ const CAMPOS: {
 
 const TEXTO_ALCANCE: Record<Alcance, string> = {
   nuevas:
-    'Las comisiones y el plazo de baja rigen para las reservas nuevas: los turnos ya reservados conservan su comisión y las deudas ya registradas, su plazo.',
+    'Las comisiones y el plazo para saldar deudas rigen para las reservas nuevas: los turnos ya reservados conservan su comisión y las deudas ya registradas, su plazo.',
   inmediato: 'El tope de recupero se aplica de inmediato, también a las deudas abiertas.',
 };
 
@@ -152,8 +156,9 @@ export function AdminCommissionsPage() {
 
   return (
     <DashboardLayout
+      // ENG-303: sin `greeting`, el título va una vez y con la tipografía de
+      // las demás pantallas del admin (antes salía arriba y otra vez abajo).
       barTitle="Comisiones"
-      greeting="Comisiones"
       subtitle="Los porcentajes que cobra MediConnect y las reglas para recuperar deudas de los profesionales."
     >
       {settings.isPending ? (
@@ -260,11 +265,8 @@ function Formulario({ vigente }: { vigente: PlatformSettings }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-[12px] text-muted">
           Última modificación:{' '}
-          {new Date(vigente.updatedAt).toLocaleString('es-AR', {
-            dateStyle: 'short',
-            timeStyle: 'short',
-            timeZone: 'America/Argentina/Buenos_Aires',
-          })}
+          {/* ENG-303: mismo formato que el resto (antes «8/12/26, 11:32 a. m.»). */}
+          {formatDateTime(vigente.updatedAt)}
         </p>
         <Button type="submit" disabled={sinCambios || guardar.isPending}>
           {guardar.isPending ? 'Guardando…' : 'Guardar cambios'}

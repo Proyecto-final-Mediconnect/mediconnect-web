@@ -107,7 +107,7 @@ describe('Deudas', () => {
     const filas = within(tabla).getAllByRole('row').slice(1);
     expect(filas).toHaveLength(2);
     expect(filas[0]).toHaveTextContent('Bruno Díaz');
-    expect(filas[0]).toHaveTextContent('Dado de baja del catálogo');
+    expect(filas[0]).toHaveTextContent('Suspendido del catálogo');
     expect(filas[1]).toHaveTextContent('Ana García');
     expect(filas[1]).toHaveTextContent(/Vence el 31 de diciembre/);
     // Recuperado = monto − saldo.
@@ -185,6 +185,19 @@ describe('Reembolsos para devolver a mano', () => {
 
     await screen.findByText('1 deuda abierta');
     expect(screen.queryByText(/para devolver a mano/)).toBeNull();
+  });
+
+  it('test_should_explain_reason_given_refund_without_reason', async () => {
+    // ENG-303: sin motivo guardado la celda «Motivo» quedaba vacía.
+    renderPage(
+      () => json([VIGENTE]),
+      undefined,
+      () => json([{ ...REEMBOLSO, reason: null }]),
+    );
+
+    expect(
+      await screen.findByText('No se llegó a pedir a MercadoPago: devolverlo a mano.'),
+    ).toBeVisible();
   });
 
   it('test_should_list_manual_refunds_given_rejected_refunds', async () => {

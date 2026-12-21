@@ -23,6 +23,7 @@ import { SplitActivationBanner } from '../features/payment-account/components/Sp
 import { useMyProfile } from '../features/profile/hooks/useProfile';
 import { useMySchedule } from '../features/schedule/hooks/useSchedule';
 import { useNow } from '../shared/hooks/useNow';
+import { greetingAR } from '../shared/lib/dates';
 import { DashboardLayout } from './DashboardLayout';
 
 const fullName = (p: AppointmentParty) => `${p.firstName} ${p.lastName}`;
@@ -58,7 +59,8 @@ export function ProfessionalDashboardPage() {
   const recientes = recentCounterparts(lista, now, (a) => a.patient);
   const tareas = professionalTasks(perfil.data, agenda.data);
 
-  const saludo = user?.firstName ? `Buen día, ${user.firstName}.` : 'Buen día.';
+  const hola = greetingAR(now);
+  const saludo = user?.firstName ? `${hola}, ${user.firstName}.` : `${hola}.`;
   // El precio se resuelve en el perfil; la matrícula no (la valida el
   // equipo a mano), pero el perfil muestra su estado. Por eso el detalle dice qué
   // falta en vez de un "te falta algo" que mande a buscar.

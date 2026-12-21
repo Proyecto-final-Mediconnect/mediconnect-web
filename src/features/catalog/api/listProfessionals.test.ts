@@ -32,6 +32,7 @@ describe('buildCatalogQuery', () => {
         minPrice: '5000',
         maxPrice: '15000',
         search: 'martín',
+        orden: 'nombre',
       },
       3,
     );
@@ -59,6 +60,7 @@ describe('buildCatalogQuery', () => {
         minPrice: '',
         maxPrice: '',
         search: '',
+        orden: 'nombre',
       },
       1,
     );
@@ -67,6 +69,13 @@ describe('buildCatalogQuery', () => {
       '33333333-3333-4333-8333-333333333333',
       '55555555-5555-4555-8555-555555555555',
     ]);
+  });
+
+  it('manda el orden solo cuando no es el de siempre (ENG-294)', () => {
+    expect(buildCatalogQuery(EMPTY_FILTERS, 1)).not.toContain('orden=');
+    expect(buildCatalogQuery({ ...EMPTY_FILTERS, orden: 'calificacion' }, 1)).toContain(
+      'orden=calificacion',
+    );
   });
 
   it('sin especialidades tildadas no manda el parámetro', () => {

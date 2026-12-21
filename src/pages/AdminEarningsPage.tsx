@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   downloadAdminEarningsXlsx,
   type AdminEarningsView,
@@ -14,9 +14,15 @@ import {
   type EarningsSort,
 } from '../features/admin/lib/earnings';
 import { PeriodPicker, type PeriodValue } from '../features/earnings/components/PeriodPicker';
-import { currentMonth, monthLabel, periodRange } from '../features/earnings/lib/earnings';
+import {
+  currentMonth,
+  monthLabel,
+  periodFromQuery,
+  periodRange,
+} from '../features/earnings/lib/earnings';
 import { formatMoney } from '../shared/lib/formatMoney';
 import { Button } from '../shared/ui/Button';
+import { matchesAll } from '../features/admin/lib/adminFilters';
 import { DashboardLayout } from './DashboardLayout';
 
 const ROTULO = 'text-[11px] font-semibold uppercase tracking-[0.12em]';
@@ -29,7 +35,7 @@ const COLUMNAS: { key: EarningsColumn; label: string; numero: boolean }[] = [
   { key: 'comision', label: 'Comisión', numero: true },
   { key: 'costoMercadoPago', label: 'Cargo de MercadoPago', numero: true },
   { key: 'neto', label: 'Neto profesional', numero: true },
-  { key: 'aLiberar', label: 'A liberar', numero: true },
+  { key: 'aLiberar', label: 'Pendiente de liberación', numero: true },
   { key: 'saldoAdeudado', label: 'Saldo adeudado', numero: true },
 ];
 
@@ -42,20 +48,25 @@ const COLUMNAS: { key: EarningsColumn; label: string; numero: boolean }[] = [
  * todos del backend; acá solo se ordenan.
  *
  * Con el split no hay liquidaciones: el neto va directo a la cuenta de
- * MercadoPago del profesional. "A liberar" es lo que MercadoPago todavía
- * retiene; "Saldo adeudado", lo que el profesional le debe a MediConnect por
+ * MercadoPago del profesional. "Pendiente de liberación" es lo que MercadoPago
+ * todavía retiene y libera solo, sin que nadie haga nada; "Saldo adeudado", lo que el profesional le debe a MediConnect por
  * reembolsos que cubrió (ADR-019 §5).
  *
  * Al pie, las diferencias con MercadoPago que encontró la conciliación diaria
  * (ENG-254), que no dependen del período.
  */
 export function AdminEarningsPage() {
-  const [periodo, setPeriodo] = useState<PeriodValue>(() => ({
-    tipo: 'MES',
-    mes: currentMonth(),
-    desde: '',
-    hasta: '',
-  }));
+  // ENG-301: desde Plataforma llega el período que se estaba mirando.
+  const [params] = useSearchParams();
+  const [periodo, setPeriodo] = useState<PeriodValue>(
+    () =>
+      periodFromQuery(params.get('desde'), params.get('hasta')) ?? {
+        tipo: 'MES',
+        mes: currentMonth(),
+        desde: '',
+        hasta: '',
+      },
+  );
   const [orden, setOrden] = useState<EarningsSort>(DEFAULT_SORT);
   const [excel, setExcel] = useState<{ cargando: boolean; error: string | null }>({
     cargando: false,
@@ -158,7 +169,13 @@ function Contenido({
 }) {
   const monto = (n: number) => formatMoney(n, datos.currency, 2);
   const { totals } = datos;
-  const filas = sortEarnings(datos.rows, orden);
+  // ENG-294: buscar un profesional en la tabla. Los totales de arriba siguen
+  // siendo los del período entero.
+  const [busqueda, setBusqueda] = useState('');
+  const filas = sortEarnings(
+    datos.rows.filter((r) => matchesAll(busqueda, [r.name])),
+    orden,
+  );
 
   return (
     <>
@@ -181,10 +198,10 @@ function Contenido({
             .join(' · ')}
         />
         <Total
-          etiqueta="Neto a profesionales"
+          etiqueta="Neto profesional"
           valor={monto(totals.neto)}
           detalle={`Cargo de MercadoPago ${monto(totals.costoMercadoPago)}${
-            totals.aLiberar > 0 ? ` · ${monto(totals.aLiberar)} a liberar` : ''
+            totals.aLiberar > 0 ? ` · ${monto(totals.aLiberar)} pendiente de liberación` : ''
           }`}
         />
         <Total
@@ -215,6 +232,18 @@ function Contenido({
           <h2 id="recaudacion-por-profesional" className="sr-only">
             Recaudación por profesional
           </h2>
+          <div className="border-b border-line-soft p-3">
+            <label className="block max-w-[360px]">
+              <span className="sr-only">Buscar profesional</span>
+              <input
+                type="search"
+                value={busqueda}
+                onChange={(e) => setBusqueda(e.target.value)}
+                placeholder="Buscar profesional"
+                className="h-10 w-full rounded-full border border-line-strong bg-white px-4 text-sm text-ink placeholder:text-muted-soft focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+              />
+            </label>
+          </div>
           <div className="overflow-x-auto">
             <table
               aria-labelledby="recaudacion-por-profesional"
@@ -251,6 +280,13 @@ function Contenido({
                 </tr>
               </thead>
               <tbody className="divide-y divide-line-soft tabular-nums">
+                {filas.length === 0 && (
+                  <tr>
+                    <td colSpan={COLUMNAS.length} className="px-5 py-6 text-center text-muted">
+                      Ningún profesional coincide con «{busqueda.trim()}».
+                    </td>
+                  </tr>
+                )}
                 {filas.map((f) => (
                   <tr key={f.professionalId}>
                     <td className="px-5 py-3">

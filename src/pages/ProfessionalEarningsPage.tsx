@@ -11,6 +11,7 @@ import {
   monthLabel,
   ORDER_OPTIONS,
   periodRange,
+  netParts,
   releaseLabel,
   shortDateAR,
   STATE_OPTIONS,
@@ -20,6 +21,7 @@ import type { EarningsFilters, EarningsView, MyDebtsView } from '../features/ear
 import { formatMoney } from '../shared/lib/formatMoney';
 import { PeriodPicker } from '../features/earnings/components/PeriodPicker';
 import { Button } from '../shared/ui/Button';
+import { FilterDropdown } from '../shared/ui/FilterDropdown';
 import { DashboardLayout } from './DashboardLayout';
 
 const TONOS = {
@@ -28,9 +30,6 @@ const TONOS = {
   neutral: 'bg-line-soft text-muted',
   bad: 'bg-danger/10 text-danger',
 } as const;
-
-const SELECT =
-  'rounded-full border border-line-strong bg-white px-3.5 py-2 text-sm font-semibold text-brand-deep focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand';
 
 /**
  * Mis cobros (ENG-194): lo cobrado, lo reembolsado y el neto del período, y el
@@ -123,68 +122,32 @@ export function ProfessionalEarningsPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 border-t border-line-soft pt-3">
-            <label>
-              <span className="sr-only">Estado</span>
-              <select
-                value={filtros.estado ?? ''}
-                onChange={(e) =>
-                  cambiar(() =>
-                    setFiltros((f) => ({
-                      ...f,
-                      estado: (e.target.value || undefined) as EarningsFilters['estado'],
-                    })),
-                  )
-                }
-                className={SELECT}
-              >
-                <option value="">Todos los estados</option>
-                {STATE_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span className="sr-only">Paciente</span>
-              <select
-                value={filtros.paciente ?? ''}
-                onChange={(e) =>
-                  cambiar(() =>
-                    setFiltros((f) => ({ ...f, paciente: e.target.value || undefined })),
-                  )
-                }
-                className={SELECT}
-              >
-                <option value="">Todos los pacientes</option>
-                {(cobros.data?.pacientes ?? []).map((p) => (
-                  <option key={p} value={p}>
-                    {p}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span className="sr-only">Orden</span>
-              <select
-                value={filtros.orden ?? 'RECIENTES'}
-                onChange={(e) =>
-                  cambiar(() =>
-                    setFiltros((f) => ({
-                      ...f,
-                      orden: e.target.value as EarningsFilters['orden'],
-                    })),
-                  )
-                }
-                className={SELECT}
-              >
-                {ORDER_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <FilterDropdown
+              label="Estado"
+              value={filtros.estado ?? ''}
+              defaultValue=""
+              options={[{ value: '', label: 'Todos los estados' }, ...STATE_OPTIONS]}
+              onChange={(estado) =>
+                cambiar(() =>
+                  setFiltros((f) => ({
+                    ...f,
+                    estado: (estado || undefined) as EarningsFilters['estado'],
+                  })),
+                )
+              }
+            />
+            <FilterDropdown
+              label="Paciente"
+              value={filtros.paciente ?? ''}
+              defaultValue=""
+              options={[
+                { value: '', label: 'Todos los pacientes' },
+                ...(cobros.data?.pacientes ?? []).map((p) => ({ value: p, label: p })),
+              ]}
+              onChange={(paciente) =>
+                cambiar(() => setFiltros((f) => ({ ...f, paciente: paciente || undefined })))
+              }
+            />
             {hayFiltros && (
               <button
                 type="button"
@@ -194,6 +157,20 @@ export function ProfessionalEarningsPage() {
                 Limpiar filtros
               </button>
             )}
+            <div className="ml-auto">
+              <FilterDropdown
+                label="Orden"
+                variant="sort"
+                align="right"
+                value={filtros.orden ?? 'RECIENTES'}
+                options={ORDER_OPTIONS}
+                onChange={(orden) =>
+                  cambiar(() =>
+                    setFiltros((f) => ({ ...f, orden: orden as EarningsFilters['orden'] })),
+                  )
+                }
+              />
+            </div>
           </div>
         </section>
 
@@ -257,6 +234,7 @@ function Contenido({
   const monto = (n: number) => formatMoney(n, datos.currency, 2);
   const { totals } = datos;
   const descuentos = totals.comision + totals.costoMercadoPago + totals.deudaRecuperada;
+  const partes = netParts(totals);
 
   return (
     <>
@@ -290,16 +268,31 @@ function Contenido({
             .join(' · ')}
         />
         <Total
-          etiqueta="Neto"
+          etiqueta="Tu neto"
           valor={monto(totals.neto)}
           detalle={
-            totals.aLiberar > 0
-              ? `${monto(totals.aLiberar)} a liberar · ${monto(totals.liberado)} disponible`
+            partes.aLiberar > 0 || partes.sinFecha > 0
+              ? [
+                  `${monto(partes.aLiberar)} pendiente de liberación`,
+                  `${monto(partes.liberado)} disponible`,
+                  partes.sinFecha > 0 ? `${monto(partes.sinFecha)} sin fecha de MercadoPago` : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')
               : 'Lo que te queda'
           }
           destacado
         />
       </div>
+
+      {/* ENG-281: "pendiente de liberación" no es algo que el profesional tenga
+          que hacer. Lo dice una sola vez, arriba del detalle. */}
+      {totals.aLiberar > 0 && (
+        <p className="text-[13px] leading-[1.6] text-muted">
+          MercadoPago libera el dinero pendiente solo, en la fecha que figura en cada cobro. No
+          tenés que hacer nada: cuando se libera, pasa a disponible en tu cuenta de MercadoPago.
+        </p>
+      )}
 
       {totals.turnos === 0 ? (
         <section className="grid justify-items-center gap-1.5 rounded-[14px] border border-line bg-white px-6 py-10 text-center">
@@ -324,7 +317,7 @@ function Contenido({
                   <th className="px-5 py-3 font-semibold">Cobro</th>
                   <th className="px-5 py-3 font-semibold">Turno</th>
                   <th className="px-5 py-3 font-semibold">Paciente</th>
-                  <th className="px-5 py-3 text-right font-semibold">Monto</th>
+                  <th className="px-5 py-3 text-right font-semibold">Cobrado</th>
                   <th className="px-5 py-3 text-right font-semibold">Reembolso</th>
                   <th className="px-5 py-3 text-right font-semibold">Comisión</th>
                   <th className="px-5 py-3 text-right font-semibold">Cargo de MercadoPago</th>

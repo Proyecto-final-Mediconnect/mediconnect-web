@@ -1,6 +1,16 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import type { ProfessionalStatus } from '../features/admin/api/adminApi';
+import {
+  PROFESSIONALS_ORDER_LABELS,
+  REGISTRATION_PERIODS,
+  registrationRange,
+  type ProfessionalsOrder,
+  type RegistrationPeriod,
+} from '../features/admin/lib/adminFilters';
+import { formatLongDate } from '../features/appointments/lib/myAppointments';
+import { todayAR } from '../shared/lib/dates';
+import { DateRangeDropdown, FilterDropdown } from '../shared/ui/FilterDropdown';
 import { ProfessionalStatusChip } from '../features/admin/components/ProfessionalStatusChip';
 import { useAdminProfessionals } from '../features/admin/hooks/useAdmin';
 import { DashboardLayout } from './DashboardLayout';
@@ -17,8 +27,8 @@ const FILTROS: { id: ProfessionalStatus | 'TODOS'; label: string }[] = [
 const decimal = (n: number) => n.toLocaleString('es-AR', { maximumFractionDigits: 1 });
 
 /**
- * Profesionales (ENG-241): el listado para el administrador, con su estado y su
- * actividad de los últimos 3 meses. Cada fila abre el detalle, desde donde se
+ * Profesionales (ENG-241): el listado para el administrador, con su estado, su
+ * fecha de alta (ENG-271) y su actividad de los últimos 3 meses. Cada fila abre el detalle, desde donde se
  * suspende o se reactiva. No muestra datos de pacientes.
  */
 export function AdminProfessionalsPage() {
@@ -26,11 +36,18 @@ export function AdminProfessionalsPage() {
   const [texto, setTexto] = useState('');
   const [q, setQ] = useState('');
   const [page, setPage] = useState(1);
+  // ENG-271: fecha de alta (atajos y calendario compartidos) y orden. Los
+  // resuelve el backend, porque el listado está paginado.
+  const [alta, setAlta] = useState<RegistrationPeriod>('TODAS');
+  const [rango, setRango] = useState({ desde: '', hasta: '' });
+  const [orden, setOrden] = useState<ProfessionalsOrder>('apellido');
 
   const lista = useAdminProfessionals({
     status: status === 'TODOS' ? undefined : status,
     q,
     page,
+    ...registrationRange(alta, rango),
+    orden,
   });
   const totalPages = lista.data
     ? Math.max(1, Math.ceil(lista.data.total / lista.data.pageSize))
@@ -88,6 +105,41 @@ export function AdminProfessionalsPage() {
           </form>
         </div>
 
+        <div className="flex flex-wrap items-center gap-2.5">
+          <DateRangeDropdown
+            label="Alta"
+            value={alta}
+            presets={REGISTRATION_PERIODS}
+            customValue="RANGO"
+            from={rango.desde}
+            to={rango.hasta}
+            max={todayAR()}
+            defaultValue="TODAS"
+            onPreset={(p) => {
+              setAlta(p);
+              setPage(1);
+            }}
+            onRange={(desde, hasta) => {
+              setRango({ desde, hasta });
+              setAlta('RANGO');
+              setPage(1);
+            }}
+          />
+          <FilterDropdown
+            label="Orden"
+            variant="sort"
+            value={orden}
+            options={(Object.keys(PROFESSIONALS_ORDER_LABELS) as ProfessionalsOrder[]).map((o) => ({
+              value: o,
+              label: PROFESSIONALS_ORDER_LABELS[o],
+            }))}
+            onChange={(o) => {
+              setOrden(o);
+              setPage(1);
+            }}
+          />
+        </div>
+
         {lista.isPending ? (
           <p role="status" aria-live="polite" className="text-sm text-muted">
             Cargando los profesionales…
@@ -110,10 +162,15 @@ export function AdminProfessionalsPage() {
           <p className="rounded-[14px] border border-dashed border-line-strong bg-white px-5 py-6 text-sm text-muted">
             {q
               ? `No hay profesionales que coincidan con "${q}".`
-              : 'No hay profesionales con este filtro.'}
+              : 'No hay profesionales con estos filtros.'}
           </p>
         ) : (
           <>
+            {/* ENG-303: «N incidencias» no se explicaba en ningún lado. */}
+            <p className="text-[13px] leading-[1.6] text-muted">
+              Actividad de los últimos 3 meses. Las incidencias son turnos que canceló el
+              profesional, consultas a las que no se conectó y fallas técnicas.
+            </p>
             <ul
               aria-label="Profesionales"
               className="divide-y divide-line-soft overflow-hidden rounded-[14px] border border-line bg-white"
@@ -132,7 +189,8 @@ export function AdminProfessionalsPage() {
                         {pro.specialties.length > 0
                           ? pro.specialties.join(', ')
                           : 'Sin especialidad'}{' '}
-                        · Matrícula {pro.licenseNumber}
+                        · Matrícula {pro.licenseNumber} · Alta{' '}
+                        {formatLongDate(todayAR(new Date(pro.registeredAt)))}
                       </span>
                     </span>
                     <span className="text-sm text-muted">

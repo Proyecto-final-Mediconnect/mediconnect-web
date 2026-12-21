@@ -86,13 +86,21 @@ describe('Comisiones', () => {
     cleanup();
   });
 
+  it('test_should_show_title_once_given_commissions_page', async () => {
+    // ENG-303: el título salía arriba y otra vez en la página.
+    renderPage();
+
+    await screen.findByLabelText('Comisión de la primera consulta');
+    expect(screen.getAllByText('Comisiones', { selector: 'h1, h2' })).toHaveLength(1);
+  });
+
   it('carga los valores vigentes con su sufijo y aclara que aplica a reservas nuevas', async () => {
     renderPage();
 
     expect(await screen.findByLabelText('Comisión de la primera consulta')).toHaveValue('10');
     expect(screen.getByLabelText('Comisión de las consultas siguientes')).toHaveValue('5');
     expect(screen.getByLabelText('Tope de recupero de deuda')).toHaveValue('50');
-    expect(screen.getByLabelText('Días hasta la baja del catálogo')).toHaveValue('30');
+    expect(screen.getByLabelText('Plazo para saldar una deuda')).toHaveValue('30');
     expect(screen.getAllByText('%')).toHaveLength(3);
     expect(screen.getByText('días')).toBeVisible();
     expect(screen.getByText(/reservas nuevas/)).toBeVisible();
@@ -112,7 +120,7 @@ describe('Comisiones', () => {
 
     await reemplazar('Comisión de la primera consulta', '51');
     await reemplazar('Comisión de las consultas siguientes', '5.125');
-    await reemplazar('Días hasta la baja del catálogo', '0');
+    await reemplazar('Plazo para saldar una deuda', '0');
     await userEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
     expect(screen.getByLabelText('Comisión de la primera consulta')).toHaveAccessibleDescription(
@@ -121,7 +129,7 @@ describe('Comisiones', () => {
     expect(
       screen.getByLabelText('Comisión de las consultas siguientes'),
     ).toHaveAccessibleDescription(/hasta 2 decimales/);
-    expect(screen.getByLabelText('Días hasta la baja del catálogo')).toHaveAccessibleDescription(
+    expect(screen.getByLabelText('Plazo para saldar una deuda')).toHaveAccessibleDescription(
       /de 1 a 365/,
     );
     expect(screen.getByLabelText('Tope de recupero de deuda')).not.toHaveAttribute(
@@ -136,12 +144,12 @@ describe('Comisiones', () => {
     const { spy, invalidate } = renderPage();
 
     await reemplazar('Comisión de la primera consulta', '12,5');
-    await reemplazar('Días hasta la baja del catálogo', '45');
+    await reemplazar('Plazo para saldar una deuda', '45');
     await userEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
     const dialogo = await screen.findByRole('dialog');
     expect(dialogo).toHaveTextContent('Comisión de la primera consulta: 10 % → 12,5 %');
-    expect(dialogo).toHaveTextContent('Días hasta la baja del catálogo: 30 días → 45 días');
+    expect(dialogo).toHaveTextContent('Plazo para saldar una deuda: 30 días → 45 días');
     expect(patches(spy)).toHaveLength(0);
 
     await userEvent.click(within(dialogo).getByRole('button', { name: 'Guardar' }));

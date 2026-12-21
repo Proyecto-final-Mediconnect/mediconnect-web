@@ -69,7 +69,7 @@ export function CatalogFiltersPanel({ filters, onChange, priceRangeError }: Prop
         {hasFilters && (
           <button
             type="button"
-            onClick={() => onChange(EMPTY_FILTERS)}
+            onClick={() => onChange({ ...EMPTY_FILTERS, orden: filters.orden })}
             className="text-[13px] font-semibold text-brand-hover underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
           >
             Limpiar

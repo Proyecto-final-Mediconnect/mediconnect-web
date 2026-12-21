@@ -8,6 +8,7 @@ import { useDescargaPdf } from '../../../shared/lib/pdf/useDescargaPdf';
 import { nombreDeArchivo } from '../../../shared/lib/pdf/hoja';
 import { Button } from '../../../shared/ui/Button';
 import { DashboardSection } from '../../dashboard/components/PanelPieces';
+import { FilterDropdown } from '../../../shared/ui/FilterDropdown';
 import { useMyStats } from '../hooks/useMyStats';
 import {
   ACTIVITY_PERIODS,
@@ -74,25 +75,13 @@ export function ActivitySection() {
         />
       }
     >
-      <div role="group" aria-label="Período" className="flex flex-wrap gap-2">
-        {ACTIVITY_PERIODS.map((p) => {
-          const activo = p.value === periodo;
-          return (
-            <button
-              key={p.value}
-              type="button"
-              aria-pressed={activo}
-              onClick={() => setPeriodo(p.value)}
-              className={`rounded-full border px-3.5 py-1.5 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
-                activo
-                  ? 'border-brand-deep bg-brand-deep text-white'
-                  : 'border-line-strong bg-white text-brand-deep hover:border-brand'
-              }`}
-            >
-              {p.label}
-            </button>
-          );
-        })}
+      <div className="flex">
+        <FilterDropdown
+          label="Período"
+          value={periodo}
+          options={ACTIVITY_PERIODS}
+          onChange={setPeriodo}
+        />
       </div>
 
       {stats.isPending ? (

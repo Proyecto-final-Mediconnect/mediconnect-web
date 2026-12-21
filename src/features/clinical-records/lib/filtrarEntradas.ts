@@ -124,9 +124,12 @@ export function filtrarEntradas(entries: ClinicalEntry[], filtros: FiltrosHC): C
     if (filtros.profesional && nombreDe(e) !== filtros.profesional) return false;
     if (filtros.soloCorrecciones && !enCorreccion.has(e.id)) return false;
 
+    // Un rango invertido no se aplica: se avisa en los filtros (ENG-294).
     const dia = diaLocal(e.createdAt);
-    if (filtros.desde && dia < filtros.desde) return false;
-    if (filtros.hasta && dia > filtros.hasta) return false;
+    if (!rangoInvertido(filtros)) {
+      if (filtros.desde && dia < filtros.desde) return false;
+      if (filtros.hasta && dia > filtros.hasta) return false;
+    }
 
     return true;
   });
@@ -190,3 +193,15 @@ export function agruparPorMes(
   }
   return grupos;
 }
+
+/** "Hasta" anterior a "Desde" (ENG-294). */
+export function rangoInvertido(filtros: Pick<FiltrosHC, 'desde' | 'hasta'>): boolean {
+  return !!filtros.desde && !!filtros.hasta && filtros.hasta < filtros.desde;
+}
+
+/** Atajos de fecha de la historia clínica (ENG-294): días hacia atrás desde hoy. */
+export const ATAJOS_FECHA: { label: string; dias: number }[] = [
+  { label: 'Último mes', dias: 30 },
+  { label: 'Últimos 6 meses', dias: 182 },
+  { label: 'Último año', dias: 365 },
+];

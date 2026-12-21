@@ -24,6 +24,9 @@ export function buildCatalogQuery(filters: CatalogFilters, page: number): string
   if (filters.minPrice.trim()) params.set('minPrice', filters.minPrice.trim());
   if (filters.maxPrice.trim()) params.set('maxPrice', filters.maxPrice.trim());
   if (filters.search.trim()) params.set('search', filters.search.trim());
+  // El orden por defecto no viaja: así la URL queda igual que antes y un
+  // backend sin `orden` (ENG-294) no responde 400.
+  if (filters.orden !== 'nombre') params.set('orden', filters.orden);
 
   return params.toString();
 }

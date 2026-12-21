@@ -99,3 +99,28 @@ export function isEmptyPeriod(stats: ProfessionalStats): boolean {
 export function plural(n: number, singular: string, pluralForm = `${singular}s`): string {
   return `${n} ${n === 1 ? singular : pluralForm}`;
 }
+
+/** El tope de días del backend para un período (`resolvePeriod`). */
+export const MAX_RANGE_DAYS = 366;
+
+/**
+ * El problema de un rango elegido a mano en Plataforma (ENG-294), o `null` si
+ * se puede pedir. Mismo criterio que el backend, para no mandar un 400.
+ */
+export function customRangeError(desde: string, hasta: string): string | null {
+  if (!desde || !hasta) return 'Elegí las dos fechas.';
+  if (hasta < desde) return 'La fecha «hasta» es anterior a «desde».';
+  const dias =
+    (Date.parse(`${hasta}T00:00:00Z`) - Date.parse(`${desde}T00:00:00Z`)) / 86_400_000 + 1;
+  if (dias > MAX_RANGE_DAYS) return `El período no puede pasar los ${MAX_RANGE_DAYS} días.`;
+  return null;
+}
+
+/**
+ * Los meses desde el primero con turnos (ENG-303): en 12 meses, los meses antes
+ * de que arrancara la plataforma salían todos en 0. Si ninguno tiene, quedan todos.
+ */
+export function desdeElPrimerMesConTurnos<T extends { turnos: number }>(meses: T[]): T[] {
+  const primero = meses.findIndex((m) => m.turnos > 0);
+  return primero <= 0 ? meses : meses.slice(primero);
+}

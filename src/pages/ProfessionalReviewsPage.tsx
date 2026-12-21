@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Button } from '../shared/ui/Button';
 import { ConfirmDialog } from '../shared/ui/ConfirmDialog';
+import { DateRangeDropdown, FilterDropdown } from '../shared/ui/FilterDropdown';
+import { todayAR } from '../shared/lib/dates';
 import {
   useDeleteReviewResponse,
   useReceivedReviews,
@@ -9,6 +11,15 @@ import {
 import { formatAverage, formatReviewDate } from '../features/reviews/lib/reviews';
 import { Stars } from '../features/reviews/components/Stars';
 import type { PublicReview } from '../features/reviews/types';
+import {
+  EMPTY_RECEIVED_FILTERS,
+  isFilteringReviews,
+  REVIEW_ORDER_LABELS,
+  REVIEW_PERIOD_LABELS,
+  type ReceivedFilters,
+  type ReviewOrder,
+  type ReviewPeriod,
+} from '../features/reviews/lib/receivedFilters';
 import { DashboardLayout } from './DashboardLayout';
 
 /** El mismo tope que valida el backend (`REVIEW_RESPONSE_MAX_LENGTH`). */
@@ -23,11 +34,15 @@ export const RESPONSE_MAX_LENGTH = 1000;
  * filtro de lenguaje (ENG-107).
  */
 export function ProfessionalReviewsPage() {
-  const resenas = useReceivedReviews();
+  const [filtros, setFiltros] = useState<ReceivedFilters>(EMPTY_RECEIVED_FILTERS);
+  const resenas = useReceivedReviews(filtros);
   const paginas = resenas.data?.pages ?? [];
   const lista = paginas.flatMap((p) => p.reviews);
   const rating = paginas[0]?.rating;
   const sinResponder = lista.filter((r) => !r.response).length;
+  const filtrando = isFilteringReviews(filtros);
+  // Con filtros no se puede decir "todavía no tenés reseñas": puede haber.
+  const tieneResenas = (rating?.count ?? 0) > 0;
 
   return (
     <DashboardLayout barTitle="Mis reseñas">
@@ -43,7 +58,7 @@ export function ProfessionalReviewsPage() {
               Probá de nuevo
             </Button>
           </div>
-        ) : lista.length === 0 ? (
+        ) : lista.length === 0 && !tieneResenas ? (
           <section className="grid justify-items-center gap-1.5 rounded-[14px] border border-line bg-white px-6 py-10 text-center">
             <h2 className="text-[15px] font-semibold text-brand-deep">Todavía no tenés reseñas</h2>
             <p className="max-w-[420px] text-[13px] leading-[1.6] text-muted">
@@ -72,11 +87,33 @@ export function ProfessionalReviewsPage() {
               </section>
             )}
 
-            <ul className="grid gap-3">
-              {lista.map((r) => (
-                <ReviewCard key={r.id} review={r} />
-              ))}
-            </ul>
+            <ReviewFilters filtros={filtros} onChange={setFiltros} />
+
+            {lista.length === 0 ? (
+              <section className="grid justify-items-center gap-2 rounded-[14px] border border-dashed border-line-strong bg-white px-6 py-8 text-center">
+                <p className="text-[15px] font-semibold text-brand-deep">
+                  No hay reseñas con esos filtros
+                </p>
+                {filtrando && (
+                  <button
+                    type="button"
+                    onClick={() => setFiltros(EMPTY_RECEIVED_FILTERS)}
+                    className="text-[13px] font-semibold text-brand-hover underline-offset-2 hover:underline"
+                  >
+                    Limpiar filtros
+                  </button>
+                )}
+              </section>
+            ) : (
+              <ul
+                aria-busy={resenas.isPlaceholderData}
+                className={`grid gap-3 transition-opacity ${resenas.isPlaceholderData ? 'opacity-50' : ''}`}
+              >
+                {lista.map((r) => (
+                  <ReviewCard key={r.id} review={r} />
+                ))}
+              </ul>
+            )}
 
             {resenas.isFetchNextPageError && (
               <p role="alert" className="text-[13px] text-danger">
@@ -244,5 +281,104 @@ function ResponseEditor({
         </p>
       )}
     </form>
+  );
+}
+
+/**
+ * Filtros de las reseñas (ENG-294): período (con "Elegir fechas"),
+ * calificación, solo sin responder y orden. Los aplica el backend.
+ */
+const ATAJOS_RESENAS = (Object.keys(REVIEW_PERIOD_LABELS) as ReviewPeriod[])
+  .filter((p) => p !== 'elegir')
+  .map((value) => ({ value, label: REVIEW_PERIOD_LABELS[value] }));
+
+const CALIFICACIONES = [
+  { value: '', label: 'Todas las calificaciones' },
+  ...['5', '4', '3', '2', '1'].map((n) => ({
+    value: n,
+    label: `${n} ${n === '1' ? 'estrella' : 'estrellas'}`,
+  })),
+];
+
+const ORDENES_RESENAS = (Object.keys(REVIEW_ORDER_LABELS) as ReviewOrder[]).map((value) => ({
+  value,
+  label: REVIEW_ORDER_LABELS[value],
+}));
+
+/** Filtros de Mis reseñas (ENG-294), con los desplegables compartidos. */
+function ReviewFilters({
+  filtros,
+  onChange,
+}: {
+  filtros: ReceivedFilters;
+  onChange: (f: ReceivedFilters) => void;
+}) {
+  const cambiado =
+    isFilteringReviews(filtros) || filtros.orden !== 'recientes' || filtros.period === 'elegir';
+  return (
+    <div className="flex flex-wrap items-center gap-2.5">
+      <DateRangeDropdown
+        label="Fecha"
+        value={filtros.period}
+        presets={ATAJOS_RESENAS}
+        customValue="elegir"
+        from={filtros.desde}
+        to={filtros.hasta}
+        max={todayAR()}
+        defaultValue="todas"
+        onPreset={(period) => onChange({ ...filtros, period, desde: '', hasta: '' })}
+        onRange={(desde, hasta) => onChange({ ...filtros, period: 'elegir', desde, hasta })}
+      />
+      <FilterDropdown
+        label="Calificación"
+        value={filtros.rating}
+        defaultValue=""
+        options={CALIFICACIONES}
+        onChange={(rating) => onChange({ ...filtros, rating })}
+      />
+      <button
+        type="button"
+        aria-pressed={filtros.sinResponder}
+        onClick={() => onChange({ ...filtros, sinResponder: !filtros.sinResponder })}
+        className={`inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-semibold text-brand-deep transition-colors hover:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
+          filtros.sinResponder ? 'border-brand bg-surface-teal' : 'border-line-strong bg-white'
+        }`}
+      >
+        {filtros.sinResponder && (
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 16 16"
+            className="size-4 text-brand"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <path d="m3.5 8.5 3 3 6-7" />
+          </svg>
+        )}
+        Solo sin responder
+      </button>
+      {cambiado && (
+        <button
+          type="button"
+          onClick={() => onChange(EMPTY_RECEIVED_FILTERS)}
+          className="h-10 px-2 text-sm font-semibold text-brand-hover underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+        >
+          Limpiar
+        </button>
+      )}
+      <div className="ml-auto">
+        <FilterDropdown
+          label="Orden"
+          variant="sort"
+          align="right"
+          value={filtros.orden}
+          options={ORDENES_RESENAS}
+          onChange={(orden) => onChange({ ...filtros, orden })}
+        />
+      </div>
+    </div>
   );
 }

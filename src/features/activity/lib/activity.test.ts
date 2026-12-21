@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  desdeElPrimerMesConTurnos,
   activityRange,
   barHeights,
   formatRate,
@@ -9,6 +10,7 @@ import {
   monthShort,
   plural,
   rateBase,
+  customRangeError,
 } from './activity';
 import type { ProfessionalStats } from '../types';
 
@@ -79,5 +81,34 @@ describe('barras y vacío', () => {
     expect(isEmptyPeriod(VACIO)).toBe(true);
     expect(isEmptyPeriod({ ...VACIO, turnos: { ...VACIO.turnos, porVenir: 1 } })).toBe(false);
     expect(isEmptyPeriod({ ...VACIO, resenas: { ...VACIO.resenas, cantidad: 1 } })).toBe(false);
+  });
+});
+
+describe('customRangeError (ENG-294)', () => {
+  it('pide las dos fechas, rechaza el rango invertido y el de más de 366 días', () => {
+    expect(customRangeError('', '2026-11-01')).toBe('Elegí las dos fechas.');
+    expect(customRangeError('2026-11-10', '2026-11-01')).toMatch(/anterior/);
+    expect(customRangeError('2025-01-01', '2026-01-02')).toMatch(/366/);
+    expect(customRangeError('2025-01-01', '2026-01-01')).toBeNull();
+  });
+});
+
+describe('desdeElPrimerMesConTurnos (ENG-303)', () => {
+  const m = (mes: string, turnos: number) => ({ mes, turnos });
+
+  it('test_should_drop_leading_empty_months_given_platform_started_later', () => {
+    expect(
+      desdeElPrimerMesConTurnos([
+        m('2026-01', 0),
+        m('2026-02', 0),
+        m('2026-03', 4),
+        m('2026-04', 0),
+      ]),
+    ).toEqual([m('2026-03', 4), m('2026-04', 0)]);
+  });
+
+  it('test_should_keep_all_given_no_months_with_appointments', () => {
+    const vacios = [m('2026-01', 0), m('2026-02', 0)];
+    expect(desdeElPrimerMesConTurnos(vacios)).toEqual(vacios);
   });
 });

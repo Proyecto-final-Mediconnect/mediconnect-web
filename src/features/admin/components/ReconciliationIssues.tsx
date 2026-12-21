@@ -83,7 +83,8 @@ export function ReconciliationIssues() {
                         : 'Sin id de MercadoPago'}
                       {d.payment.model === 'SPLIT' && (
                         <span className="ml-2 rounded-full bg-tag-warm px-2 py-0.5 text-[11px] font-semibold text-tag-warm-ink">
-                          Split
+                          {/* ENG-303: «Split» era jerga de MercadoPago. */}
+                          Cobro directo al profesional
                         </span>
                       )}
                     </span>

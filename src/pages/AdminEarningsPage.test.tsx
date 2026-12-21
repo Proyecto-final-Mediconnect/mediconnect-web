@@ -262,7 +262,7 @@ describe('Diferencias con MercadoPago', () => {
     ]);
 
     const monto = within(tabla).getByText('MP 123456789').closest('tr')!;
-    expect(within(monto).getByText('Turno del 07/12/2026 10:00')).toBeVisible();
+    expect(within(monto).getByText('Turno del 7 de diciembre · 10:00')).toBeVisible();
     expect(within(monto).getByRole('link', { name: 'Ana García' })).toHaveAttribute(
       'href',
       `/admin/profesionales/${ANA.professionalId}`,
@@ -270,12 +270,12 @@ describe('Diferencias con MercadoPago', () => {
     expect(within(monto).getByText('Monto cobrado')).toBeVisible();
     expect(within(monto).getByText(/\$\s?15\.000/)).toBeVisible();
     expect(within(monto).getByText(/\$\s?14\.000/)).toBeVisible();
-    expect(within(monto).getByText('08/12/2026 06:15')).toBeVisible();
+    expect(within(monto).getByText('8 de diciembre · 06:15')).toBeVisible();
 
     const estado = within(tabla)
       .getByText(/MP 987654321/)
       .closest('tr')!;
-    expect(within(estado).getByText('Split')).toBeVisible();
+    expect(within(estado).getByText('Cobro directo al profesional')).toBeVisible();
     expect(within(estado).getByText('Aprobado')).toBeVisible();
     expect(within(estado).getByText('Contracargo')).toBeVisible();
   });
