@@ -106,6 +106,25 @@ afterEach(() => {
 });
 
 describe('Mis reseñas (ENG-106)', () => {
+  it('filtra en el backend: sin responder, calificación y orden (ENG-294)', async () => {
+    const { calls } = fakeBackend();
+    renderPage();
+    const u = userEvent.setup();
+    await screen.findByText('Muy clara con las indicaciones.');
+
+    await u.click(screen.getByRole('checkbox', { name: 'Solo sin responder' }));
+    await u.selectOptions(screen.getByRole('combobox', { name: 'Calificación' }), '5');
+    await u.selectOptions(screen.getByRole('combobox', { name: 'Orden' }), 'peor');
+
+    await waitFor(() => {
+      const ultima = calls.filter((c) => c.url.includes('/reviews/received')).at(-1)!.url;
+      expect(ultima).toContain('sinResponder=true');
+      expect(ultima).toContain('rating=5');
+      expect(ultima).toContain('orden=peor');
+    });
+    expect(screen.getByRole('button', { name: 'Limpiar' })).toBeInTheDocument();
+  });
+
   it('muestra el promedio, las reseñas y cuántas faltan responder', async () => {
     fakeBackend();
     renderPage();

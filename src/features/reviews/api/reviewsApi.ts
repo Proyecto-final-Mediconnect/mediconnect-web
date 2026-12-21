@@ -1,3 +1,8 @@
+import {
+  EMPTY_RECEIVED_FILTERS,
+  receivedQuery,
+  type ReceivedFilters,
+} from '../lib/receivedFilters';
 import { apiFetch } from '../../../shared/api/apiFetch';
 import { toApiError } from '../../../shared/api/apiError';
 import type {
@@ -38,8 +43,14 @@ export async function createReview(appointmentId: string, review: NewReview): Pr
 }
 
 /** Las reseñas publicadas que recibió el profesional, con sus respuestas (ENG-106). */
-export async function getReceivedReviews(page: number): Promise<PublicReviewPage> {
-  return json(await apiFetch(`/reviews/received?page=${page}`), 'No pudimos cargar tus reseñas.');
+export async function getReceivedReviews(
+  page: number,
+  filtros: ReceivedFilters = EMPTY_RECEIVED_FILTERS,
+): Promise<PublicReviewPage> {
+  return json(
+    await apiFetch(`/reviews/received?${receivedQuery(filtros, page)}`),
+    'No pudimos cargar tus reseñas.',
+  );
 }
 
 /** Responde una reseña propia, o cambia la respuesta que ya tenía (ENG-106). */
