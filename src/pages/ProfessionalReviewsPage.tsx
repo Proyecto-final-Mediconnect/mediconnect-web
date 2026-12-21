@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Button } from '../shared/ui/Button';
 import { ConfirmDialog } from '../shared/ui/ConfirmDialog';
+import { DateRangeDropdown, FilterDropdown } from '../shared/ui/FilterDropdown';
+import { todayAR } from '../shared/lib/dates';
 import {
   useDeleteReviewResponse,
   useReceivedReviews,
@@ -14,7 +16,6 @@ import {
   isFilteringReviews,
   REVIEW_ORDER_LABELS,
   REVIEW_PERIOD_LABELS,
-  reviewRangeError,
   type ReceivedFilters,
   type ReviewOrder,
   type ReviewPeriod,
@@ -283,13 +284,28 @@ function ResponseEditor({
   );
 }
 
-const SELECT =
-  'rounded-full border border-line-strong bg-white px-3.5 py-2 text-sm font-semibold text-brand-deep focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand';
-
 /**
  * Filtros de las reseñas (ENG-294): período (con "Elegir fechas"),
  * calificación, solo sin responder y orden. Los aplica el backend.
  */
+const ATAJOS_RESENAS = (Object.keys(REVIEW_PERIOD_LABELS) as ReviewPeriod[])
+  .filter((p) => p !== 'elegir')
+  .map((value) => ({ value, label: REVIEW_PERIOD_LABELS[value] }));
+
+const CALIFICACIONES = [
+  { value: '', label: 'Todas las calificaciones' },
+  ...['5', '4', '3', '2', '1'].map((n) => ({
+    value: n,
+    label: `${n} ${n === '1' ? 'estrella' : 'estrellas'}`,
+  })),
+];
+
+const ORDENES_RESENAS = (Object.keys(REVIEW_ORDER_LABELS) as ReviewOrder[]).map((value) => ({
+  value,
+  label: REVIEW_ORDER_LABELS[value],
+}));
+
+/** Filtros de Mis reseñas (ENG-294), con los desplegables compartidos. */
 function ReviewFilters({
   filtros,
   onChange,
@@ -297,96 +313,72 @@ function ReviewFilters({
   filtros: ReceivedFilters;
   onChange: (f: ReceivedFilters) => void;
 }) {
-  const error = reviewRangeError(filtros);
   const cambiado =
     isFilteringReviews(filtros) || filtros.orden !== 'recientes' || filtros.period === 'elegir';
   return (
-    <div className="grid gap-2.5">
-      <div className="flex flex-wrap items-center gap-2.5">
-        <label>
-          <span className="sr-only">Fecha</span>
-          <select
-            value={filtros.period}
-            onChange={(e) => onChange({ ...filtros, period: e.target.value as ReviewPeriod })}
-            className={SELECT}
+    <div className="flex flex-wrap items-center gap-2.5">
+      <DateRangeDropdown
+        label="Fecha"
+        value={filtros.period}
+        presets={ATAJOS_RESENAS}
+        customValue="elegir"
+        from={filtros.desde}
+        to={filtros.hasta}
+        max={todayAR()}
+        defaultValue="todas"
+        onPreset={(period) => onChange({ ...filtros, period, desde: '', hasta: '' })}
+        onRange={(desde, hasta) => onChange({ ...filtros, period: 'elegir', desde, hasta })}
+      />
+      <FilterDropdown
+        label="Calificación"
+        value={filtros.rating}
+        defaultValue=""
+        options={CALIFICACIONES}
+        onChange={(rating) => onChange({ ...filtros, rating })}
+      />
+      <button
+        type="button"
+        aria-pressed={filtros.sinResponder}
+        onClick={() => onChange({ ...filtros, sinResponder: !filtros.sinResponder })}
+        className={`inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-semibold text-brand-deep transition-colors hover:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
+          filtros.sinResponder ? 'border-brand bg-surface-teal' : 'border-line-strong bg-white'
+        }`}
+      >
+        {filtros.sinResponder && (
+          <svg
+            aria-hidden="true"
+            viewBox="0 0 16 16"
+            className="size-4 text-brand"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
           >
-            {(Object.keys(REVIEW_PERIOD_LABELS) as ReviewPeriod[]).map((p) => (
-              <option key={p} value={p}>
-                {REVIEW_PERIOD_LABELS[p]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          <span className="sr-only">Calificación</span>
-          <select
-            value={filtros.rating}
-            onChange={(e) => onChange({ ...filtros, rating: e.target.value })}
-            className={SELECT}
-          >
-            <option value="">Todas las calificaciones</option>
-            {['5', '4', '3', '2', '1'].map((n) => (
-              <option key={n} value={n}>
-                {n} {n === '1' ? 'estrella' : 'estrellas'}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          <span className="sr-only">Orden</span>
-          <select
-            value={filtros.orden}
-            onChange={(e) => onChange({ ...filtros, orden: e.target.value as ReviewOrder })}
-            className={SELECT}
-          >
-            {(Object.keys(REVIEW_ORDER_LABELS) as ReviewOrder[]).map((o) => (
-              <option key={o} value={o}>
-                {REVIEW_ORDER_LABELS[o]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-brand-deep">
-          <input
-            type="checkbox"
-            checked={filtros.sinResponder}
-            onChange={(e) => onChange({ ...filtros, sinResponder: e.target.checked })}
-            className="size-4 accent-brand-deep"
-          />
-          Solo sin responder
-        </label>
-        {cambiado && (
-          <button
-            type="button"
-            onClick={() => onChange(EMPTY_RECEIVED_FILTERS)}
-            className="px-2 text-sm font-semibold text-brand-hover underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-          >
-            Limpiar
-          </button>
+            <path d="m3.5 8.5 3 3 6-7" />
+          </svg>
         )}
-      </div>
-      {filtros.period === 'elegir' && (
-        <div className="flex flex-wrap items-center gap-2.5">
-          {(['desde', 'hasta'] as const).map((campo) => (
-            <label key={campo} className="flex items-center gap-2 text-sm font-semibold text-muted">
-              {campo === 'desde' ? 'Desde' : 'Hasta'}
-              <input
-                type="date"
-                value={filtros[campo]}
-                onChange={(e) => onChange({ ...filtros, [campo]: e.target.value })}
-                aria-invalid={error ? true : undefined}
-                aria-describedby={error ? 'resenas-rango' : undefined}
-                className="rounded-full border border-line-strong bg-white px-3.5 py-1.5 text-sm font-semibold text-brand-deep focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand aria-[invalid=true]:border-danger"
-              />
-            </label>
-          ))}
-          {error && (
-            <p id="resenas-rango" role="alert" className="text-sm font-semibold text-danger">
-              {error}
-            </p>
-          )}
-        </div>
+        Solo sin responder
+      </button>
+      {cambiado && (
+        <button
+          type="button"
+          onClick={() => onChange(EMPTY_RECEIVED_FILTERS)}
+          className="h-10 px-2 text-sm font-semibold text-brand-hover underline-offset-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+        >
+          Limpiar
+        </button>
       )}
+      <div className="ml-auto">
+        <FilterDropdown
+          label="Orden"
+          variant="sort"
+          align="right"
+          value={filtros.orden}
+          options={ORDENES_RESENAS}
+          onChange={(orden) => onChange({ ...filtros, orden })}
+        />
+      </div>
     </div>
   );
 }

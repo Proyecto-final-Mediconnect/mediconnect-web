@@ -1,12 +1,7 @@
 import { useState } from 'react';
-import {
-  ATAJOS_FECHA,
-  FILTROS_VACIOS,
-  hayFiltros,
-  rangoInvertido,
-  type FiltrosHC,
-} from '../lib/filtrarEntradas';
+import { ATAJOS_FECHA, FILTROS_VACIOS, hayFiltros, type FiltrosHC } from '../lib/filtrarEntradas';
 import { addDays, todayAR } from '../../../shared/lib/dates';
+import { DateRangeDropdown, FilterDropdown } from '../../../shared/ui/FilterDropdown';
 import { ENTRY_TYPE_LABELS } from '../types/clinicalRecord';
 import { TONO_TIPO } from '../lib/entryTone';
 
@@ -51,7 +46,6 @@ export function RecordFilters({
   const set = <K extends keyof FiltrosHC>(key: K, value: FiltrosHC[K]) =>
     onChange({ ...filtros, [key]: value });
   const activo = hayFiltros(filtros);
-  const invertido = rangoInvertido(filtros);
   const extrasActivos =
     !!filtros.profesional || !!filtros.desde || !!filtros.hasta || filtros.soloCorrecciones;
   const contador = activo ? `${visibles} de ${total} registros` : `${total} registros`;
@@ -138,80 +132,44 @@ export function RecordFilters({
           puesto, para que se vea qué está filtrando); en ancho, siempre. */}
       <div className={`${masFiltros || extrasActivos ? 'grid' : 'hidden'} gap-4 lg:grid`}>
         {profesionales.length > 1 && (
-          <label className="grid gap-1.5">
+          <div className="grid justify-items-start gap-1.5">
             <span className={ROTULO}>Profesional</span>
-            <select
+            <FilterDropdown
+              label="Profesional"
               value={filtros.profesional}
-              onChange={(e) => set('profesional', e.target.value)}
-              className={CAMPO}
-            >
-              <option value="">Todos</option>
-              {profesionales.map((nombre) => (
-                <option key={nombre} value={nombre}>
-                  {nombre}
-                </option>
-              ))}
-            </select>
-          </label>
+              defaultValue=""
+              options={[
+                { value: '', label: 'Todos' },
+                ...profesionales.map((nombre) => ({ value: nombre, label: nombre })),
+              ]}
+              onChange={(nombre) => set('profesional', nombre)}
+            />
+          </div>
         )}
 
-        <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-1">
-          <div
-            role="group"
-            aria-label="Atajos de fecha"
-            className="flex flex-wrap gap-1.5 sm:col-span-2 lg:col-span-1"
-          >
-            {ATAJOS_FECHA.map(({ label, dias }) => {
-              const desde = addDays(todayAR(), -dias);
-              const activo = filtros.desde === desde && !filtros.hasta;
-              return (
-                <button
-                  key={label}
-                  type="button"
-                  aria-pressed={activo}
-                  onClick={() => onChange({ ...filtros, desde, hasta: '' })}
-                  className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
-                    activo
-                      ? 'border-brand-deep bg-brand-deep text-white'
-                      : 'border-line-strong bg-white text-brand-deep hover:border-brand'
-                  }`}
-                >
-                  {label}
-                </button>
-              );
-            })}
-          </div>
-          <label className="grid gap-1.5">
-            <span className={ROTULO}>Desde</span>
-            <input
-              type="date"
-              value={filtros.desde}
-              onChange={(e) => set('desde', e.target.value)}
-              aria-invalid={invertido || undefined}
-              aria-describedby={invertido ? 'hc-rango-error' : undefined}
-              className={CAMPO}
-            />
-          </label>
-          <label className="grid gap-1.5">
-            <span className={ROTULO}>Hasta</span>
-            <input
-              type="date"
-              value={filtros.hasta}
-              onChange={(e) => set('hasta', e.target.value)}
-              aria-invalid={invertido || undefined}
-              aria-describedby={invertido ? 'hc-rango-error' : undefined}
-              className={CAMPO}
-            />
-          </label>
-          {invertido && (
-            <p
-              id="hc-rango-error"
-              role="alert"
-              className="text-sm font-semibold text-danger sm:col-span-2 lg:col-span-1"
-            >
-              La fecha «hasta» es anterior a «desde»: no se aplica.
-            </p>
-          )}
+        {/* ENG-294: atajos y rango propio en el desplegable compartido, con
+          el calendario en vez de dos campos de fecha nativos. */}
+        <div className="grid justify-items-start gap-1.5">
+          <span className={ROTULO}>Fecha</span>
+          <DateRangeDropdown
+            label="Fecha"
+            value={periodoHC(filtros)}
+            presets={ATAJOS_HC}
+            customValue="rango"
+            from={filtros.desde}
+            to={filtros.hasta}
+            max={todayAR()}
+            defaultValue="todo"
+            onPreset={(p) => {
+              const atajo = ATAJOS_FECHA.find((a) => a.label === p);
+              onChange({
+                ...filtros,
+                desde: atajo ? addDays(todayAR(), -atajo.dias) : '',
+                hasta: '',
+              });
+            }}
+            onRange={(desde, hasta) => onChange({ ...filtros, desde, hasta })}
+          />
         </div>
 
         <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-ink">
@@ -282,6 +240,16 @@ const PLURALES: Record<string, string> = {
 
 const PILDORA =
   'rounded-full border border-line-strong bg-white px-3.5 py-2 text-sm font-semibold text-brand-deep transition-colors hover:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand';
-const CAMPO =
-  'w-full rounded-[9px] border border-line-strong bg-white px-2.5 py-2 text-[13px] font-medium text-ink outline-none focus:border-brand focus:ring-2 focus:ring-brand/30';
 const ROTULO = 'text-[11px] font-semibold uppercase tracking-[0.1em] text-muted';
+
+const ATAJOS_HC = [
+  { value: 'todo', label: 'Cualquier fecha' },
+  ...ATAJOS_FECHA.map((a) => ({ value: a.label, label: a.label })),
+];
+
+/** Qué opción del filtro de fecha corresponde a `desde`/`hasta`. */
+function periodoHC(f: FiltrosHC): string {
+  if (!f.desde && !f.hasta) return 'todo';
+  const atajo = !f.hasta && ATAJOS_FECHA.find((a) => addDays(todayAR(), -a.dias) === f.desde);
+  return atajo ? atajo.label : 'rango';
+}

@@ -17,6 +17,8 @@ import { IntegrityCard } from '../features/admin/components/IntegrityCard';
 import { usePlatformStats } from '../features/admin/hooks/useAdmin';
 import { formatPrice } from '../features/appointments/lib/weeks';
 import { useNow } from '../shared/hooks/useNow';
+import { todayAR } from '../shared/lib/dates';
+import { DateRangeDropdown } from '../shared/ui/FilterDropdown';
 import { DashboardLayout } from './DashboardLayout';
 
 const ROTULO = 'text-[11px] font-semibold uppercase tracking-[0.12em] text-muted';
@@ -34,84 +36,35 @@ const TARJETA = 'rounded-[14px] border border-line bg-white p-5';
  */
 export function AdminPlatformPage() {
   const now = useNow(60 * 60_000);
-  const [periodo, setPeriodo] = useState<ActivityPeriod>(DEFAULT_ACTIVITY_PERIOD);
-  // "Elegir fechas" (ENG-294): mientras el rango no es válido se sigue
-  // mostrando el último período de los atajos, y se dice qué falta.
-  const [eligiendo, setEligiendo] = useState(false);
+  const [periodo, setPeriodo] = useState<ActivityPeriod | 'RANGO'>(DEFAULT_ACTIVITY_PERIOD);
+  // "Elegir fechas" (ENG-294): el calendario compartido. El tope de 366 días
+  // del backend se controla antes de aplicar.
   const [rango, setRango] = useState({ desde: '', hasta: '' });
-  const errorRango = eligiendo ? customRangeError(rango.desde, rango.hasta) : null;
   const stats = usePlatformStats(
-    eligiendo && !errorRango ? { from: rango.desde, to: rango.hasta } : activityRange(periodo, now),
+    periodo === 'RANGO' ? { from: rango.desde, to: rango.hasta } : activityRange(periodo, now),
   );
 
   return (
     <DashboardLayout barTitle="Plataforma">
       <div className="grid gap-6">
-        <div role="group" aria-label="Período" className="flex flex-wrap gap-2">
-          {ACTIVITY_PERIODS.map((p) => {
-            const activo = !eligiendo && p.value === periodo;
-            return (
-              <button
-                key={p.value}
-                type="button"
-                aria-pressed={activo}
-                onClick={() => {
-                  setPeriodo(p.value);
-                  setEligiendo(false);
-                }}
-                className={`rounded-full border px-3.5 py-1.5 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
-                  activo
-                    ? 'border-brand-deep bg-brand-deep text-white'
-                    : 'border-line-strong bg-white text-brand-deep hover:border-brand'
-                }`}
-              >
-                {p.label}
-              </button>
-            );
-          })}
-          <button
-            type="button"
-            aria-pressed={eligiendo}
-            onClick={() => setEligiendo(true)}
-            className={`rounded-full border px-3.5 py-1.5 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
-              eligiendo
-                ? 'border-brand-deep bg-brand-deep text-white'
-                : 'border-line-strong bg-white text-brand-deep hover:border-brand'
-            }`}
-          >
-            Elegir fechas
-          </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <DateRangeDropdown
+            label="Período"
+            value={periodo}
+            presets={ACTIVITY_PERIODS}
+            customValue="RANGO"
+            from={rango.desde}
+            to={rango.hasta}
+            max={todayAR(now)}
+            defaultValue={DEFAULT_ACTIVITY_PERIOD}
+            validate={customRangeError}
+            onPreset={setPeriodo}
+            onRange={(desde, hasta) => {
+              setRango({ desde, hasta });
+              setPeriodo('RANGO');
+            }}
+          />
         </div>
-
-        {eligiendo && (
-          <div className="flex flex-wrap items-center gap-2.5">
-            {(['desde', 'hasta'] as const).map((campo) => (
-              <label
-                key={campo}
-                className="flex items-center gap-2 text-sm font-semibold text-muted"
-              >
-                {campo === 'desde' ? 'Desde' : 'Hasta'}
-                <input
-                  type="date"
-                  value={rango[campo]}
-                  onChange={(e) => setRango({ ...rango, [campo]: e.target.value })}
-                  aria-invalid={errorRango && rango.desde && rango.hasta ? true : undefined}
-                  aria-describedby={errorRango ? 'plataforma-rango' : undefined}
-                  className="rounded-full border border-line-strong bg-white px-3.5 py-1.5 text-sm font-semibold text-brand-deep focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand aria-[invalid=true]:border-danger"
-                />
-              </label>
-            ))}
-            {errorRango && (
-              <p
-                id="plataforma-rango"
-                role={rango.desde && rango.hasta ? 'alert' : undefined}
-                className={`text-sm font-semibold ${rango.desde && rango.hasta ? 'text-danger' : 'text-muted'}`}
-              >
-                {errorRango}
-              </p>
-            )}
-          </div>
-        )}
 
         {stats.isPending ? (
           <p role="status" aria-live="polite" className="text-sm text-muted">

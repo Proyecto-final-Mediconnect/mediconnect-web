@@ -12,6 +12,7 @@ import {
   type CatalogOrder,
 } from '../types/catalog';
 import { useDebouncedValue } from '../../../shared/hooks/useDebouncedValue';
+import { FilterDropdown } from '../../../shared/ui/FilterDropdown';
 
 /**
  * El catálogo en sí: filtros, buscador y resultados, sin ninguna cabecera.
@@ -70,20 +71,19 @@ export function CatalogView({ basePath }: CatalogViewProps) {
             onChange={(search) => setFilters({ ...filters, search })}
           />
 
-          <label className="flex items-center justify-end gap-2 text-sm font-semibold text-muted">
-            Ordenar por
-            <select
+          <div className="flex justify-end">
+            <FilterDropdown
+              label="Orden"
+              variant="sort"
+              align="right"
               value={filters.orden}
-              onChange={(e) => setFilters({ ...filters, orden: e.target.value as CatalogOrder })}
-              className="rounded-full border border-line-strong bg-white px-3.5 py-2 text-sm font-semibold text-brand-deep focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-            >
-              {(Object.keys(CATALOG_ORDER_LABELS) as CatalogOrder[]).map((o) => (
-                <option key={o} value={o}>
-                  {CATALOG_ORDER_LABELS[o]}
-                </option>
-              ))}
-            </select>
-          </label>
+              options={(Object.keys(CATALOG_ORDER_LABELS) as CatalogOrder[]).map((o) => ({
+                value: o,
+                label: CATALOG_ORDER_LABELS[o],
+              }))}
+              onChange={(orden) => setFilters({ ...filters, orden })}
+            />
+          </div>
 
           <ProfessionalsList
             basePath={basePath}

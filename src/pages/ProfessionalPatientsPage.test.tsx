@@ -183,14 +183,10 @@ describe('ProfessionalPatientsPage (ENG-197)', () => {
     renderPage(() => json(PACIENTES));
     await screen.findByText('Julián Sosa');
 
-    await user.selectOptions(
-      screen.getByRole('combobox', { name: 'Próximo turno' }),
-      'SIN_PROXIMO',
-    );
-    await user.selectOptions(
-      screen.getByRole('combobox', { name: 'Última consulta' }),
-      'MAS_DE_6M',
-    );
+    await user.click(screen.getByRole('button', { name: /^Próximo turno:/ }));
+    await user.click(screen.getByRole('option', { name: 'Sin próximo turno' }));
+    await user.click(screen.getByRole('button', { name: /^Última consulta:/ }));
+    await user.click(screen.getByRole('option', { name: 'Sin venir hace más de 6 meses' }));
 
     await waitFor(() =>
       expect(

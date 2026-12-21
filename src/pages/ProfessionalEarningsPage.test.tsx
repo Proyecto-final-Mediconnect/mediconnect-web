@@ -118,6 +118,12 @@ afterEach(() => {
   cleanup();
 });
 
+/** Elige una opción de un filtro desplegable (ENG-294). */
+async function elegir(user: ReturnType<typeof userEvent.setup>, filtro: string, opcion: string) {
+  await user.click(screen.getByRole('button', { name: new RegExp(`^${filtro}:`) }));
+  await user.click(screen.getByRole('option', { name: opcion }));
+}
+
 describe('ProfessionalEarningsPage (ENG-194)', () => {
   it('muestra los totales del mes y los cobros por turno, con el reembolso parcial', async () => {
     renderPage(() => json(COBROS));
@@ -266,8 +272,8 @@ describe('ProfessionalEarningsPage (ENG-194)', () => {
     renderPage(() => json(COBROS));
     await screen.findByRole('cell', { name: 'Julián Sosa' });
 
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Estado' }), 'REEMBOLSO_PARCIAL');
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Paciente' }), 'Julián Sosa');
+    await elegir(user, 'Estado', 'Reembolsado en parte');
+    await elegir(user, 'Paciente', 'Julián Sosa');
 
     await vi.waitFor(() =>
       expect(
@@ -284,13 +290,22 @@ describe('ProfessionalEarningsPage (ENG-194)', () => {
     renderPage(() => json(COBROS));
     await screen.findByRole('cell', { name: 'Julián Sosa' });
 
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Período' }), 'ANIO');
+    await user.click(screen.getByRole('button', { name: /^Período:/ }));
+    await user.click(screen.getByRole('button', { name: 'Este año' }));
     await vi.waitFor(() =>
       expect(pedidos().some((u) => u.includes('from=2026-01-01&to=2026-11-20'))).toBe(true),
     );
 
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Período' }), 'RANGO');
-    expect(screen.getByText('Elegí las dos fechas.')).toBeVisible();
+    // Rango a mano en el calendario: primer y último día.
+    await user.click(screen.getByRole('button', { name: /^Período:/ }));
+    await user.click(screen.getByRole('button', { name: 'Elegir fechas…' }));
+    await user.click(screen.getByRole('button', { name: /\s3 de noviembre de 2026$/ }));
+    await user.click(screen.getByRole('button', { name: /\s10 de noviembre de 2026$/ }));
+    await user.click(screen.getByRole('button', { name: 'Aplicar' }));
+    await vi.waitFor(() =>
+      expect(pedidos().some((u) => u.includes('from=2026-11-03&to=2026-11-10'))).toBe(true),
+    );
+    expect(screen.getByRole('button', { name: 'Período: 3 nov – 10 nov' })).toBeVisible();
   });
 
   it('con filtros y sin resultados lo dice así', async () => {
@@ -306,7 +321,7 @@ describe('ProfessionalEarningsPage (ENG-194)', () => {
     );
     await screen.findByRole('cell', { name: 'Julián Sosa' });
 
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Estado' }), 'REEMBOLSADO');
+    await elegir(user, 'Estado', 'Reembolsado');
 
     expect(await screen.findByText('Ningún cobro coincide con los filtros')).toBeVisible();
   });
@@ -339,7 +354,7 @@ describe('ProfessionalEarningsPage (ENG-194)', () => {
     );
     await screen.findByRole('cell', { name: 'Julián Sosa' });
 
-    await user.selectOptions(screen.getByRole('combobox', { name: 'Estado' }), 'REEMBOLSO_PARCIAL');
+    await elegir(user, 'Estado', 'Reembolsado en parte');
     await user.click(screen.getByRole('button', { name: 'Exportar a Excel' }));
 
     await waitFor(() => expect(click).toHaveBeenCalled());

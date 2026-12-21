@@ -291,7 +291,7 @@ function Tabla({
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
             placeholder="Buscar profesional"
-            className="w-full max-w-[360px] rounded-full border border-line-strong bg-white px-4 py-2 text-sm text-ink placeholder:text-muted-soft focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            className="h-10 w-full max-w-[360px] rounded-full border border-line-strong bg-white px-4 text-sm text-ink placeholder:text-muted-soft focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
           />
         </label>
         {vencidas > 0 && (

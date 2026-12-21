@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { REVIEW_ORDER_LABELS } from '../features/reviews/lib/receivedFilters';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -112,9 +113,15 @@ describe('Mis reseñas (ENG-106)', () => {
     const u = userEvent.setup();
     await screen.findByText('Muy clara con las indicaciones.');
 
-    await u.click(screen.getByRole('checkbox', { name: 'Solo sin responder' }));
-    await u.selectOptions(screen.getByRole('combobox', { name: 'Calificación' }), '5');
-    await u.selectOptions(screen.getByRole('combobox', { name: 'Orden' }), 'peor');
+    await u.click(screen.getByRole('button', { name: 'Solo sin responder' }));
+    expect(screen.getByRole('button', { name: 'Solo sin responder' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    await u.click(screen.getByRole('button', { name: /^Calificación:/ }));
+    await u.click(screen.getByRole('option', { name: '5 estrellas' }));
+    await u.click(screen.getByRole('button', { name: /^Orden:/ }));
+    await u.click(screen.getByRole('option', { name: REVIEW_ORDER_LABELS.peor }));
 
     await waitFor(() => {
       const ultima = calls.filter((c) => c.url.includes('/reviews/received')).at(-1)!.url;

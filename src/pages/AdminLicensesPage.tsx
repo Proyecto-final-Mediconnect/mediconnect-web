@@ -16,6 +16,7 @@ import {
   LICENSE_ORDER_LABELS,
   type LicenseOrder,
 } from '../features/admin/lib/adminFilters';
+import { FilterDropdown } from '../shared/ui/FilterDropdown';
 import { DashboardLayout } from './DashboardLayout';
 import { jurisdictionLabel } from '../shared/lib/licenseJurisdictions';
 
@@ -130,23 +131,20 @@ export function AdminLicensesPage() {
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
               placeholder="Buscar por nombre, matrícula, DNI o mail"
-              className="w-full rounded-full border border-line-strong bg-white px-4 py-2 text-sm text-ink placeholder:text-muted-soft focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+              className="h-10 w-full rounded-full border border-line-strong bg-white px-4 text-sm text-ink placeholder:text-muted-soft focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
             />
           </label>
-          <label>
-            <span className="sr-only">Orden</span>
-            <select
-              value={orden}
-              onChange={(e) => setOrden(e.target.value as LicenseOrder)}
-              className="rounded-full border border-line-strong bg-white px-3.5 py-2 text-sm font-semibold text-brand-deep focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
-            >
-              {(Object.keys(LICENSE_ORDER_LABELS) as LicenseOrder[]).map((o) => (
-                <option key={o} value={o}>
-                  {LICENSE_ORDER_LABELS[o]}
-                </option>
-              ))}
-            </select>
-          </label>
+          <FilterDropdown
+            label="Orden"
+            variant="sort"
+            align="right"
+            value={orden}
+            options={(Object.keys(LICENSE_ORDER_LABELS) as LicenseOrder[]).map((o) => ({
+              value: o,
+              label: LICENSE_ORDER_LABELS[o],
+            }))}
+            onChange={setOrden}
+          />
         </div>
 
         <div

@@ -153,6 +153,12 @@ export function FilterDropdown<T extends string>({
     if (open) list.current?.focus();
   }, [open]);
 
+  // En una lista larga (pacientes), la opción activa queda a la vista.
+  useEffect(() => {
+    if (!open) return;
+    document.getElementById(`${id}-${activo}`)?.scrollIntoView?.({ block: 'nearest' });
+  }, [open, activo, id]);
+
   const elegir = (i: number) => {
     onChange(options[i].value);
     setOpen(false);
@@ -223,7 +229,7 @@ export function FilterDropdown<T extends string>({
           tabIndex={-1}
           aria-activedescendant={`${id}-${activo}`}
           onKeyDown={onListKey}
-          className={`${PANEL} ${align === 'right' ? 'right-0' : 'left-0'} min-w-full w-max focus:outline-none`}
+          className={`${PANEL} ${align === 'right' ? 'right-0' : 'left-0'} max-h-[320px] w-max min-w-full max-w-[320px] overflow-y-auto focus:outline-none`}
         >
           {options.map((o, i) => {
             const seleccionada = i === elegido;
@@ -425,6 +431,7 @@ export function DateRangeDropdown<T extends string>({
   defaultValue,
   min,
   max,
+  validate,
 }: {
   label: string;
   value: T;
@@ -438,6 +445,8 @@ export function DateRangeDropdown<T extends string>({
   defaultValue?: T;
   min?: string;
   max?: string;
+  /** Una regla extra del rango (p. ej. un tope de días): el error, o null. */
+  validate?: (from: string, to: string) => string | null;
 }) {
   const [open, setOpen] = useState(false);
   const [vista, setVista] = useState<'atajos' | 'calendario'>('atajos');
@@ -493,8 +502,11 @@ export function DateRangeDropdown<T extends string>({
     botones[j].focus();
   };
 
+  const errorRango =
+    borrador.from && validate ? validate(borrador.from, borrador.to || borrador.from) : null;
+
   const aplicar = () => {
-    if (!borrador.from) return;
+    if (!borrador.from || errorRango) return;
     // Un solo día marcado es un rango de un día.
     onRange(borrador.from, borrador.to || borrador.from);
     cerrarYVolver();
@@ -592,6 +604,11 @@ export function DateRangeDropdown<T extends string>({
               <p aria-live="polite" className="min-h-5 text-sm font-semibold text-brand-deep">
                 {guia}
               </p>
+              {errorRango && (
+                <p role="alert" className="-mt-2 text-xs font-semibold text-danger">
+                  {errorRango}
+                </p>
+              )}
 
               <div className="flex items-center justify-between gap-2">
                 <button
@@ -605,7 +622,7 @@ export function DateRangeDropdown<T extends string>({
                 <button
                   type="button"
                   onClick={aplicar}
-                  disabled={!borrador.from}
+                  disabled={!borrador.from || Boolean(errorRango)}
                   className="h-9 rounded-full bg-brand-deep px-5 text-sm font-semibold text-white transition-colors hover:bg-brand-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   Aplicar
