@@ -38,6 +38,7 @@ export function PaymentWaiting({
   onNoSalio,
   mode = 'tab',
   onRestart,
+  onTerminado,
 }: {
   appointment: Appointment;
   checkoutUrl: string;
@@ -48,6 +49,11 @@ export function PaymentWaiting({
   mode?: PaymentMode;
   /** Pide un checkout nuevo (el QR venció): otro QR o pagar en esta computadora. */
   onRestart?: (mode: PaymentMode) => void;
+  /**
+   * ENG-303: el turno ya no se va a pagar (se liberó o se canceló mientras se
+   * esperaba). Quien la contiene saca lo que habla del pago: el resumen y el paso.
+   */
+  onTerminado?: () => void;
 }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -59,6 +65,10 @@ export function PaymentWaiting({
   const status = usePaymentStatus(appointment.id, true, resultado, true);
   const outcome = status.data ? paymentOutcomeOf(status.data, resultado) : null;
   const { refetch } = status;
+  const terminado = outcome === 'SIN_TURNO' || outcome === 'TURNO_VENCIDO';
+  useEffect(() => {
+    if (terminado) onTerminado?.();
+  }, [terminado, onTerminado]);
 
   useEffect(
     () =>

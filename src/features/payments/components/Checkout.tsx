@@ -69,8 +69,11 @@ export function Checkout({
   aviso: avisoInicial,
   redirigir = irA,
   abrirPestana = abrirPestanaDePago,
+  onTerminado,
 }: {
   appointment: Appointment;
+  /** ENG-303: el turno dejó de poder pagarse mientras se esperaba el pago. */
+  onTerminado?: () => void;
   aviso?: CheckoutNotice;
   /** Inyectable para los tests, que no pueden navegar fuera de jsdom. */
   redirigir?: (url: string) => void;
@@ -86,6 +89,12 @@ export function Checkout({
   // Si ya se mostró un QR: sin uno, reintentar no es "generar otro".
   const [qrShown, setQrShown] = useState(false);
   const [aviso, setAviso] = useState<CheckoutNotice | undefined>(avisoInicial);
+  // ENG-303: vencida la reserva, «Qué estás pagando» ya no describe nada.
+  const [terminado, setTerminado] = useState(false);
+  const alTerminar = useCallback(() => {
+    setTerminado(true);
+    onTerminado?.();
+  }, [onTerminado]);
   const qrAvailable = !useMediaQuery(HANDHELD_QUERY);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -195,7 +204,9 @@ export function Checkout({
 
   if (esperando) {
     return (
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_330px]">
+      <div
+        className={`grid items-start gap-6 ${terminado ? '' : 'lg:grid-cols-[minmax(0,1fr)_330px]'}`}
+      >
         <PaymentWaiting
           appointment={appointment}
           checkoutUrl={esperando.url}
@@ -209,8 +220,9 @@ export function Checkout({
             redirigir(url);
           }}
           onNoSalio={noSalio}
+          onTerminado={alTerminar}
         />
-        <ResumenDelTurno appointment={appointment} profesional={profesional} />
+        {!terminado && <ResumenDelTurno appointment={appointment} profesional={profesional} />}
       </div>
     );
   }
