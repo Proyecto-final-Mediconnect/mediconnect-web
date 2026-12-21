@@ -64,6 +64,25 @@ describe('RecordAccesses (ENG-165)', () => {
     expect(screen.getByText('Cardiología · Matrícula MP 45120')).toBeInTheDocument();
   });
 
+  it('junta las aperturas seguidas del mismo profesional (ENG-297)', async () => {
+    renderAccesses({
+      1: {
+        accesos: [
+          ANA,
+          { ...ANA, id: 'log-0', el: '2026-10-30T14:50:00.000Z' },
+          { ...ANA, id: 'log-00', el: '2026-10-30T14:40:00.000Z' },
+        ],
+        pagina: 1,
+        hayMas: false,
+      },
+    });
+
+    await userEvent.click(screen.getByRole('button', { name: /quién vio mi historia clínica/i }));
+
+    expect(await screen.findAllByText('Ana García')).toHaveLength(1);
+    expect(screen.getByText(/La abrió 3 veces seguidas, desde las 11:40/)).toBeInTheDocument();
+  });
+
   it('sin accesos lo dice', async () => {
     renderAccesses({ 1: { accesos: [], pagina: 1, hayMas: false } });
 
