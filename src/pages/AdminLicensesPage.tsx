@@ -97,7 +97,9 @@ export function AdminLicensesPage() {
           role="tablist"
           aria-label="Matrículas por estado"
           onKeyDown={onKeyDown}
-          className="flex gap-2 border-b border-line"
+          // ENG-303: a 350 px las tres pestañas medían ~340 px y la página se
+          // corría de costado; en el celular van más juntas y un punto más chicas.
+          className="flex gap-0.5 border-b border-line sm:gap-2"
         >
           {PESTANAS.map((p) => {
             const activa = p.id === tab;
@@ -113,7 +115,7 @@ export function AdminLicensesPage() {
                 aria-controls="panel-matriculas"
                 tabIndex={activa ? 0 : -1}
                 onClick={() => setTab(p.id)}
-                className={`-mb-px flex items-center gap-2 border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors focus:outline-none focus-visible:bg-surface ${
+                className={`-mb-px flex items-center gap-1.5 whitespace-nowrap border-b-2 px-2 py-2.5 text-[13px] font-semibold sm:gap-2 sm:px-3 sm:text-sm transition-colors focus:outline-none focus-visible:bg-surface ${
                   activa
                     ? 'border-brand text-brand-deep'
                     : 'border-transparent text-muted hover:text-brand-deep'
