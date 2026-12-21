@@ -1,3 +1,4 @@
+import { rangeQuery, type DateRange } from '../../../shared/lib/dates';
 import { apiFetch } from '../../../shared/api/apiFetch';
 import { apiError, toApiError } from '../../../shared/api/apiError';
 import type {
@@ -48,8 +49,12 @@ export async function getMyVitalBlock(): Promise<VitalBlock> {
 }
 
 /** `GET /medipass/me/historial`: quién abrió el MediPass, cuándo y qué miró (ENG-76). */
-export async function getMyMediPassHistory(pagina = 1): Promise<MediPassHistory> {
-  const response = await apiFetch(`/medipass/me/historial?pagina=${pagina}`);
+export async function getMyMediPassHistory(
+  pagina = 1,
+  rango?: DateRange,
+): Promise<MediPassHistory> {
+  // ENG-294: desde/hasta opcionales.
+  const response = await apiFetch(`/medipass/me/historial?pagina=${pagina}${rangeQuery(rango)}`);
   if (!response.ok) throw await toApiError(response, 'No pudimos cargar el historial de accesos.');
   return (await response.json()) as MediPassHistory;
 }

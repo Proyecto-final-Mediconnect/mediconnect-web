@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useMyClinicalRecordAccesses } from '../hooks/useClinicalRecord';
 import { agruparAccesos } from '../lib/agruparAccesos';
-import { AR_TIME_ZONE } from '../../../shared/lib/dates';
+import { AR_TIME_ZONE, type DateRange } from '../../../shared/lib/dates';
+import { AccessPeriodFilter } from '../../../shared/ui/AccessPeriodFilter';
 
 const HORA = new Intl.DateTimeFormat('es-AR', {
   timeZone: AR_TIME_ZONE,
@@ -40,6 +41,9 @@ export function RecordAccesses() {
   const iraAcceso = hash === '#accesos';
   const [abierta, setAbierta] = useState(iraAcceso);
   const [pagina, setPagina] = useState(1);
+  // ENG-294: filtro por fecha. Cambiarlo vuelve a la primera página.
+  const [rango, setRango] = useState<DateRange>({ desde: '', hasta: '' });
+  const filtrando = Boolean(rango.desde || rango.hasta);
   // Cada navegación trae un `key` nuevo: si es hacia `#accesos`, se abre aunque
   // la sección ya estuviera montada y cerrada. (Ajuste de estado durante el
   // render, no en un efecto: React lo reevalúa antes de pintar.)
@@ -48,7 +52,7 @@ export function RecordAccesses() {
     setNavegacion(key);
     if (iraAcceso) setAbierta(true);
   }
-  const accesos = useMyClinicalRecordAccesses(pagina, abierta);
+  const accesos = useMyClinicalRecordAccesses(pagina, abierta, rango);
   const seccion = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -59,14 +63,15 @@ export function RecordAccesses() {
     <section
       id="accesos"
       ref={seccion}
-      className="scroll-mt-24 overflow-hidden rounded-[14px] border border-line bg-white print:hidden"
+      // Sin overflow-hidden: recortaría el desplegable de fechas (ENG-294).
+      className="scroll-mt-24 rounded-[14px] border border-line bg-white print:hidden"
     >
       <button
         type="button"
         aria-expanded={abierta}
         aria-controls="quien-vio"
         onClick={() => setAbierta((v) => !v)}
-        className="flex w-full items-center gap-3.5 px-5 py-4 text-left transition-colors hover:bg-surface focus:outline-none focus-visible:bg-surface"
+        className={`flex w-full items-center gap-3.5 px-5 py-4 text-left transition-colors hover:bg-surface focus:outline-none focus-visible:bg-surface ${abierta ? 'rounded-t-[14px]' : 'rounded-[14px]'}`}
       >
         <span
           aria-hidden="true"
@@ -108,6 +113,15 @@ export function RecordAccesses() {
 
       {abierta && (
         <div id="quien-vio" className="border-t border-line-soft">
+          <div className="flex flex-wrap items-center gap-2.5 border-b border-line-soft px-5 py-3">
+            <AccessPeriodFilter
+              value={rango}
+              onChange={(r) => {
+                setRango(r);
+                setPagina(1);
+              }}
+            />
+          </div>
           {accesos.isPending ? (
             <p role="status" className="px-5 py-4 text-[13px] text-muted">
               Buscando los accesos…
@@ -132,7 +146,9 @@ export function RecordAccesses() {
             </div>
           ) : accesos.data.accesos.length === 0 ? (
             <p className="px-5 py-5 text-[13px] leading-[1.6] text-muted">
-              Todavía nadie más que vos abrió tu historia clínica.
+              {filtrando
+                ? 'Nadie abrió tu historia clínica en esas fechas.'
+                : 'Todavía nadie más que vos abrió tu historia clínica.'}
             </p>
           ) : (
             <>

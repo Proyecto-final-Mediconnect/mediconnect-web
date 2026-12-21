@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { useMyMediPassHistory } from '../hooks/useMediPass';
+import type { DateRange } from '../../../shared/lib/dates';
+import { AccessPeriodFilter } from '../../../shared/ui/AccessPeriodFilter';
 import type { MediPassAccess, MediPassAccessStatus } from '../types/medipass';
 import { AR_TIME_ZONE } from '../../../shared/lib/dates';
 
@@ -43,7 +45,10 @@ export function AccessHistory() {
   /** El historial completo nunca se oculta: se pliega a los últimos accesos y
    *  "Ver todos" lo muestra entero, con su paginación. */
   const [verTodos, setVerTodos] = useState(false);
-  const history = useMyMediPassHistory(pagina);
+  // ENG-294: filtro por fecha. Cambiarlo vuelve a la primera página.
+  const [rango, setRango] = useState<DateRange>({ desde: '', hasta: '' });
+  const filtrando = Boolean(rango.desde || rango.hasta);
+  const history = useMyMediPassHistory(pagina, rango);
 
   return (
     <section aria-labelledby="historial" className="grid gap-3">
@@ -55,6 +60,15 @@ export function AccessHistory() {
           Cada vez que alguien usa tu código queda registrado acá, con su nombre, su matrícula si la
           dio, y qué información vio.
         </p>
+        <div className="mt-3">
+          <AccessPeriodFilter
+            value={rango}
+            onChange={(r) => {
+              setRango(r);
+              setPagina(1);
+            }}
+          />
+        </div>
       </div>
 
       {history.isPending ? (
@@ -67,7 +81,9 @@ export function AccessHistory() {
         </p>
       ) : history.data.accesos.length === 0 && pagina === 1 ? (
         <p className="rounded-[14px] border border-line bg-white px-6 py-5 text-[14px] text-muted">
-          Nadie abrió tu MediPass todavía.
+          {filtrando
+            ? 'Nadie abrió tu MediPass en esas fechas.'
+            : 'Nadie abrió tu MediPass todavía.'}
         </p>
       ) : (
         <>

@@ -93,6 +93,24 @@ describe('RecordAccesses (ENG-165)', () => {
     ).toBeInTheDocument();
   });
 
+  it('test_should_ask_backend_by_date_given_date_filter', async () => {
+    // ENG-294: el historial se filtra por fecha en el backend y vuelve a la página 1.
+    const fetchMock = renderAccesses({ 1: { accesos: [], pagina: 1, hayMas: false } });
+
+    await userEvent.click(screen.getByRole('button', { name: /quién vio mi historia clínica/i }));
+    await screen.findByText('Todavía nadie más que vos abrió tu historia clínica.');
+    await userEvent.click(screen.getByRole('button', { name: /^Fecha:/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Último mes' }));
+
+    expect(
+      await screen.findByText('Nadie abrió tu historia clínica en esas fechas.'),
+    ).toBeInTheDocument();
+    const url = new URL(String(fetchMock.mock.calls.at(-1)?.[0]));
+    expect(url.searchParams.get('pagina')).toBe('1');
+    expect(url.searchParams.get('from')).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(url.searchParams.has('to')).toBe(false);
+  });
+
   it('pagina hacia los más viejos', async () => {
     renderAccesses({
       1: { accesos: [ANA], pagina: 1, hayMas: true },

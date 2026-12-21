@@ -56,3 +56,18 @@ export function rangeLabel(from: string, to: string): string | null {
   if (to) return `Hasta el ${fechaCorta(to)}`;
   return null;
 }
+
+/** Un rango de días de Argentina (`YYYY-MM-DD`); cada punta vacía es abierta. */
+export interface DateRange {
+  desde: string;
+  hasta: string;
+}
+
+/** `&from=…&to=…` para la API, solo con las puntas que vienen (ENG-294). */
+export function rangeQuery(rango: DateRange | undefined): string {
+  const params = new URLSearchParams();
+  if (rango?.desde) params.set('from', rango.desde);
+  if (rango?.hasta) params.set('to', rango.hasta);
+  const query = params.toString();
+  return query ? `&${query}` : '';
+}

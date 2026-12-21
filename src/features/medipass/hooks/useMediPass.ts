@@ -1,3 +1,4 @@
+import type { DateRange } from '../../../shared/lib/dates';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   createMyEmergencyCard,
@@ -44,10 +45,10 @@ export function useMyVitalBlock() {
  * Historial de accesos (ENG-76), de a una página. Al cambiar de página se queda
  * la anterior a la vista hasta que llega la nueva, en vez de vaciar la lista.
  */
-export function useMyMediPassHistory(pagina: number) {
+export function useMyMediPassHistory(pagina: number, rango: DateRange = { desde: '', hasta: '' }) {
   return useQuery({
-    queryKey: ['medipass', 'me', 'historial', pagina],
-    queryFn: () => getMyMediPassHistory(pagina),
+    queryKey: ['medipass', 'me', 'historial', pagina, rango.desde, rango.hasta],
+    queryFn: () => getMyMediPassHistory(pagina, rango),
     placeholderData: keepPreviousData,
   });
 }
