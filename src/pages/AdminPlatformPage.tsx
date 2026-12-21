@@ -40,9 +40,14 @@ export function AdminPlatformPage() {
   // "Elegir fechas" (ENG-294): el calendario compartido. El tope de 366 días
   // del backend se controla antes de aplicar.
   const [rango, setRango] = useState({ desde: '', hasta: '' });
-  const stats = usePlatformStats(
-    periodo === 'RANGO' ? { from: rango.desde, to: rango.hasta } : activityRange(periodo, now),
-  );
+  const rangoActual =
+    periodo === 'RANGO' ? { from: rango.desde, to: rango.hasta } : activityRange(periodo, now);
+  const stats = usePlatformStats(rangoActual);
+  // ENG-301: «Ver por profesional» abre Recaudación en este mismo período.
+  const recaudacion =
+    rangoActual.from && rangoActual.to
+      ? `/admin/recaudacion?desde=${rangoActual.from}&hasta=${rangoActual.to}`
+      : '/admin/recaudacion';
 
   return (
     <DashboardLayout barTitle="Plataforma">
@@ -85,14 +90,14 @@ export function AdminPlatformPage() {
             </button>
           </div>
         ) : (
-          <Metricas datos={stats.data} />
+          <Metricas datos={stats.data} recaudacion={recaudacion} />
         )}
       </div>
     </DashboardLayout>
   );
 }
 
-function Metricas({ datos }: { datos: PlatformStats }) {
+function Metricas({ datos, recaudacion }: { datos: PlatformStats; recaudacion: string }) {
   const { usuarios, profesionales, turnos, cobros, resenas } = datos;
   return (
     <>
@@ -115,7 +120,7 @@ function Metricas({ datos }: { datos: PlatformStats }) {
           detalle={`${formatPrice(cobros.cobrado, cobros.moneda)} cobrado · ${formatPrice(cobros.reembolsado, cobros.moneda)} reembolsado`}
           accion={
             <Link
-              to="/admin/recaudacion"
+              to={recaudacion}
               className="font-semibold text-brand-hover hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
             >
               Ver por profesional

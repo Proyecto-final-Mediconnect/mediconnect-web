@@ -169,6 +169,13 @@ describe('Plataforma', () => {
     await waitFor(() => expect(pedidos(spy).at(-1)).toContain('from=2025-12-01&to=2026-11-30'));
   });
 
+  it('test_should_link_to_earnings_with_same_period_given_platform_period', async () => {
+    // ENG-301: antes «Ver por profesional» abría Recaudación en el mes actual.
+    renderPage();
+    const link = await screen.findByRole('link', { name: 'Ver por profesional' });
+    expect(link).toHaveAttribute('href', '/admin/recaudacion?desde=2026-09-01&hasta=2026-11-30');
+  });
+
   it('elegir fechas pide ese rango y no deja aplicar uno de más de 366 días (ENG-294)', async () => {
     const spy = renderPage();
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
