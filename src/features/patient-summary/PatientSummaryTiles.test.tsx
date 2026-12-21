@@ -73,10 +73,24 @@ describe('PatientSummaryTiles (ENG-198)', () => {
     renderTiles(() => json(RESUMEN));
     await screen.findByRole('link', { name: /consultas realizadas/i });
 
+    await user.click(screen.getByRole('button', { name: 'Período: Últimos 30 días' }));
     await user.click(screen.getByRole('button', { name: 'Este año' }));
 
     const urls = vi.mocked(globalThis.fetch).mock.calls.map(([u]) => String(u));
     expect(urls.some((u) => u.includes('from=2026-01-01&to=2026-11-20'))).toBe(true);
+  });
+
+  it('test_should_request_preset_range_given_60_or_90_days (ENG-280)', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    renderTiles(() => json(RESUMEN));
+    await screen.findByRole('link', { name: /consultas realizadas/i });
+
+    await user.click(screen.getByRole('button', { name: 'Período: Últimos 30 días' }));
+    await user.click(screen.getByRole('button', { name: 'Últimos 90 días' }));
+
+    const urls = vi.mocked(globalThis.fetch).mock.calls.map(([u]) => String(u));
+    expect(urls.some((u) => u.includes('from=2026-08-23&to=2026-11-20'))).toBe(true);
+    expect(screen.getByRole('button', { name: 'Período: Últimos 90 días' })).toBeVisible();
   });
 
   it('sin actividad lo dice en vez de mostrar ceros', async () => {
