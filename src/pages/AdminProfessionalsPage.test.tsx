@@ -139,6 +139,15 @@ describe('Profesionales (administrador)', () => {
     expect(fila).toHaveTextContent('Validado');
   });
 
+  it('test_should_explain_incidents_given_professionals_list', async () => {
+    // ENG-303: «N incidencias» no se explicaba en ningún lado.
+    mockApi();
+    renderAt('/admin/profesionales');
+
+    await screen.findByRole('link', { name: /Pérez, Ana/ });
+    expect(screen.getByText(/Las incidencias son turnos que canceló el profesional/)).toBeVisible();
+  });
+
   it('filtra por estado y busca, volviendo a la primera página', async () => {
     const spy = mockApi();
     renderAt('/admin/profesionales');

@@ -166,6 +166,11 @@ export function AdminProfessionalsPage() {
           </p>
         ) : (
           <>
+            {/* ENG-303: «N incidencias» no se explicaba en ningún lado. */}
+            <p className="text-[13px] leading-[1.6] text-muted">
+              Actividad de los últimos 3 meses. Las incidencias son turnos que canceló el
+              profesional, consultas a las que no se conectó y fallas técnicas.
+            </p>
             <ul
               aria-label="Profesionales"
               className="divide-y divide-line-soft overflow-hidden rounded-[14px] border border-line bg-white"
