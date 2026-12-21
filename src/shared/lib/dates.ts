@@ -21,6 +21,24 @@ export function todayAR(now: Date = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: AR_TIME_ZONE }).format(now);
 }
 
+/**
+ * El saludo según la hora argentina (ENG-288): buen día hasta las 12, buenas
+ * tardes hasta las 20 y buenas noches el resto, madrugada incluida.
+ */
+export function greetingAR(now: Date = new Date()): 'Buen día' | 'Buenas tardes' | 'Buenas noches' {
+  const hora =
+    Number(
+      new Intl.DateTimeFormat('en-US', {
+        timeZone: AR_TIME_ZONE,
+        hour: 'numeric',
+        hourCycle: 'h23',
+      }).format(now),
+    ) % 24;
+  if (hora >= 5 && hora < 12) return 'Buen día';
+  if (hora >= 12 && hora < 20) return 'Buenas tardes';
+  return 'Buenas noches';
+}
+
 /** Suma días a una fecha `YYYY-MM-DD` y devuelve otra `YYYY-MM-DD`. */
 export function addDays(date: string, days: number): string {
   const [y, m, d] = date.split('-').map(Number);

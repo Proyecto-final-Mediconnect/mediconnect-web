@@ -37,7 +37,9 @@ export function AdminDebtsPage() {
       greeting="Deudas de profesionales"
       subtitle="Lo que los profesionales le deben a MediConnect por reembolsos que la plataforma cubrió. Se descuenta solo de sus próximos cobros."
     >
-      <div className="grid gap-5">
+      {/* `minmax(0,1fr)`: sin esto la columna crece al ancho mínimo de las tablas
+          y en el celular la página se mueve de costado (ENG-288). */}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
         {aviso && (
           <div
             role="status"

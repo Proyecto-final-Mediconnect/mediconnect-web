@@ -8,7 +8,7 @@ import { useDescargaPdf } from '../../../shared/lib/pdf/useDescargaPdf';
 import { nombreDeArchivo } from '../../../shared/lib/pdf/hoja';
 import { ExportPdfButton } from '../../../shared/ui/ExportPdfButton';
 import { receiptPdf } from '../lib/receiptPdf';
-import { paymentMethodLabel } from '../lib/receipt';
+import { paymentMethodLabel, receiptStatus, type ReceiptRefund } from '../lib/receipt';
 import type { PaymentReceipt as Receipt } from '../types/payment';
 
 /**
@@ -23,13 +23,17 @@ export function PaymentReceipt({
   confirmedAt,
   titulo = 'Comprobante',
   appointment,
+  refund,
 }: {
   receipt: Receipt;
   confirmedAt: string | null | undefined;
   titulo?: string;
   /** El turno pagado: sin él no hay datos para el PDF y no se ofrece. */
   appointment?: Appointment | null;
+  /** ENG-288: la devolución del turno, si hubo. Cambia "Acreditado" por "Devuelto". */
+  refund?: ReceiptRefund | null;
 }) {
+  const estado = receiptStatus(receipt.amount, refund);
   const fecha = cuando(confirmedAt);
   const pdf = useDescargaPdf();
   const commission = usePublicConfig()?.commission;
@@ -46,9 +50,14 @@ export function PaymentReceipt({
         >
           {titulo}
         </h2>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-teal px-2.5 py-1 text-xs font-semibold text-brand-hover">
-          <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-brand" />
-          Acreditado
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${ESTADO[estado.tone].pill}`}
+        >
+          <span
+            aria-hidden="true"
+            className={`h-1.5 w-1.5 rounded-full ${ESTADO[estado.tone].dot}`}
+          />
+          {estado.label}
         </span>
       </header>
       <dl className="grid gap-[11px] px-[22px] py-[18px] text-sm font-medium text-ink">
@@ -84,6 +93,13 @@ export function PaymentReceipt({
     </section>
   );
 }
+
+/** Colores del estado: teal acreditado, gris devuelto, ámbar en curso. */
+const ESTADO = {
+  ok: { pill: 'bg-surface-teal text-brand-hover', dot: 'bg-brand' },
+  neutral: { pill: 'bg-line-soft text-muted', dot: 'bg-muted-soft' },
+  warm: { pill: 'bg-tag-warm text-tag-warm-ink', dot: 'bg-tag-warm-dot' },
+} as const;
 
 function NumeroDeOperacion({ numero }: { numero: string }) {
   const [copiado, setCopiado] = useState(false);
