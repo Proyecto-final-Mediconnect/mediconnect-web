@@ -238,6 +238,43 @@ describe('AiSummaryReview (ENG-214)', () => {
     expect(screen.getByText('Me duele la garganta.')).toBeInTheDocument();
   });
 
+  it('test_should_show_transcript_as_chat_given_patient_name', async () => {
+    mockApi(
+      summary({
+        patientName: 'Julián Sosa',
+        transcript: [
+          { speaker: 'PROFESIONAL', startSec: 4, text: '¿Cómo anduviste?' },
+          { speaker: 'PACIENTE', startSec: 11, text: 'Bien, doctora.' },
+          { speaker: 'PACIENTE', startSec: 16, text: 'Me dio 13 y 8.' },
+        ],
+      }),
+    );
+    renderReview();
+
+    await userEvent.click(await screen.findByText('Ver la transcripción'));
+
+    // El nombre del paciente una vez por turno, no por frase.
+    expect(screen.getAllByText('Julián Sosa')).toHaveLength(1);
+    const items = screen.getAllByRole('listitem');
+    expect(items).toHaveLength(2);
+    expect(items[0]).toHaveTextContent('¿Cómo anduviste?');
+    expect(items[0]).toHaveClass('justify-self-end');
+    expect(items[1]).toHaveClass('justify-self-start');
+    expect(items[1]).toHaveTextContent(/Bien, doctora\..*Me dio 13 y 8\./);
+    // Lo propio va sin etiqueta visible: "Vos" queda solo para el lector de pantalla.
+    expect(screen.getByText('Vos:')).toHaveClass('sr-only');
+    expect(screen.queryByText(/^Paciente$/)).not.toBeInTheDocument();
+  });
+
+  it('test_should_label_patient_generically_given_backend_without_name', async () => {
+    mockApi(summary());
+    renderReview();
+
+    await userEvent.click(await screen.findByText('Ver la transcripción'));
+
+    expect(screen.getByText('Paciente')).toBeInTheDocument();
+  });
+
   it('test_should_offer_manual_entry_given_summary_in_progress', async () => {
     const onWriteManually = vi.fn();
     mockApi(summary({ state: 'EN_CURSO', draft: null, transcript: null }));
