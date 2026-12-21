@@ -11,6 +11,11 @@ import { LicenseReviews } from '../features/admin/components/LicenseReviews';
 import { RegistryCheck } from '../features/admin/components/RegistryCheck';
 import { useLicenseQueue } from '../features/admin/hooks/useAdmin';
 import { REGISTRO_PUBLICO_URL } from '../features/admin/lib/refeps';
+import {
+  filterLicenses,
+  LICENSE_ORDER_LABELS,
+  type LicenseOrder,
+} from '../features/admin/lib/adminFilters';
 import { DashboardLayout } from './DashboardLayout';
 import { jurisdictionLabel } from '../shared/lib/licenseJurisdictions';
 
@@ -49,6 +54,9 @@ export function AdminLicensesPage() {
   const [aviso, setAviso] = useState<string | null>(null);
 
   const cola = useLicenseQueue(tab);
+  const [busqueda, setBusqueda] = useState('');
+  const [orden, setOrden] = useState<LicenseOrder>('antiguas');
+  const visibles = cola.data ? filterLicenses(cola.data, busqueda, orden) : [];
   // El contador de la pestaña de pendientes se ve desde cualquier pestaña.
   const pendientes = useLicenseQueue('PENDIENTE_VALIDACION_MATRICULA');
 
@@ -112,6 +120,35 @@ export function AdminLicensesPage() {
           })}
         </div>
 
+        {/* ENG-294: buscar y ordenar dentro de la pestaña. En el cliente: la
+            cola viene entera (tope de 200). */}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <label className="min-w-[240px] flex-1">
+            <span className="sr-only">Buscar matrícula</span>
+            <input
+              type="search"
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              placeholder="Buscar por nombre, matrícula, DNI o mail"
+              className="w-full rounded-full border border-line-strong bg-white px-4 py-2 text-sm text-ink placeholder:text-muted-soft focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            />
+          </label>
+          <label>
+            <span className="sr-only">Orden</span>
+            <select
+              value={orden}
+              onChange={(e) => setOrden(e.target.value as LicenseOrder)}
+              className="rounded-full border border-line-strong bg-white px-3.5 py-2 text-sm font-semibold text-brand-deep focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            >
+              {(Object.keys(LICENSE_ORDER_LABELS) as LicenseOrder[]).map((o) => (
+                <option key={o} value={o}>
+                  {LICENSE_ORDER_LABELS[o]}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+
         <div
           id="panel-matriculas"
           role="tabpanel"
@@ -141,9 +178,13 @@ export function AdminLicensesPage() {
             <p className="rounded-[14px] border border-dashed border-line-strong bg-white px-5 py-6 text-sm text-muted">
               {VACIO[tab]}
             </p>
+          ) : visibles.length === 0 ? (
+            <p className="rounded-[14px] border border-dashed border-line-strong bg-white px-5 py-6 text-sm text-muted">
+              Ninguna matrícula coincide con «{busqueda.trim()}».
+            </p>
           ) : (
             <ul className="grid gap-3" aria-label="Profesionales">
-              {cola.data.map((pro) => (
+              {visibles.map((pro) => (
                 <li
                   key={pro.id}
                   className="grid gap-3 rounded-[14px] border border-line bg-white p-5"
