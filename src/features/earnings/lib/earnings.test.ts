@@ -3,6 +3,7 @@ import {
   currentMonth,
   earningChip,
   monthLabel,
+  periodFromQuery,
   monthRange,
   periodRange,
   shiftMonth,
@@ -60,5 +61,30 @@ describe('Mis cobros: otros períodos (ENG-194)', () => {
     expect(periodRange('RANGO', { ...sin, desde: '2026-10-01', hasta: '2026-10-15' }, NOW)).toEqual(
       { from: '2026-10-01', to: '2026-10-15' },
     );
+  });
+});
+
+describe('periodFromQuery (ENG-301)', () => {
+  it('test_should_open_month_given_whole_month_range', () => {
+    expect(periodFromQuery('2026-11-01', '2026-11-30')).toEqual({
+      tipo: 'MES',
+      mes: '2026-11',
+      desde: '',
+      hasta: '',
+    });
+  });
+
+  it('test_should_open_range_given_several_months', () => {
+    expect(periodFromQuery('2026-07-01', '2026-12-31')).toMatchObject({
+      tipo: 'RANGO',
+      desde: '2026-07-01',
+      hasta: '2026-12-31',
+    });
+  });
+
+  it('test_should_ignore_query_given_missing_or_invalid_dates', () => {
+    expect(periodFromQuery(null, '2026-12-31')).toBeNull();
+    expect(periodFromQuery('ayer', '2026-12-31')).toBeNull();
+    expect(periodFromQuery('2026-12-31', '2026-01-01')).toBeNull();
   });
 });

@@ -135,3 +135,23 @@ export function releaseLabel(row: Pick<EarningRow, 'release' | 'releaseAt'>): st
 export function shortDateAR(iso: string): string {
   return AR_DATE.format(new Date(iso));
 }
+
+const FECHA = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * ENG-301: el período con el que abre Recaudación cuando se llega desde
+ * Plataforma con `?desde=…&hasta=…`. Un mes entero se muestra como ese mes (con
+ * sus flechas); cualquier otro tramo, como rango. Sin fechas válidas, `null`.
+ */
+export function periodFromQuery(
+  desde: string | null,
+  hasta: string | null,
+): { tipo: 'MES' | 'RANGO'; mes: string; desde: string; hasta: string } | null {
+  if (!desde || !hasta || !FECHA.test(desde) || !FECHA.test(hasta) || desde > hasta) return null;
+  const mes = desde.slice(0, 7);
+  const entero = monthRange(mes);
+  if (entero.from === desde && entero.to === hasta) {
+    return { tipo: 'MES', mes, desde: '', hasta: '' };
+  }
+  return { tipo: 'RANGO', mes: currentMonth(), desde, hasta };
+}
