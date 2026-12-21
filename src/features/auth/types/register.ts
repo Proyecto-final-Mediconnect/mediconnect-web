@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { emailField } from './emailField';
 import { LEGAL_REQUIRED_MESSAGE } from '../../legal/legal';
 
 /** Reglas de la contraseña, iguales a las del backend. Las comparten el
@@ -16,7 +17,7 @@ export const passwordField = z
  */
 export const registerPatientSchema = z
   .object({
-    email: z.email('El email no tiene un formato válido'),
+    email: emailField,
     password: passwordField,
     passwordConfirmation: z.string().min(1, 'Confirmá la contraseña'),
     acceptedLegal: z.boolean().refine((v) => v, LEGAL_REQUIRED_MESSAGE),

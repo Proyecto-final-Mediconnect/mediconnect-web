@@ -1,9 +1,10 @@
 import { z } from 'zod';
+import { emailField } from './emailField';
 import { passwordField } from './register';
 
 /** Pedir el enlace para elegir una contraseña nueva (ENG-142). */
 export const forgotPasswordSchema = z.object({
-  email: z.email('El email no tiene un formato válido'),
+  email: emailField,
 });
 
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
