@@ -1,8 +1,11 @@
 import { Link } from 'react-router-dom';
 import { AuthLayout } from '../features/auth/components/AuthLayout';
 import { RegisterForm } from '../features/auth/components/RegisterForm';
+import { usePageTitle } from '../shared/hooks/usePageTitle';
 
 export function RegisterPage() {
+  // ENG-303: la pestaña dice dónde está, no solo «MediConnect».
+  usePageTitle('Crear tu cuenta');
   return (
     <AuthLayout
       eyebrow="Crear cuenta"

@@ -179,7 +179,9 @@ export function RecordAccesses() {
                     type="button"
                     onClick={() => setPagina((p) => p - 1)}
                     disabled={pagina === 1}
-                    className={PAGINA}
+                    // ENG-303: en la primera página no hay «más recientes»; se
+                    // oculta pero guarda el lugar para que el resto no salte.
+                    className={`${PAGINA} ${pagina === 1 ? 'invisible' : ''}`}
                   >
                     ← Más recientes
                   </button>
@@ -188,7 +190,7 @@ export function RecordAccesses() {
                     type="button"
                     onClick={() => setPagina((p) => p + 1)}
                     disabled={!accesos.data.hayMas}
-                    className={PAGINA}
+                    className={`${PAGINA} ${accesos.data.hayMas ? '' : 'invisible'}`}
                   >
                     Más viejos →
                   </button>

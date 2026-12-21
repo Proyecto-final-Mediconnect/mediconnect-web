@@ -93,11 +93,15 @@ export function AppointmentDetail({
   });
   // La política sólo se muestra al paciente que puede cancelar: para el resto no
   // se pide el perfil (`''` lo deshabilita).
-  const policy = usePublicProfile(
+  const perfilProfesional = usePublicProfile(
     appointment && isPatient && canCancel(appointment, userId, now)
       ? (appointment.professional?.id ?? '')
       : '',
-  ).data?.cancellationPolicy;
+  );
+  const policy = perfilProfesional.data?.cancellationPolicy;
+  // ENG-303: mientras llega el perfil se decía «los define cada profesional» y
+  // a los segundos cambiaba a los plazos. Ese texto queda para cuando no hay.
+  const policyCargando = perfilProfesional.isLoading;
   // Cuánto vuelve si cancela hoy un turno pagado: lo calcula el backend con la
   // política congelada en el turno (ENG-65); la web no repite la cuenta (ENG-229).
   const quote = useQuery({
@@ -503,7 +507,9 @@ export function AppointmentDetail({
                 <p className="text-xs leading-[1.6] text-muted">
                   {policy
                     ? describePolicy(policy)
-                    : 'El plazo y la devolución los define cada profesional.'}
+                    : policyCargando
+                      ? 'Cargando la política…'
+                      : 'El plazo y la devolución los define cada profesional.'}
                 </p>
                 {appointment.rescheduledAt && (
                   <p className="text-xs text-muted-soft">Este turno ya se reprogramó una vez.</p>

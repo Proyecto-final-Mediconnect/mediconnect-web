@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
 import { LEGAL_VERSION_LABEL } from '../features/legal/legal';
 import { PUBLIC_SHELL, PublicHeader } from '../shared/ui/PublicHeader';
+import { usePageTitle } from '../shared/hooks/usePageTitle';
 
 /**
  * Lleva a la sección del fragmento cuando se entra directo con `#privacidad` o
@@ -33,6 +34,8 @@ function useScrollAlHash(): void {
  * es lo que hace que a quien ya aceptó se le vuelvan a pedir los textos nuevos.
  */
 export function LegalPage() {
+  // ENG-303: la pestaña dice dónde está, no solo «MediConnect».
+  usePageTitle('Términos y privacidad');
   useScrollAlHash();
 
   return (

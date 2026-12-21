@@ -78,11 +78,13 @@ function renderCheckout(
     }),
     aviso,
     pestana = null,
+    onTerminado,
   }: {
     pago?: Response | (() => Response);
     estado?: Response | (() => Response);
     aviso?: CheckoutNotice;
     pestana?: Window | null;
+    onTerminado?: () => void;
   } = {},
 ) {
   vi.spyOn(globalThis, 'fetch').mockImplementation((input, init) => {
@@ -108,6 +110,7 @@ function renderCheckout(
                 aviso={aviso}
                 redirigir={redirigir}
                 abrirPestana={abrirPestana}
+                onTerminado={onTerminado}
               />
             }
           />
@@ -311,6 +314,33 @@ describe('Pagar con QR desde el celular (ENG-211)', () => {
     await vi.advanceTimersByTimeAsync(2_500);
 
     expect(await screen.findByRole('heading', { name: 'Turno confirmado' })).toBeVisible();
+  });
+
+  it('test_should_drop_summary_given_reservation_expired_while_waiting', async () => {
+    // ENG-303: vencida la reserva seguía el cuadro «Qué estás pagando».
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    let liberado = false;
+    const onTerminado = vi.fn();
+    renderCheckout(turno({ createdAt: NOW.toISOString() }), {
+      estado: () =>
+        json({
+          appointmentId: 'a1',
+          status: 'PENDIENTE',
+          appointmentStatus: liberado ? 'LIBERADO' : 'RESERVADO_SIN_PAGAR',
+        }),
+      onTerminado,
+    });
+
+    await user.click(screen.getByRole('button', { name: /pagar con qr/i }));
+    await screen.findByRole('img', QR);
+    expect(screen.getByText('Qué estás pagando')).toBeVisible();
+
+    liberado = true;
+    await vi.advanceTimersByTimeAsync(2_500);
+
+    expect(await screen.findByText(/se liberó porque no se pagó a tiempo/i)).toBeVisible();
+    expect(screen.queryByText('Qué estás pagando')).not.toBeInTheDocument();
+    expect(onTerminado).toHaveBeenCalled();
   });
 
   it('test_should_offer_new_qr_given_expired_hold', async () => {

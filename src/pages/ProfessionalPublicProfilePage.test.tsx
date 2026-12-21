@@ -77,6 +77,17 @@ describe('ProfessionalPublicProfilePage', () => {
     expect(screen.getByText('Cardióloga con 10 años de experiencia.')).toBeVisible();
   });
 
+  it('test_should_show_name_once_above_card_given_public_profile', async () => {
+    // ENG-303: el nombre iba en el <h1> y otra vez en la tarjeta de abajo. El
+    // panel de reserva lo repite en «Profesional», que es otra cosa.
+    mockFetch(200, PROFILE);
+    renderPage();
+
+    await screen.findByRole('heading', { name: 'Ana Álvarez' });
+    expect(screen.getAllByText('Ana Álvarez')).toHaveLength(2);
+    expect(document.title).toBe('Ana Álvarez · MediConnect');
+  });
+
   it('lista la formación y omite el año cuando el profesional no lo cargó', async () => {
     mockFetch(200, PROFILE);
     renderPage();

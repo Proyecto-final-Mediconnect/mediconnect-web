@@ -1,7 +1,8 @@
 import { z } from 'zod';
+import { emailField } from './emailField';
 
 export const loginSchema = z.object({
-  email: z.email('El email no tiene un formato válido'),
+  email: emailField,
   password: z.string().min(1, 'Ingresá tu contraseña'),
 });
 

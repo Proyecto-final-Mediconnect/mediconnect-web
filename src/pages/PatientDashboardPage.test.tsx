@@ -44,4 +44,27 @@ describe('Panel del paciente', () => {
       `/turnos/${UPCOMING.id}/pago`,
     );
   });
+
+  it('test_should_offer_search_once_given_no_upcoming_appointments', async () => {
+    // ENG-303: el vacío de «Tu próxima consulta» y la tarjeta del costado
+    // ofrecían el mismo «Buscar profesionales».
+    const api = mockApi({
+      session: () => jsonResponse(PATIENT_SESSION),
+      mine: () => jsonResponse([]),
+    });
+    const base = api.getMockImplementation()!;
+    api.mockImplementation((input, init) =>
+      /\/(patients|medipass)\/me/.test(String(input))
+        ? Promise.resolve(jsonResponse({}, 404))
+        : base(input, init),
+    );
+    renderWithRouter(<PatientDashboardPage />);
+
+    expect(await screen.findByText('No tenés turnos agendados.')).toBeVisible();
+    // El otro «Buscar profesionales» de la pantalla es el de la barra lateral.
+    expect(screen.getAllByRole('link', { name: /Buscar profesionales/ })).toHaveLength(2);
+    expect(
+      screen.queryByText('Por especialidad, precio y disponibilidad. →'),
+    ).not.toBeInTheDocument();
+  });
 });

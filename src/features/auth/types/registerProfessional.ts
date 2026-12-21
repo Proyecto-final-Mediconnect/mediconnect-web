@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { emailField } from './emailField';
 import { LEGAL_REQUIRED_MESSAGE } from '../../legal/legal';
 import { normalizeDni } from '../../patient-profile/types/patientProfile';
 import { LICENSE_JURISDICTION_CODES } from '../../../shared/lib/licenseJurisdictions';
@@ -12,7 +13,7 @@ import { LICENSE_JURISDICTION_CODES } from '../../../shared/lib/licenseJurisdict
  */
 export const registerProfessionalSchema = z
   .object({
-    email: z.email('El email no tiene un formato válido'),
+    email: emailField,
     password: z
       .string()
       .min(8, 'La contraseña debe tener al menos 8 caracteres')

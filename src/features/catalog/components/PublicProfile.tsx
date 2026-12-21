@@ -182,16 +182,11 @@ function Cabecera({
       )}
 
       <div className="min-w-0">
-        <div className="flex flex-wrap items-center gap-2.5">
-          {/* El canvas repite el nombre acá además del <h1>. Se conserva la
-              lectura visual, pero NO como encabezado: dos headings con el mismo
-              texto le hacen recorrer lo mismo dos veces a un lector de pantalla,
-              y no aportan un nivel de estructura nuevo. */}
-          <p className="text-[22px] font-bold text-brand-deep">{fullName}</p>
-          <span className="rounded-[5px] bg-surface-teal px-2.5 py-[5px] text-[10px] font-bold uppercase tracking-[0.08em] text-brand-hover">
-            Matrícula verificada
-          </span>
-        </div>
+        {/* ENG-303: el nombre ya está en el <h1> de arriba; repetirlo acá se
+            leía dos veces seguidas. Queda solo la marca de verificación. */}
+        <span className="inline-block rounded-[5px] bg-surface-teal px-2.5 py-[5px] text-[10px] font-bold uppercase tracking-[0.08em] text-brand-hover">
+          Matrícula verificada
+        </span>
 
         <SpecialtyChips specialties={profile.specialties} className="mt-2.5" />
 

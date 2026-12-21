@@ -243,15 +243,19 @@ export function PatientDashboardPage() {
 
             <MediPassAccesses now={now} />
 
-            <Link
-              to="/buscar"
-              className="grid gap-1 rounded-[14px] bg-brand-deep p-5 text-white transition-colors hover:bg-night focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
-            >
-              <span className="text-[15px] font-bold">Buscar profesionales</span>
-              <span className="text-sm text-on-night">
-                Por especialidad, precio y disponibilidad. →
-              </span>
-            </Link>
+            {/* ENG-303: sin turnos, el vacío de «Tu próxima consulta» ya ofrece
+                «Buscar profesionales»; la tarjeta repetía el mismo botón. */}
+            {proximo && (
+              <Link
+                to="/buscar"
+                className="grid gap-1 rounded-[14px] bg-brand-deep p-5 text-white transition-colors hover:bg-night focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+              >
+                <span className="text-[15px] font-bold">Buscar profesionales</span>
+                <span className="text-sm text-on-night">
+                  Por especialidad, precio y disponibilidad. →
+                </span>
+              </Link>
+            )}
           </aside>
         </div>
       </div>
