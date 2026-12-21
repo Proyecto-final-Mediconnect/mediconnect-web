@@ -11,6 +11,7 @@ import {
   agendaSections,
   EMPTY_AGENDA_FILTERS,
   filterAgenda,
+  isFilteringAgenda,
   type AgendaFilters,
 } from '../lib/agenda';
 import { canCancel, counterpartOf, formatLongDate, isSettled } from '../lib/myAppointments';
@@ -67,12 +68,11 @@ export function MyAppointments() {
   const isPatient = user?.role === 'PACIENTE';
   const counterpart = (a: Appointment) => counterpartOf(a, userId);
   const visible = filterAgenda(appointments.data, filters, counterpart, now);
-  const sections = agendaSections(visible, now);
+  const sections = agendaSections(visible, now, filters.order);
   const upcoming = sections[0]?.kind === 'upcoming' ? sections[0] : null;
   const history = sections.filter((s) => s.kind === 'history');
   const [next, ...restUpcoming] = upcoming?.data ?? [];
-  const filtering =
-    filters.search.trim() !== '' || filters.period !== 'todos' || filters.status !== 'todos';
+  const filtering = isFilteringAgenda(filters);
 
   // En pantalla ancha, tocar un turno abre su detalle en un panel lateral sin
   // perder la lista; queda en la URL (`?turno=`) para recargar o compartir. En

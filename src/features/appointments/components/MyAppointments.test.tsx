@@ -169,6 +169,35 @@ describe('MyAppointments (ENG-178)', () => {
     expect(screen.getByRole('region', { name: 'Agosto 2026' })).toBeInTheDocument();
   });
 
+  it('elegir fechas muestra desde/hasta y avisa un rango invertido (ENG-294)', async () => {
+    const u = user();
+    mockApi({ mine: () => jsonResponse([PAST, UPCOMING]) });
+    renderMyAppointments();
+
+    await u.selectOptions(await screen.findByRole('combobox', { name: 'Fecha' }), 'personalizado');
+    const desde = screen.getByLabelText('Desde');
+    const hasta = screen.getByLabelText('Hasta');
+    await u.type(desde, '2026-12-20');
+    await u.type(hasta, '2026-12-01');
+
+    expect(screen.getByRole('alert')).toHaveTextContent('anterior');
+    expect(hasta).toHaveAttribute('aria-invalid', 'true');
+    // El rango invertido no se aplica: siguen los turnos.
+    expect(screen.getByRole('region', { name: 'Agosto 2026' })).toBeInTheDocument();
+  });
+
+  it('ordena la historia de más antiguos a más recientes (ENG-294)', async () => {
+    const u = user();
+    mockApi({ mine: () => jsonResponse([PAST, UPCOMING]) });
+    renderMyAppointments();
+
+    const orden = await screen.findByRole('combobox', { name: 'Orden' });
+    expect(orden).toHaveValue('recientes');
+    await u.selectOptions(orden, 'antiguos');
+    expect(orden).toHaveValue('antiguos');
+    expect(screen.getByRole('button', { name: 'Limpiar' })).toBeInTheDocument();
+  });
+
   it('cancelar pide confirmación en un modal y después manda el PATCH', async () => {
     const u = user();
     const fetchMock = mockApi({ mine: () => jsonResponse([UPCOMING]) });
