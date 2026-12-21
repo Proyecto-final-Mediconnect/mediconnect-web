@@ -61,3 +61,34 @@ describe('Landing', () => {
     expect(container).toHaveTextContent('Sabés qué profesional la abrió y cuándo.');
   });
 });
+
+describe('Landing con la sesión iniciada (ENG-297)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    cleanup();
+  });
+
+  it('test_should_link_to_panel_given_logged_in_user', async () => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          id: 'u-1',
+          email: 'julian@test.test',
+          role: 'PACIENTE',
+          firstName: 'Julián',
+          lastName: 'Sosa',
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+    renderLanding();
+
+    const alPanel = await screen.findAllByRole('link', { name: 'Ir a mi panel' });
+    expect(alPanel.length).toBeGreaterThan(0);
+    for (const link of alPanel) expect(link).toHaveAttribute('href', '/paciente');
+    expect(screen.queryByRole('link', { name: /crear mi cuenta/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: /registrarme como profesional/i }),
+    ).not.toBeInTheDocument();
+  });
+});

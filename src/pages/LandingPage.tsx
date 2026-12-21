@@ -1,4 +1,6 @@
 import { Link } from 'react-router-dom';
+import { useSession } from '../features/auth/hooks/useSession';
+import { dashboardPathFor, isKnownRole } from '../features/auth/types/session';
 import { Logo } from '../shared/ui/Logo';
 import { MediPassQr } from '../shared/ui/MediPassQr';
 import { PUBLIC_SHELL as SHELL, PublicHeader } from '../shared/ui/PublicHeader';
@@ -58,8 +60,7 @@ const PARA_PACIENTES = [
 const PARA_PROFESIONALES = [
   {
     titulo: 'Agenda que se maneja sola',
-    texto:
-      'Publicás tu disponibilidad y el sistema evita superposiciones y avisa a los pacientes.',
+    texto: 'Publicás tu disponibilidad y el sistema evita superposiciones y avisa a los pacientes.',
   },
   {
     titulo: 'Cobrás por adelantado',
@@ -186,6 +187,18 @@ const FOOTER_COLUMNS = [
 ];
 
 /** Filete + número + eyebrow con el que abre cada sección. */
+/** Rutas de alta e ingreso: con la sesión iniciada no tienen sentido (ENG-297). */
+const RUTAS_DE_ALTA = new Set(['/registro', '/registro/profesional', '/ingresar']);
+
+/**
+ * El panel de quien ya inició sesión, o `null`. Con sesión, los botones de
+ * "Crear mi cuenta" llevan al panel en vez de ofrecer otra cuenta (ENG-297).
+ */
+function usePanel(): string | null {
+  const { user } = useSession();
+  return user && isKnownRole(user.role) ? dashboardPathFor(user.role) : null;
+}
+
 function SectionLabel({ n, children, tone = 'light' }: SectionLabelProps) {
   const isDark = tone === 'dark';
 
@@ -195,9 +208,7 @@ function SectionLabel({ n, children, tone = 'light' }: SectionLabelProps) {
         isDark ? 'border-white/30' : 'border-brand-deep'
       }`}
     >
-      <span
-        className={`text-xs font-semibold ${isDark ? 'text-brand-bright' : 'text-brand'}`}
-      >
+      <span className={`text-xs font-semibold ${isDark ? 'text-brand-bright' : 'text-brand'}`}>
         {n}
       </span>
       <span
@@ -363,6 +374,7 @@ function ParaPacientes() {
 }
 
 function ParaProfesionales() {
+  const panel = usePanel();
   return (
     <section className="border-y border-line bg-surface">
       <div className={`${SHELL} py-16 lg:py-[92px]`}>
@@ -379,10 +391,10 @@ function ParaProfesionales() {
               muda con vos.
             </p>
             <Link
-              to="/registro/profesional"
+              to={panel ?? '/registro/profesional'}
               className="mt-[26px] inline-block rounded-[9px] bg-brand-deep px-[22px] py-[13px] text-sm font-bold text-white transition-colors hover:bg-night focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
             >
-              Registrarme como profesional
+              {panel ? 'Ir a mi panel' : 'Registrarme como profesional'}
             </Link>
           </div>
 
@@ -401,9 +413,12 @@ function ParaProfesionales() {
 }
 
 function MediPass() {
+  const panel = usePanel();
   return (
     <section id="medipass" className="scroll-mt-20 bg-night text-white">
-      <div className={`${SHELL} grid items-center gap-12 py-16 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16 lg:py-[92px]`}>
+      <div
+        className={`${SHELL} grid items-center gap-12 py-16 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16 lg:py-[92px]`}
+      >
         <div>
           <SectionLabel n="03" tone="dark">
             MediPass
@@ -413,9 +428,9 @@ function MediPass() {
             Si te pasa algo lejos de casa, tu información llega antes que vos.
           </h2>
           <p className="mt-5 max-w-[520px] text-[17px] leading-[1.7] text-on-night text-pretty">
-            MediPass es tu pasaporte médico: un código que mostrás desde la app o la web. Un
-            médico de guardia lo escanea con su celular, sin instalar nada, y ve al instante tus
-            alergias, tu medicación y tus condiciones.
+            MediPass es tu pasaporte médico: un código que mostrás desde la app o la web. Un médico
+            de guardia lo escanea con su celular, sin instalar nada, y ve al instante tus alergias,
+            tu medicación y tus condiciones.
           </p>
 
           <ul className="mt-[30px] grid max-w-[520px] gap-3.5">
@@ -434,10 +449,10 @@ function MediPass() {
           </ul>
 
           <Link
-            to="/registro"
+            to={panel ?? '/registro'}
             className="mt-8 inline-block rounded-[9px] border border-white/[0.28] px-[22px] py-[13px] text-sm font-semibold text-white transition-colors hover:border-brand-bright focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-bright focus-visible:ring-offset-2 focus-visible:ring-offset-night"
           >
-            Crear mi cuenta y mi MediPass
+            {panel ? 'Ir a mi panel' : 'Crear mi cuenta y mi MediPass'}
           </Link>
         </div>
 
@@ -485,7 +500,9 @@ function ComoFunciona() {
 function TusDatos() {
   return (
     <section className="border-t border-line bg-white">
-      <div className={`${SHELL} grid items-start gap-10 py-16 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16 lg:py-[92px]`}>
+      <div
+        className={`${SHELL} grid items-start gap-10 py-16 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16 lg:py-[92px]`}
+      >
         <div>
           <SectionLabel n="05">Tus datos son tuyos</SectionLabel>
           <h2 className="font-display mt-6 text-[30px] leading-[1.15] text-brand-deep lg:text-[38px]">
@@ -541,6 +558,7 @@ function Faq() {
 }
 
 function CierreCta() {
+  const panel = usePanel();
   return (
     <section className="bg-night text-white">
       <div
@@ -563,10 +581,10 @@ function CierreCta() {
             Buscar profesionales
           </Link>
           <Link
-            to="/registro"
+            to={panel ?? '/registro'}
             className="rounded-[10px] border border-white/[0.28] px-[26px] py-[15px] text-[15px] font-semibold text-white transition-colors hover:border-brand-bright focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-bright focus-visible:ring-offset-2 focus-visible:ring-offset-night"
           >
-            Crear mi cuenta
+            {panel ? 'Ir a mi panel' : 'Crear mi cuenta'}
           </Link>
         </div>
       </div>
@@ -575,6 +593,7 @@ function CierreCta() {
 }
 
 function SiteFooter() {
+  const panel = usePanel();
   return (
     <footer className="border-t border-white/[0.08] bg-abyss text-on-night-soft">
       <div className={`${SHELL} grid gap-10 pb-10 pt-[60px] lg:grid-cols-[1.4fr_1fr_1fr_1fr]`}>
@@ -586,7 +605,15 @@ function SiteFooter() {
           </p>
         </div>
 
-        {FOOTER_COLUMNS.map((col) => (
+        {FOOTER_COLUMNS.map((col, i) => ({
+          ...col,
+          items: panel
+            ? [
+                ...col.items.filter((item) => !RUTAS_DE_ALTA.has(item.to)),
+                ...(i === 0 ? [{ label: 'Ir a mi panel', to: panel }] : []),
+              ]
+            : col.items,
+        })).map((col) => (
           <div key={col.titulo} className="grid content-start gap-[9px] text-sm font-medium">
             <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-footer-label">
               {col.titulo}
@@ -609,8 +636,8 @@ function SiteFooter() {
       <div
         className={`${SHELL} border-t border-white/[0.08] pb-10 pt-5 text-[11px] font-semibold tracking-[0.06em] text-footer-label`}
       >
-        © 2026 MEDICONNECT · MediConnect no reemplaza una urgencia médica. Ante una emergencia
-        llamá al 107.
+        © 2026 MEDICONNECT · MediConnect no reemplaza una urgencia médica. Ante una emergencia llamá
+        al 107.
       </div>
     </footer>
   );
