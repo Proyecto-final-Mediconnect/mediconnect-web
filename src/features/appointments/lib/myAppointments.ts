@@ -26,7 +26,7 @@ const STATUS_LABELS: Record<string, string> = {
   CANCELADO: 'Cancelado',
   COMPLETADO: 'Completado',
   NO_ASISTIO: 'No asistió',
-  LIBERADO: 'Liberado por falta de pago',
+  LIBERADO: 'Reserva vencida', // ENG-303: antes «Liberado por falta de pago».
   A_REPROGRAMAR: 'A reprogramar',
 };
 
