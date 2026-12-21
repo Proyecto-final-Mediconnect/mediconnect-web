@@ -124,7 +124,9 @@ export function ProfessionalDashboardPage() {
 
             <ActivitySection />
 
-            <div className="grid items-start gap-8 2xl:grid-cols-2">
+            {/* ENG-301: una sola columna. Con dos en pantallas anchas, Pacientes
+                recientes —que va sola— ocupaba la mitad y dejaba un hueco. */}
+            <div className="grid gap-8">
               {recientes.length > 0 && (
                 <DashboardSection
                   title="Pacientes recientes"
