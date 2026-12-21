@@ -299,7 +299,7 @@ export function ClinicalRecord({
               total={entries.length}
               visibles={coincidencias.length}
             />
-            <div className="grid items-start gap-6 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-8 print:block">
+            <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-8 print:block">
               <RecordFilters
                 filtros={filtros}
                 onChange={setFiltros}

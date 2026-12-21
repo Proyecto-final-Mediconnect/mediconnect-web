@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, mondayOf, todayAR, weekdayOf, rangeLabel } from './dates';
+import { addDays, greetingAR, mondayOf, rangeLabel, todayAR, weekdayOf } from './dates';
 
 describe('todayAR', () => {
   it('da el día argentino aunque en UTC ya sea el siguiente', () => {
@@ -48,5 +48,20 @@ describe('rangeLabel (ENG-294)', () => {
     expect(rangeLabel('2026-12-16', '')).toBe('Desde el 16 dic');
     expect(rangeLabel('', '2026-12-18')).toBe('Hasta el 18 dic');
     expect(rangeLabel('', '')).toBeNull();
+  });
+});
+
+describe('greetingAR (ENG-288)', () => {
+  // Argentina es UTC-3 todo el año.
+  it.each([
+    ['2026-12-21T08:00:00Z', 'Buen día'], // 05:00
+    ['2026-12-21T07:59:00Z', 'Buenas noches'], // 04:59
+    ['2026-12-21T11:30:00Z', 'Buen día'], // 08:30
+    ['2026-12-21T15:00:00Z', 'Buenas tardes'], // 12:00
+    ['2026-12-21T22:59:00Z', 'Buenas tardes'], // 19:59
+    ['2026-12-21T23:00:00Z', 'Buenas noches'], // 20:00
+    ['2026-12-22T02:30:00Z', 'Buenas noches'], // 23:30
+  ])('test_should_greet_by_argentine_hour_given_%s', (iso, saludo) => {
+    expect(greetingAR(new Date(iso))).toBe(saludo);
   });
 });
