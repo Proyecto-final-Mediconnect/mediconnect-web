@@ -14,9 +14,13 @@ import { REGISTRO_PUBLICO_URL } from '../features/admin/lib/refeps';
 import {
   filterLicenses,
   LICENSE_ORDER_LABELS,
+  REGISTRATION_PERIODS,
+  registrationRange,
+  type RegistrationPeriod,
   type LicenseOrder,
 } from '../features/admin/lib/adminFilters';
-import { FilterDropdown } from '../shared/ui/FilterDropdown';
+import { DateRangeDropdown, FilterDropdown } from '../shared/ui/FilterDropdown';
+import { todayAR } from '../shared/lib/dates';
 import { DashboardLayout } from './DashboardLayout';
 import { jurisdictionLabel } from '../shared/lib/licenseJurisdictions';
 
@@ -57,7 +61,12 @@ export function AdminLicensesPage() {
   const cola = useLicenseQueue(tab);
   const [busqueda, setBusqueda] = useState('');
   const [orden, setOrden] = useState<LicenseOrder>('antiguas');
-  const visibles = cola.data ? filterLicenses(cola.data, busqueda, orden) : [];
+  // ENG-271: el día de alta, con los atajos y el calendario compartidos.
+  const [alta, setAlta] = useState<RegistrationPeriod>('TODAS');
+  const [rango, setRango] = useState({ desde: '', hasta: '' });
+  const visibles = cola.data
+    ? filterLicenses(cola.data, busqueda, orden, registrationRange(alta, rango))
+    : [];
   // El contador de la pestaña de pendientes se ve desde cualquier pestaña.
   const pendientes = useLicenseQueue('PENDIENTE_VALIDACION_MATRICULA');
 
@@ -134,6 +143,21 @@ export function AdminLicensesPage() {
               className="h-10 w-full rounded-full border border-line-strong bg-white px-4 text-sm text-ink placeholder:text-muted-soft focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
             />
           </label>
+          <DateRangeDropdown
+            label="Alta"
+            value={alta}
+            presets={REGISTRATION_PERIODS}
+            customValue="RANGO"
+            from={rango.desde}
+            to={rango.hasta}
+            max={todayAR()}
+            defaultValue="TODAS"
+            onPreset={setAlta}
+            onRange={(desde, hasta) => {
+              setRango({ desde, hasta });
+              setAlta('RANGO');
+            }}
+          />
           <FilterDropdown
             label="Orden"
             variant="sort"
@@ -178,7 +202,9 @@ export function AdminLicensesPage() {
             </p>
           ) : visibles.length === 0 ? (
             <p className="rounded-[14px] border border-dashed border-line-strong bg-white px-5 py-6 text-sm text-muted">
-              Ninguna matrícula coincide con «{busqueda.trim()}».
+              {busqueda.trim()
+                ? `Ninguna matrícula coincide con «${busqueda.trim()}».`
+                : 'Ninguna matrícula se registró en esas fechas.'}
             </p>
           ) : (
             <ul className="grid gap-3" aria-label="Profesionales">

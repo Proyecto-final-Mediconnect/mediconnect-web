@@ -132,7 +132,9 @@ describe('Profesionales (administrador)', () => {
 
     const fila = await screen.findByRole('link', { name: /Pérez, Ana/ });
     expect(fila).toHaveAttribute('href', `/admin/profesionales/${PRO_ID}`);
-    expect(fila).toHaveTextContent('Clínica médica · Matrícula MP-12345');
+    expect(fila).toHaveTextContent(
+      'Clínica médica · Matrícula MP-12345 · Alta 1 de agosto de 2026',
+    );
     expect(fila).toHaveTextContent('7 consultas · 2 incidencias · ★ 4,7 (3)');
     expect(fila).toHaveTextContent('Validado');
   });
@@ -150,6 +152,24 @@ describe('Profesionales (administrador)', () => {
     await user.click(screen.getByRole('button', { name: 'Buscar' }));
     await waitFor(() => expect(pedidos(spy).at(-1)).toContain('q=p%C3%A9rez'));
     expect(pedidos(spy).at(-1)).not.toContain('page=');
+  });
+
+  it('test_should_send_registration_range_and_order_given_filters (ENG-271)', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date('2026-12-21T15:00:00.000Z') });
+    const spy = mockApi();
+    renderAt('/admin/profesionales');
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await screen.findByRole('link', { name: /Pérez, Ana/ });
+
+    await user.click(screen.getByRole('button', { name: /^Alta:/ }));
+    await user.click(screen.getByRole('button', { name: 'Últimos 30 días' }));
+    await waitFor(() => expect(pedidos(spy).at(-1)).toContain('desde=2026-11-22&hasta=2026-12-21'));
+
+    await user.click(screen.getByRole('button', { name: 'Orden: Por apellido' }));
+    await user.click(screen.getByRole('option', { name: 'Alta más nueva primero' }));
+    await waitFor(() => expect(pedidos(spy).at(-1)).toContain('orden=alta-reciente'));
+    expect(pedidos(spy).at(-1)).not.toContain('page=');
+    vi.useRealTimers();
   });
 
   it('pagina de a 20', async () => {
@@ -175,7 +195,7 @@ describe('Profesionales (administrador)', () => {
     mockApi({ list: () => json({ items: [], total: 0, page: 1, pageSize: 20 }) });
     renderAt('/admin/profesionales');
 
-    expect(await screen.findByText('No hay profesionales con este filtro.')).toBeInTheDocument();
+    expect(await screen.findByText('No hay profesionales con estos filtros.')).toBeInTheDocument();
   });
 
   describe('detalle', () => {

@@ -219,9 +219,13 @@ export interface ProfessionalsFilter {
   status?: ProfessionalStatus;
   q?: string;
   page?: number;
+  /** Días de alta de Argentina, `YYYY-MM-DD`, incluidos (ENG-271). */
+  desde?: string;
+  hasta?: string;
+  orden?: 'apellido' | 'alta-reciente' | 'alta-antigua';
 }
 
-/** `GET /admin/professionals?status=&q=&page=` (ENG-241). */
+/** `GET /admin/professionals?status=&q=&page=&desde=&hasta=&orden=` (ENG-241, ENG-271). */
 export async function getAdminProfessionals(
   filter: ProfessionalsFilter,
 ): Promise<AdminProfessionalPage> {
@@ -229,6 +233,9 @@ export async function getAdminProfessionals(
   if (filter.status) params.set('status', filter.status);
   if (filter.q?.trim()) params.set('q', filter.q.trim());
   if (filter.page && filter.page > 1) params.set('page', String(filter.page));
+  if (filter.desde) params.set('desde', filter.desde);
+  if (filter.hasta) params.set('hasta', filter.hasta);
+  if (filter.orden && filter.orden !== 'apellido') params.set('orden', filter.orden);
   const query = params.toString();
   const response = await apiFetch(`/admin/professionals${query ? `?${query}` : ''}`);
   if (!response.ok) {
