@@ -169,7 +169,8 @@ export function refundOutcome(
         title: `No pudimos devolver ${cuanto} automáticamente`,
         tag,
         detail:
-          'MercadoPago no aceptó la devolución. La resolvemos a mano y te la devolvemos igual.',
+          // ENG-276: lo mismo que la campanita, el mail y la app (ENG-261).
+          'MercadoPago no aceptó la devolución. Te la devolvemos por transferencia: te escribimos para coordinarlo.',
       };
   }
 }
