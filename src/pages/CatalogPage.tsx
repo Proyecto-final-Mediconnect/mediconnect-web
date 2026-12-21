@@ -1,5 +1,6 @@
 import { CatalogView } from '../features/catalog/components/CatalogView';
 import { PUBLIC_SHELL, PublicHeader } from '../shared/ui/PublicHeader';
+import { usePageTitle } from '../shared/hooks/usePageTitle';
 
 /**
  * Catálogo público (ENG-49), con el diseño del canvas.
@@ -14,6 +15,8 @@ import { PUBLIC_SHELL, PublicHeader } from '../shared/ui/PublicHeader';
  * comparte con la versión de adentro de la app.
  */
 export function CatalogPage() {
+  // ENG-303: la pestaña dice dónde está, no solo «MediConnect».
+  usePageTitle('Buscar profesionales');
   return (
     <div className="min-h-svh bg-surface">
       <PublicHeader />
@@ -23,8 +26,8 @@ export function CatalogPage() {
           Buscar profesionales
         </h1>
         <p className="mb-[26px] mt-3 max-w-[640px] text-[15px] leading-[1.65] text-muted">
-          Todos tienen la matrícula verificada. Filtrá por especialidad y por precio para
-          encontrar al que necesitás.
+          Todos tienen la matrícula verificada. Filtrá por especialidad y por precio para encontrar
+          al que necesitás.
         </p>
 
         <CatalogView basePath="/profesionales" />

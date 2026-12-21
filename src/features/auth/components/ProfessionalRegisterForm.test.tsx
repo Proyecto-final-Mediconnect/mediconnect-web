@@ -78,7 +78,8 @@ describe('ProfessionalRegisterForm', () => {
 
     await user.click(screen.getByRole('button', { name: /crear cuenta profesional/i }));
 
-    expect(await screen.findByText('El email no tiene un formato válido')).toBeInTheDocument();
+    // ENG-303: con el campo vacío pide el email, no habla de formato.
+    expect(await screen.findByText('Ingresá tu email')).toBeInTheDocument();
     expect(registerCalls(fetchSpy)).toHaveLength(0);
   });
 

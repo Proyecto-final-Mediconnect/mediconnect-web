@@ -233,8 +233,8 @@ function DayCard({
       }`}
     >
       <span className="block text-[10px] font-semibold uppercase tracking-[0.1em] opacity-70">
-        {WEEKDAY_NAMES[day.weekday].slice(0, 3)}
-        {isToday && <span aria-hidden="true"> ·</span>}
+        {/* ENG-303: hoy se marcaba solo con un punto; ahora lo dice. */}
+        {isToday ? 'Hoy' : WEEKDAY_NAMES[day.weekday].slice(0, 3)}
       </span>
       <span className="font-display mt-1 block text-[22px] leading-none tabular-nums sm:text-[26px]">
         {dayNumber}

@@ -5,6 +5,7 @@ import { useSession } from '../features/auth/hooks/useSession';
 import { ClinicalEntryForm } from '../features/clinical-records/components/ClinicalEntryForm';
 import { ClinicalRecord } from '../features/clinical-records/components/ClinicalRecord';
 import { CorrectEntryForm } from '../features/clinical-records/components/CorrectEntryForm';
+import { useClinicalRecord } from '../features/clinical-records/hooks/useClinicalRecord';
 import type { ClinicalEntry } from '../features/clinical-records/types/clinicalRecord';
 import { Button } from '../shared/ui/Button';
 import { Modal } from '../shared/ui/Modal';
@@ -49,6 +50,12 @@ export function PatientClinicalRecordPage() {
   // guarda la entrada entera y no su id porque el formulario arranca con el
   // contenido original cargado.
   const [corrigiendo, setCorrigiendo] = useState<ClinicalEntry | null>(null);
+  // ENG-303: sin turno con el paciente el backend responde 403. `ClinicalRecord`
+  // ya lo explica; el panel de documentos lo repetía y «Agregar entrada» seguía
+  // ofreciendo algo que el backend iba a rechazar. Es la misma query (react-query
+  // la comparte), así que no suma un request.
+  const record = useClinicalRecord(patientId ?? '');
+  const sinAcceso = (record.error as Partial<{ status: number }> | null)?.status === 403;
 
   if (!patientId) return <Navigate to="/mis-turnos" replace />;
 
@@ -67,15 +74,19 @@ export function PatientClinicalRecordPage() {
       barTitle="Historia clínica"
       greeting={nombre ?? undefined}
       action={
-        <Button type="button" onClick={() => setAltaAbierta(true)}>
-          Agregar entrada
-        </Button>
+        sinAcceso ? undefined : (
+          <Button type="button" onClick={() => setAltaAbierta(true)}>
+            Agregar entrada
+          </Button>
+        )
       }
     >
       {/* Lo que trajo el paciente (ENG-164), arriba y aparte de lo firmado. */}
-      <div className="mb-6 empty:hidden">
-        <PatientDocumentsPanel patientId={patientId} />
-      </div>
+      {!sinAcceso && (
+        <div className="mb-6 empty:hidden">
+          <PatientDocumentsPanel patientId={patientId} />
+        </div>
+      )}
 
       <ClinicalRecord
         patientId={patientId}

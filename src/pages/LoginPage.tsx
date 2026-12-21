@@ -3,8 +3,11 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { AuthLayout } from '../features/auth/components/AuthLayout';
 import { LoginForm } from '../features/auth/components/LoginForm';
 import { confirmacionDelRegistro } from '../features/auth/lib/signupConfirmation';
+import { usePageTitle } from '../shared/hooks/usePageTitle';
 
 export function LoginPage() {
+  // ENG-303: la pestaña dice dónde está, no solo «MediConnect».
+  usePageTitle('Ingresar');
   // Viene de dar de baja la cuenta (ENG-86): se confirma acá, ya sin sesión.
   const [params] = useSearchParams();
   const deBaja = params.get('baja') === '1';

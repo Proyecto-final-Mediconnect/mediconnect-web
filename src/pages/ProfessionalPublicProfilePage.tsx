@@ -4,6 +4,7 @@ import {
   isMissingProfileError,
   usePublicProfile,
 } from '../features/catalog/hooks/usePublicProfile';
+import { usePageTitle } from '../shared/hooks/usePageTitle';
 import { PUBLIC_SHELL, PublicHeader } from '../shared/ui/PublicHeader';
 
 /**
@@ -20,6 +21,10 @@ import { PUBLIC_SHELL, PublicHeader } from '../shared/ui/PublicHeader';
 export function ProfessionalPublicProfilePage() {
   const { professionalId = '' } = useParams<{ professionalId: string }>();
   const profile = usePublicProfile(professionalId);
+  // ENG-303: el nombre del profesional en la pestaña.
+  usePageTitle(
+    profile.data ? `${profile.data.firstName} ${profile.data.lastName}` : 'Perfil del profesional',
+  );
 
   return (
     <div className="min-h-svh bg-surface">

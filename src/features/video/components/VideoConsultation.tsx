@@ -135,15 +135,14 @@ export function VideoConsultation({ appointmentId }: VideoConsultationProps) {
 
   if (appointment && aviso?.kind === 'UNPAID') {
     return esPaciente ? (
-      <Aviso titulo="Pagá el turno para entrar a la consulta.">
+      // ENG-303: pagar es lo que hay que hacer, así que va como botón principal;
+      // antes era un link chico y el botón grande decía «Volver a mis turnos».
+      <Aviso
+        titulo="Pagá el turno para entrar a la consulta."
+        accion={{ to: `/turnos/${appointment.id}/pago`, label: 'Pagar el turno' }}
+      >
         La sala se abre cuando el pago está confirmado. Si ya pagaste, la confirmación puede demorar
-        unos segundos y vas a entrar solo.{' '}
-        <Link
-          to={`/turnos/${appointment.id}/pago`}
-          className="font-semibold text-brand-hover underline-offset-2 hover:underline"
-        >
-          Pagar el turno
-        </Link>
+        unos segundos y vas a entrar solo.
       </Aviso>
     ) : (
       <Aviso titulo="El paciente todavía no pagó este turno.">
@@ -251,17 +250,39 @@ export function VideoConsultation({ appointmentId }: VideoConsultationProps) {
 }
 
 /** Cartel de "acá no hay nada que hacer", con la salida a mano. */
-function Aviso({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+function Aviso({
+  titulo,
+  accion,
+  children,
+}: {
+  titulo: string;
+  /** Lo que hay que hacer, si hay algo: va como botón y «Volver» pasa a link. */
+  accion?: { to: string; label: string };
+  children: React.ReactNode;
+}) {
+  const boton =
+    'inline-flex items-center rounded-[9px] bg-brand-deep px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-night focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2';
   return (
     <div className="max-w-[620px] rounded-[14px] border border-line bg-white p-7">
       <h2 className="font-display text-[26px] leading-[1.2] text-brand-deep">{titulo}</h2>
       <p className="mt-2.5 text-sm leading-[1.7] text-muted">{children}</p>
-      <Link
-        to="/mis-turnos"
-        className="mt-6 inline-flex items-center rounded-[9px] bg-brand-deep px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-night focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
-      >
-        Volver a mis turnos
-      </Link>
+      <div className="mt-6 flex flex-wrap items-center gap-4">
+        {accion && (
+          <Link to={accion.to} className={boton}>
+            {accion.label}
+          </Link>
+        )}
+        <Link
+          to="/mis-turnos"
+          className={
+            accion
+              ? 'text-sm font-semibold text-brand-hover underline-offset-2 hover:underline'
+              : boton
+          }
+        >
+          Volver a mis turnos
+        </Link>
+      </div>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useMyAppointments } from '../features/appointments/hooks/useAppointments';
 import { BookingStepper } from '../features/appointments/components/BookingStepper';
@@ -31,6 +31,11 @@ export function PaymentPage() {
     () => resultado !== null && !!appointmentId && esPestanaDePago(appointmentId),
   );
 
+  // ENG-303: una reserva que venció (al entrar o mientras se esperaba el pago)
+  // ya no está en el paso 4 de nada.
+  const [terminado, setTerminado] = useState(false);
+  const alTerminar = useCallback(() => setTerminado(true), []);
+
   if (deOtraPestana && appointmentId && resultado) {
     return (
       <PaymentTabReturn
@@ -42,11 +47,12 @@ export function PaymentPage() {
   }
 
   const appointment = findAppointment(appointments.data ?? [], appointmentId);
+  const sinPaso = terminado || appointment?.status === 'LIBERADO';
 
   return (
     <DashboardLayout barTitle="Pagar la consulta">
       <div className="grid gap-5">
-        <BookingStepper actual={PASO_PAGO} />
+        {!sinPaso && <BookingStepper actual={PASO_PAGO} />}
 
         {appointments.isPending ? (
           <p role="status" aria-live="polite" className="text-sm text-muted">
@@ -59,7 +65,7 @@ export function PaymentPage() {
         ) : appointment && resultado ? (
           <PaymentReturn appointment={appointment} resultado={resultado} />
         ) : appointment ? (
-          <Checkout appointment={appointment} />
+          <Checkout appointment={appointment} onTerminado={alTerminar} />
         ) : (
           <p className="max-w-[520px] text-sm leading-[1.6] text-muted">
             No encontramos ese turno entre los tuyos. Puede que lo hayas cancelado o que el enlace

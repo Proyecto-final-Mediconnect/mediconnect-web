@@ -111,6 +111,8 @@ describe('AccessHistory', () => {
 
     await screen.findByText('Martín Olivares');
     await user.click(screen.getByRole('button', { name: 'Ver todos los accesos' }));
+    // ENG-303: en la primera página «Más recientes» no se muestra.
+    expect(screen.getByRole('button', { name: '← Más recientes' })).toHaveClass('invisible');
     await user.click(screen.getByRole('button', { name: 'Anteriores →' }));
 
     expect(await screen.findByText('Guardia — Hospital Privado')).toBeVisible();
@@ -119,6 +121,7 @@ describe('AccessHistory', () => {
       expect.anything(),
     );
     expect(screen.getByRole('button', { name: 'Anteriores →' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Anteriores →' })).toHaveClass('invisible');
 
     await user.click(screen.getByRole('button', { name: '← Más recientes' }));
     expect(await screen.findByText('Martín Olivares')).toBeVisible();
