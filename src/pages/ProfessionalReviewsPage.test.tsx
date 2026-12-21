@@ -138,7 +138,7 @@ describe('Mis reseñas (ENG-106)', () => {
 
     expect(await screen.findByText('Muy clara con las indicaciones.')).toBeInTheDocument();
     expect(screen.getByText('4,5')).toBeInTheDocument();
-    expect(screen.getByText(/2 reseñas publicadas · 1 sin responder/)).toBeInTheDocument();
+    expect(screen.getByText(/Promedio de tus 2 reseñas publicadas, desde que empezaste · 1 sin responder/)).toBeInTheDocument();
     expect(screen.getByText('Gracias por tomarte el tiempo.')).toBeInTheDocument();
   });
 

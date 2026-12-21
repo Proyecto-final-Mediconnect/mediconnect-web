@@ -23,7 +23,10 @@ describe('EarningsBreakdown (ENG-212)', () => {
   it('test_should_show_commission_mp_fee_and_net_given_credited_payment', () => {
     render(<EarningsBreakdown price={15000} currency="ARS" earnings={ACREDITADO} />);
 
-    expect(fila(/Comisión de MediConnect \(10 %, primera consulta\)/)).toHaveTextContent(/1\.500/);
+    // ENG-300: el porcentaje y el porqué, debajo del título.
+    const comision = fila(/10 % por ser la primera consulta de este paciente/);
+    expect(comision).toHaveTextContent('Comisión de MediConnect');
+    expect(comision).toHaveTextContent(/1\.500/);
     expect(fila(/Cargo de MercadoPago/)).toHaveTextContent(/980,55/);
     expect(fila(/^Te queda$/)).toHaveTextContent(/12\.519,45/);
     expect(screen.queryByText(/Saldo pendiente/)).toBeNull();

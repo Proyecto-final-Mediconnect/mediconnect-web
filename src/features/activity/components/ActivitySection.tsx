@@ -157,7 +157,8 @@ function Contenido({ datos }: { datos: ProfessionalStats }) {
               'Sin reseñas en este período'
             ) : (
               <>
-                {plural(resenas.cantidad, 'reseña')}
+                {/* ENG-300: aclara que es del período, no el de Mis reseñas. */}
+                {plural(resenas.cantidad, 'reseña')} en el período
                 {resenas.sinResponder > 0 && (
                   <>
                     {' · '}

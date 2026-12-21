@@ -18,7 +18,9 @@ export function EarningsBreakdown({
   earnings: AppointmentEarnings;
 }) {
   const plata = (monto: number) => formatMoney(monto, currency, 2);
-  const tipo = earnings.isFirstConsultation ? 'primera consulta' : 'consulta siguiente';
+  const tipo = earnings.isFirstConsultation
+    ? 'la primera consulta de este paciente'
+    : 'una consulta siguiente de este paciente';
 
   return (
     <section
@@ -33,7 +35,12 @@ export function EarningsBreakdown({
       </h3>
       <dl className="grid gap-2 tabular-nums">
         <Linea titulo="Precio de la consulta">{plata(price)}</Linea>
-        <Linea titulo={`Comisión de MediConnect (${earnings.commissionPercent} %, ${tipo})`}>
+        {/* ENG-300: el porcentaje y el porqué van en un renglón chico, debajo.
+            Todo en el título no se entendía y empujaba el importe a otra línea. */}
+        <Linea
+          titulo="Comisión de MediConnect"
+          detalle={`${earnings.commissionPercent} % por ser ${tipo}`}
+        >
           − {plata(earnings.commission)}
         </Linea>
         <Linea titulo="Cargo de MercadoPago">
@@ -57,11 +64,23 @@ export function EarningsBreakdown({
   );
 }
 
-function Linea({ titulo, children }: { titulo: string; children: React.ReactNode }) {
+function Linea({
+  titulo,
+  detalle,
+  children,
+}: {
+  titulo: string;
+  /** Una aclaración chica debajo del título, sin correr el importe. */
+  detalle?: string;
+  children: React.ReactNode;
+}) {
   return (
     <div className="flex items-baseline justify-between gap-3">
-      <dt className="text-muted">{titulo}</dt>
-      <dd className="text-right text-ink">{children}</dd>
+      <dt className="min-w-0 text-muted">
+        {titulo}
+        {detalle && <span className="block text-[12px] text-muted-soft">{detalle}</span>}
+      </dt>
+      <dd className="whitespace-nowrap text-right text-ink">{children}</dd>
     </div>
   );
 }

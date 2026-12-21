@@ -79,7 +79,13 @@ export function ProfessionalReviewsPage() {
                 <span className="grid gap-1">
                   <Stars value={rating.average} size={20} />
                   <span className="text-[13px] text-muted">
-                    {rating.count} {rating.count === 1 ? 'reseña publicada' : 'reseñas publicadas'}
+                    {/* ENG-300: el panel muestra el promedio del período elegido; este
+                        es el de siempre. Sin decirlo, parecían dos números en conflicto. */}
+                    Promedio de{' '}
+                    {rating.count === 1
+                      ? 'tu reseña publicada'
+                      : `tus ${rating.count} reseñas publicadas`}
+                    , desde que empezaste
                     {sinResponder > 0 &&
                       ` · ${sinResponder} sin responder${resenas.hasNextPage ? ' de las cargadas' : ''}`}
                   </span>
