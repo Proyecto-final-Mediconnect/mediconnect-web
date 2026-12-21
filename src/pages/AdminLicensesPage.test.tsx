@@ -278,8 +278,12 @@ describe('Matrículas', () => {
         }),
       );
 
-      expect(await screen.findByText(/Todavía no tenemos la cuenta de SISA/)).toBeInTheDocument();
+      expect(
+        await screen.findByText(/La consulta automática no está disponible/),
+      ).toBeInTheDocument();
       expect(screen.getByRole('button', { name: CONSULTAR })).toBeInTheDocument();
+      // ENG-304: sin texto interno del equipo.
+      expect(screen.queryByText(/cuenta de SISA/)).not.toBeInTheDocument();
     });
 
     it('test_should_not_offer_recheck_given_no_dni', async () => {
