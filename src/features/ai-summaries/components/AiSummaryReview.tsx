@@ -3,6 +3,7 @@ import { Button } from '../../../shared/ui/Button';
 import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog';
 import { EntryField } from '../../clinical-records/components/EntryField';
 import { useAiSummary, useAiSummaryActions } from '../hooks/useAiSummary';
+import { groupTurns } from '../lib/transcriptTurns';
 import {
   AI_SUMMARY_ERRORS,
   type AiSummary,
@@ -135,6 +136,7 @@ export function AiSummaryReview({
             consultationId={consultationId}
             draft={summary.draft}
             transcript={summary.transcript}
+            patientName={summary.patientName ?? null}
             onDone={done}
             onDirtyChange={onDirtyChange}
           />
@@ -211,12 +213,14 @@ function DraftForm({
   consultationId,
   draft,
   transcript,
+  patientName,
   onDone,
   onDirtyChange,
 }: {
   consultationId: string;
   draft: SummaryDraft;
   transcript: TranscriptSegment[] | null;
+  patientName: string | null;
   onDone?: (summary: AiSummary) => void;
   onDirtyChange?: (dirty: boolean) => void;
 }) {
@@ -320,7 +324,9 @@ function DraftForm({
         onChange={set('plan')}
       />
 
-      {transcript && transcript.length > 0 && <Transcript segments={transcript} />}
+      {transcript && transcript.length > 0 && (
+        <Transcript segments={transcript} patientName={patientName} />
+      )}
 
       {error && (
         <p
@@ -372,33 +378,57 @@ function DraftForm({
   );
 }
 
-const SPEAKER: Record<TranscriptSegment['speaker'], string> = {
-  PROFESIONAL: 'Vos',
-  PACIENTE: 'Paciente',
-};
-
 function mmss(seconds: number): string {
   const total = Math.max(0, Math.floor(seconds));
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
 }
 
-/** La transcripción, para chequear el borrador contra lo que se dijo. */
-function Transcript({ segments }: { segments: TranscriptSegment[] }) {
+/**
+ * La transcripción como conversación (ENG-270), para chequear el borrador contra
+ * lo que se dijo. La lee el profesional: lo suyo va a la derecha y sin nombre,
+ * como los mensajes propios en un chat; lo del paciente, a la izquierda y con su
+ * nombre. El nombre lo pone la app: a la IA le llegó seudonimizada.
+ */
+function Transcript({
+  segments,
+  patientName,
+}: {
+  segments: TranscriptSegment[];
+  patientName: string | null;
+}) {
+  const paciente = patientName?.trim() || 'Paciente';
   return (
     <details className="rounded-[10px] border border-line bg-white px-4 py-3">
       <summary className="cursor-pointer text-sm font-semibold text-brand-deep">
         Ver la transcripción
       </summary>
-      <ol className="mt-3 grid max-h-[360px] gap-2 overflow-y-auto text-[14px] leading-[1.6]">
-        {segments.map((segment, index) => (
-          <li key={index} className="grid grid-cols-[auto_1fr] gap-x-3">
-            <span className="font-mono text-[12px] text-muted">{mmss(segment.startSec)}</span>
-            <span>
-              <span className="font-semibold text-brand-deep">{SPEAKER[segment.speaker]}:</span>{' '}
-              {segment.text}
-            </span>
-          </li>
-        ))}
+      <ol className="mt-3 grid max-h-[360px] gap-3 overflow-y-auto pr-1 text-[14px] leading-[1.55]">
+        {groupTurns(segments).map((turn, index) => {
+          const propio = turn.speaker === 'PROFESIONAL';
+          return (
+            <li
+              key={index}
+              className={`grid max-w-[85%] gap-1 ${propio ? 'justify-self-end justify-items-end' : 'justify-self-start justify-items-start'}`}
+            >
+              {propio ? (
+                <span className="sr-only">Vos:</span>
+              ) : (
+                <span className="px-1 text-[12px] font-bold text-brand-deep">{paciente}</span>
+              )}
+              {turn.segments.map((segment, i) => (
+                <p
+                  key={i}
+                  className={`m-0 rounded-[14px] px-3 py-2 ${propio ? 'rounded-tr-[4px] bg-brand/15' : 'rounded-tl-[4px] bg-line-soft'}`}
+                >
+                  {segment.text}
+                  <span className="mt-0.5 block text-right text-[11px] text-muted">
+                    {mmss(segment.startSec)}
+                  </span>
+                </p>
+              ))}
+            </li>
+          );
+        })}
       </ol>
     </details>
   );

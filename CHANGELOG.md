@@ -12,6 +12,9 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Added
 
+- Resumen con IA: la transcripción se ve como conversación, con las frases del profesional a la
+  derecha y sin nombre, y las del paciente a la izquierda con su nombre (ENG-270). Si el backend
+  todavía no manda el nombre, dice "Paciente".
 - Cuenta de cobro: la tarjeta muestra el nombre del titular de la cuenta de MercadoPago
   vinculada y su email enmascarado, en vez del número de usuario, que el profesional no reconoce.
   Las cuentas vinculadas antes siguen mostrando el número hasta la próxima renovación del token.

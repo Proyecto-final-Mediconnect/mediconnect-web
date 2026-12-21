@@ -67,6 +67,11 @@ export interface AiSummary {
   canRetry: boolean;
   draft: SummaryDraft | null;
   transcript: TranscriptSegment[] | null;
+  /**
+   * El nombre del paciente, para mostrar la transcripción como conversación
+   * (ENG-270). Opcional: el backend anterior no lo manda.
+   */
+  patientName?: string | null;
   generatedAt: string | null;
   validatedAt: string | null;
   entryId: string | null;
