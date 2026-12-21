@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { AuthLayout } from '../features/auth/components/AuthLayout';
 import { ProfessionalRegisterForm } from '../features/auth/components/ProfessionalRegisterForm';
+import { usePageTitle } from '../shared/hooks/usePageTitle';
 
 /**
  * Alta de profesional.
@@ -18,6 +19,8 @@ import { ProfessionalRegisterForm } from '../features/auth/components/Profession
  * podía pensar que su perfil quedaba publicado al instante.
  */
 export function ProfessionalRegisterPage() {
+  // ENG-303: la pestaña dice dónde está, no solo «MediConnect».
+  usePageTitle('Registrarme como profesional');
   return (
     <AuthLayout
       eyebrow="Soy profesional"

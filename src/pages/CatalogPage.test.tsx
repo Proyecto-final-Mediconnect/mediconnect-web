@@ -186,6 +186,13 @@ describe('CatalogPage (ENG-49)', () => {
     expect(screen.getAllByText(/Las reservas son para cuentas de paciente/)[0]).toBeVisible();
   });
 
+  it('test_should_name_tab_given_catalog_page', async () => {
+    // ENG-303: la pestaña dice dónde está, no solo «MediConnect».
+    renderCatalog();
+    await screen.findByText('Nombre1 Apellido1');
+    expect(document.title).toBe('Buscar profesionales · MediConnect');
+  });
+
   it('pide 20 por página en la primera carga', async () => {
     renderCatalog();
     await screen.findByText('Nombre1 Apellido1');
