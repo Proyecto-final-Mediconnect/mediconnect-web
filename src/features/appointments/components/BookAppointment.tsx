@@ -434,6 +434,12 @@ function PanelRevision({
                 }.`}{' '}
             Un turno se puede reprogramar una sola vez.
           </p>
+        ) : booked ? (
+          // ENG-299: ya reservado, "lo pagás en el paso siguiente" no aplica.
+          <p className="rounded-[10px] border border-brand/30 bg-surface-teal px-4 py-3 text-[13px] leading-[1.6] text-brand-deep">
+            El turno quedó <strong className="font-bold">reservado sin pagar</strong>. Se confirma
+            cuando lo pagás con MercadoPago.
+          </p>
         ) : (
           <p className="rounded-[10px] border border-brand/30 bg-surface-teal px-4 py-3 text-[13px] leading-[1.6] text-brand-deep">
             El turno queda <strong className="font-bold">reservado sin pagar</strong>. Lo pagás en

@@ -113,7 +113,7 @@ export function SchedulePreview({ rules, blocks }: SchedulePreviewProps) {
                 </span>
               ) : day.slots.length === 0 ? (
                 <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-soft">
-                  Sin atención
+                  No atendés
                 </span>
               ) : null}
             </div>

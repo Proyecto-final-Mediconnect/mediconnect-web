@@ -41,6 +41,14 @@ const ESTADOS = {
  * Al vincular acepta los términos de cobro. Vuelve de MercadoPago a esta misma
  * pantalla con `?vinculacion=` y se muestra el resultado.
  */
+
+const FECHA_VINCULADA = new Intl.DateTimeFormat('es-AR', {
+  timeZone: 'America/Argentina/Buenos_Aires',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+});
+
 export function PaymentAccountCard() {
   const cuenta = useMyPaymentAccount();
   const vincular = useStartPaymentAccountLink();
@@ -232,7 +240,8 @@ function Detalle({ view }: { view: PaymentAccountView }) {
             </>
           )}
           {view.linkedAt && (
-            <>, vinculada el {new Date(view.linkedAt).toLocaleDateString('es-AR')}</>
+            // ENG-299: como el resto de Mis cobros, "14 de diciembre de 2026".
+            <>, vinculada el {FECHA_VINCULADA.format(new Date(view.linkedAt))}</>
           )}
           .{view.liveMode === false && ' Es una cuenta de prueba: los cobros no son reales.'}
         </p>

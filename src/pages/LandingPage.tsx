@@ -1,4 +1,6 @@
 import { Link } from 'react-router-dom';
+import { useSession } from '../features/auth/hooks/useSession';
+import { dashboardPathFor } from '../features/auth/types/session';
 import { Logo } from '../shared/ui/Logo';
 import { MediPassQr } from '../shared/ui/MediPassQr';
 import { PUBLIC_SHELL as SHELL, PublicHeader } from '../shared/ui/PublicHeader';
@@ -58,8 +60,7 @@ const PARA_PACIENTES = [
 const PARA_PROFESIONALES = [
   {
     titulo: 'Agenda que se maneja sola',
-    texto:
-      'Publicás tu disponibilidad y el sistema evita superposiciones y avisa a los pacientes.',
+    texto: 'Publicás tu disponibilidad y el sistema evita superposiciones y avisa a los pacientes.',
   },
   {
     titulo: 'Cobrás por adelantado',
@@ -185,6 +186,28 @@ const FOOTER_COLUMNS = [
   },
 ];
 
+/**
+ * Botón de registro de la landing. Con la sesión iniciada lleva al panel: antes
+ * el encabezado ya mostraba la sesión, pero el cuerpo seguía ofreciendo crear
+ * una cuenta (ENG-299).
+ */
+function CtaCuenta({
+  to,
+  className,
+  children,
+}: {
+  to: string;
+  className: string;
+  children: React.ReactNode;
+}) {
+  const { user } = useSession();
+  return (
+    <Link to={user ? dashboardPathFor(user.role) : to} className={className}>
+      {user ? 'Ir a mi panel' : children}
+    </Link>
+  );
+}
+
 /** Filete + número + eyebrow con el que abre cada sección. */
 function SectionLabel({ n, children, tone = 'light' }: SectionLabelProps) {
   const isDark = tone === 'dark';
@@ -195,9 +218,7 @@ function SectionLabel({ n, children, tone = 'light' }: SectionLabelProps) {
         isDark ? 'border-white/30' : 'border-brand-deep'
       }`}
     >
-      <span
-        className={`text-xs font-semibold ${isDark ? 'text-brand-bright' : 'text-brand'}`}
-      >
+      <span className={`text-xs font-semibold ${isDark ? 'text-brand-bright' : 'text-brand'}`}>
         {n}
       </span>
       <span
@@ -378,12 +399,12 @@ function ParaProfesionales() {
               pacientes entre consulta y consulta. Si te mudás de ciudad, tu cartera de pacientes se
               muda con vos.
             </p>
-            <Link
+            <CtaCuenta
               to="/registro/profesional"
               className="mt-[26px] inline-block rounded-[9px] bg-brand-deep px-[22px] py-[13px] text-sm font-bold text-white transition-colors hover:bg-night focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
             >
               Registrarme como profesional
-            </Link>
+            </CtaCuenta>
           </div>
 
           <div className="grid gap-px overflow-hidden rounded-[14px] border border-line bg-line sm:grid-cols-2">
@@ -403,7 +424,9 @@ function ParaProfesionales() {
 function MediPass() {
   return (
     <section id="medipass" className="scroll-mt-20 bg-night text-white">
-      <div className={`${SHELL} grid items-center gap-12 py-16 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16 lg:py-[92px]`}>
+      <div
+        className={`${SHELL} grid items-center gap-12 py-16 lg:grid-cols-[1.05fr_0.95fr] lg:gap-16 lg:py-[92px]`}
+      >
         <div>
           <SectionLabel n="03" tone="dark">
             MediPass
@@ -413,9 +436,9 @@ function MediPass() {
             Si te pasa algo lejos de casa, tu información llega antes que vos.
           </h2>
           <p className="mt-5 max-w-[520px] text-[17px] leading-[1.7] text-on-night text-pretty">
-            MediPass es tu pasaporte médico: un código que mostrás desde la app o la web. Un
-            médico de guardia lo escanea con su celular, sin instalar nada, y ve al instante tus
-            alergias, tu medicación y tus condiciones.
+            MediPass es tu pasaporte médico: un código que mostrás desde la app o la web. Un médico
+            de guardia lo escanea con su celular, sin instalar nada, y ve al instante tus alergias,
+            tu medicación y tus condiciones.
           </p>
 
           <ul className="mt-[30px] grid max-w-[520px] gap-3.5">
@@ -433,12 +456,12 @@ function MediPass() {
             ))}
           </ul>
 
-          <Link
+          <CtaCuenta
             to="/registro"
             className="mt-8 inline-block rounded-[9px] border border-white/[0.28] px-[22px] py-[13px] text-sm font-semibold text-white transition-colors hover:border-brand-bright focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-bright focus-visible:ring-offset-2 focus-visible:ring-offset-night"
           >
             Crear mi cuenta y mi MediPass
-          </Link>
+          </CtaCuenta>
         </div>
 
         <div className="flex justify-center">
@@ -485,7 +508,9 @@ function ComoFunciona() {
 function TusDatos() {
   return (
     <section className="border-t border-line bg-white">
-      <div className={`${SHELL} grid items-start gap-10 py-16 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16 lg:py-[92px]`}>
+      <div
+        className={`${SHELL} grid items-start gap-10 py-16 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16 lg:py-[92px]`}
+      >
         <div>
           <SectionLabel n="05">Tus datos son tuyos</SectionLabel>
           <h2 className="font-display mt-6 text-[30px] leading-[1.15] text-brand-deep lg:text-[38px]">
@@ -541,6 +566,7 @@ function Faq() {
 }
 
 function CierreCta() {
+  const { user } = useSession();
   return (
     <section className="bg-night text-white">
       <div
@@ -550,9 +576,11 @@ function CierreCta() {
           <h2 className="font-display max-w-[560px] text-[30px] leading-[1.15] text-white text-pretty lg:text-[38px]">
             Empezá hoy: buscá tu especialista y llevate tu historia clínica con vos.
           </h2>
-          <p className="mt-3 text-base text-on-night">
-            Crear la cuenta lleva dos minutos y no tiene costo.
-          </p>
+          {!user && (
+            <p className="mt-3 text-base text-on-night">
+              Crear la cuenta lleva dos minutos y no tiene costo.
+            </p>
+          )}
         </div>
 
         <div className="flex flex-wrap gap-3">
@@ -562,12 +590,12 @@ function CierreCta() {
           >
             Buscar profesionales
           </Link>
-          <Link
+          <CtaCuenta
             to="/registro"
             className="rounded-[10px] border border-white/[0.28] px-[26px] py-[15px] text-[15px] font-semibold text-white transition-colors hover:border-brand-bright focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-bright focus-visible:ring-offset-2 focus-visible:ring-offset-night"
           >
             Crear mi cuenta
-          </Link>
+          </CtaCuenta>
         </div>
       </div>
     </section>
@@ -575,6 +603,9 @@ function CierreCta() {
 }
 
 function SiteFooter() {
+  const { user } = useSession();
+  // Con sesión, registrarse o ingresar no tiene sentido (ENG-299).
+  const visible = (to: string) => !user || !(to.startsWith('/registro') || to === '/ingresar');
   return (
     <footer className="border-t border-white/[0.08] bg-abyss text-on-night-soft">
       <div className={`${SHELL} grid gap-10 pb-10 pt-[60px] lg:grid-cols-[1.4fr_1fr_1fr_1fr]`}>
@@ -591,17 +622,19 @@ function SiteFooter() {
             <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-footer-label">
               {col.titulo}
             </span>
-            {col.items.map((item) =>
-              item.to.startsWith('/#') ? (
-                <a key={item.label} href={item.to.slice(1)} className="hover:text-white">
-                  {item.label}
-                </a>
-              ) : (
-                <Link key={item.label} to={item.to} className="hover:text-white">
-                  {item.label}
-                </Link>
-              ),
-            )}
+            {col.items
+              .filter((item) => visible(item.to))
+              .map((item) =>
+                item.to.startsWith('/#') ? (
+                  <a key={item.label} href={item.to.slice(1)} className="hover:text-white">
+                    {item.label}
+                  </a>
+                ) : (
+                  <Link key={item.label} to={item.to} className="hover:text-white">
+                    {item.label}
+                  </Link>
+                ),
+              )}
           </div>
         ))}
       </div>
@@ -609,8 +642,8 @@ function SiteFooter() {
       <div
         className={`${SHELL} border-t border-white/[0.08] pb-10 pt-5 text-[11px] font-semibold tracking-[0.06em] text-footer-label`}
       >
-        © 2026 MEDICONNECT · MediConnect no reemplaza una urgencia médica. Ante una emergencia
-        llamá al 107.
+        © 2026 MEDICONNECT · MediConnect no reemplaza una urgencia médica. Ante una emergencia llamá
+        al 107.
       </div>
     </footer>
   );

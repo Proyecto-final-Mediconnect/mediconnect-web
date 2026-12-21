@@ -7,6 +7,18 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ### Fixed
 
+- Arreglos chicos antes de la demo (ENG-299):
+  - un link con un id inválido muestra un mensaje en español en vez de «Validation failed»;
+  - una dirección que no existe muestra una página que lo dice;
+  - con sesión, la landing ofrece «Ir a mi panel» en vez de crear una cuenta;
+  - después de reservar, el panel ya no dice «Lo pagás en el paso siguiente»;
+  - el registro de profesional y su pantalla de privacidad ya no usan textos de paciente;
+  - la agenda dice «No atendés» en el horario y en la vista previa;
+  - Actividad no repite cancelados ni ausencias;
+  - la fecha de vinculación de MercadoPago va con el mes en palabras.
+
+### Fixed
+
 - Videoconsulta: cuando el profesional finaliza, el paciente sale de la sala y pasa a la pantalla
   de cierre, en vez de quedar en el cartel en inglés de Daily.
 

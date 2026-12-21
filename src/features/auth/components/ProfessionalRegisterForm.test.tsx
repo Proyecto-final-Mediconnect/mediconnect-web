@@ -71,6 +71,15 @@ describe('ProfessionalRegisterForm', () => {
     expect(screen.getByRole('button', { name: /crear cuenta profesional/i })).toBeInTheDocument();
   });
 
+  it('test_should_not_mention_patient_health_data_given_professional_consent', () => {
+    // ENG-299: "mis datos de salud" es texto de paciente.
+    renderForm();
+    const casilla = screen.getByRole('checkbox');
+    const texto = casilla.closest('label')?.textContent ?? '';
+    expect(texto).not.toContain('mis datos de salud');
+    expect(texto).toContain('datos de salud de mis pacientes');
+  });
+
   it('no llama al backend con datos inválidos', async () => {
     const user = userEvent.setup();
     const fetchSpy = mockApi();

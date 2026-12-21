@@ -1,11 +1,12 @@
 import { NETWORK_ERROR_MESSAGE } from '../api/apiFetch';
+import { readableApiMessage } from '../api/apiError';
 import { API_BASE_URL } from '../api/baseUrl';
 
 export class ApiError extends Error {
   status: number;
 
   constructor(status: number, message: string) {
-    super(message);
+    super(readableApiMessage(message));
     this.status = status;
   }
 }

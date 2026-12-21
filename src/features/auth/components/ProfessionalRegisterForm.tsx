@@ -287,6 +287,7 @@ export function ProfessionalRegisterForm() {
       />
 
       <LegalConsentField
+        profesional
         checked={acceptedLegal}
         onChange={setAcceptedLegal}
         error={errors.acceptedLegal}
