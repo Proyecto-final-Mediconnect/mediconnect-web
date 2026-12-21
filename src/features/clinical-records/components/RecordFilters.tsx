@@ -1,5 +1,12 @@
 import { useState } from 'react';
-import { FILTROS_VACIOS, hayFiltros, type FiltrosHC } from '../lib/filtrarEntradas';
+import {
+  ATAJOS_FECHA,
+  FILTROS_VACIOS,
+  hayFiltros,
+  rangoInvertido,
+  type FiltrosHC,
+} from '../lib/filtrarEntradas';
+import { addDays, todayAR } from '../../../shared/lib/dates';
 import { ENTRY_TYPE_LABELS } from '../types/clinicalRecord';
 import { TONO_TIPO } from '../lib/entryTone';
 
@@ -44,6 +51,7 @@ export function RecordFilters({
   const set = <K extends keyof FiltrosHC>(key: K, value: FiltrosHC[K]) =>
     onChange({ ...filtros, [key]: value });
   const activo = hayFiltros(filtros);
+  const invertido = rangoInvertido(filtros);
   const extrasActivos =
     !!filtros.profesional || !!filtros.desde || !!filtros.hasta || filtros.soloCorrecciones;
   const contador = activo ? `${visibles} de ${total} registros` : `${total} registros`;
@@ -148,12 +156,39 @@ export function RecordFilters({
         )}
 
         <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-1">
+          <div
+            role="group"
+            aria-label="Atajos de fecha"
+            className="flex flex-wrap gap-1.5 sm:col-span-2 lg:col-span-1"
+          >
+            {ATAJOS_FECHA.map(({ label, dias }) => {
+              const desde = addDays(todayAR(), -dias);
+              const activo = filtros.desde === desde && !filtros.hasta;
+              return (
+                <button
+                  key={label}
+                  type="button"
+                  aria-pressed={activo}
+                  onClick={() => onChange({ ...filtros, desde, hasta: '' })}
+                  className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
+                    activo
+                      ? 'border-brand-deep bg-brand-deep text-white'
+                      : 'border-line-strong bg-white text-brand-deep hover:border-brand'
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
+          </div>
           <label className="grid gap-1.5">
             <span className={ROTULO}>Desde</span>
             <input
               type="date"
               value={filtros.desde}
               onChange={(e) => set('desde', e.target.value)}
+              aria-invalid={invertido || undefined}
+              aria-describedby={invertido ? 'hc-rango-error' : undefined}
               className={CAMPO}
             />
           </label>
@@ -163,9 +198,20 @@ export function RecordFilters({
               type="date"
               value={filtros.hasta}
               onChange={(e) => set('hasta', e.target.value)}
+              aria-invalid={invertido || undefined}
+              aria-describedby={invertido ? 'hc-rango-error' : undefined}
               className={CAMPO}
             />
           </label>
+          {invertido && (
+            <p
+              id="hc-rango-error"
+              role="alert"
+              className="text-sm font-semibold text-danger sm:col-span-2 lg:col-span-1"
+            >
+              La fecha «hasta» es anterior a «desde»: no se aplica.
+            </p>
+          )}
         </div>
 
         <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium text-ink">
