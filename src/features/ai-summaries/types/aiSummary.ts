@@ -70,6 +70,8 @@ export interface AiSummary {
   generatedAt: string | null;
   validatedAt: string | null;
   entryId: string | null;
+  /** El paciente de la consulta: lleva a su HC desde el resumen guardado (ENG-297). */
+  patientId?: string | null;
 }
 
 /** Lo que el profesional acepta: el borrador, con lo que haya corregido. */

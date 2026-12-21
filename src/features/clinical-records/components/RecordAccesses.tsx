@@ -1,7 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useMyClinicalRecordAccesses } from '../hooks/useClinicalRecord';
+import { agruparAccesos } from '../lib/agruparAccesos';
 import { AR_TIME_ZONE } from '../../../shared/lib/dates';
+
+const HORA = new Intl.DateTimeFormat('es-AR', {
+  timeZone: AR_TIME_ZONE,
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
 
 const CUANDO = new Intl.DateTimeFormat('es-AR', {
   timeZone: AR_TIME_ZONE,
@@ -17,7 +25,8 @@ const CUANDO = new Intl.DateTimeFormat('es-AR', {
 /**
  * Quién vio mi historia clínica (ENG-165): los profesionales que la abrieron,
  * del más reciente al más viejo. Sale de `audit_logs`, que registra cada
- * lectura y no se puede borrar ni editar (ENG-87).
+ * lectura y no se puede borrar ni editar (ENG-87). Las aperturas seguidas del
+ * mismo profesional se muestran juntas, con la cantidad (ENG-297).
  *
  * Colapsada por defecto: es para chequear de vez en cuando, no lo primero que
  * se busca al abrir la historia. Pide la lista recién al abrirla.
@@ -128,7 +137,7 @@ export function RecordAccesses() {
           ) : (
             <>
               <ul className="divide-y divide-line-soft" aria-busy={accesos.isFetching}>
-                {accesos.data.accesos.map((acceso) => (
+                {agruparAccesos(accesos.data.accesos).map((acceso) => (
                   <li key={acceso.id} className="flex items-center gap-3.5 px-5 py-3">
                     <span
                       aria-hidden="true"
@@ -148,12 +157,18 @@ export function RecordAccesses() {
                           .filter(Boolean)
                           .join(' · ') || 'Abrió tu historia clínica'}
                       </span>
+                      {acceso.veces > 1 && (
+                        <span className="block truncate text-[12px] text-muted">
+                          La abrió {acceso.veces} veces seguidas, desde las{' '}
+                          {HORA.format(new Date(acceso.desde))}
+                        </span>
+                      )}
                     </span>
                     <time
-                      dateTime={acceso.el}
+                      dateTime={acceso.hasta}
                       className="flex-none text-right text-[12px] tabular-nums text-muted-soft"
                     >
-                      {CUANDO.format(new Date(acceso.el))}
+                      {CUANDO.format(new Date(acceso.hasta))}
                     </time>
                   </li>
                 ))}

@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { Button } from '../../../shared/ui/Button';
 import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog';
 import { EntryField } from '../../clinical-records/components/EntryField';
@@ -112,7 +113,18 @@ export function AiSummaryReview({
       case 'ERROR':
         return <ErrorState summary={summary} manual={manual} />;
       case 'VALIDADO':
-        return <Estado mensaje="El resumen ya está guardado en la historia clínica." {...final} />;
+        return (
+          <Estado mensaje="El resumen ya está guardado en la historia clínica." {...final}>
+            {summary.patientId && (
+              <Link
+                to={`/pacientes/${summary.patientId}/historia-clinica`}
+                className="text-sm font-semibold text-brand-deep underline underline-offset-2 hover:text-night focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+              >
+                Ver la historia clínica
+              </Link>
+            )}
+          </Estado>
+        );
       case 'DESCARTADO':
         return (
           <Estado

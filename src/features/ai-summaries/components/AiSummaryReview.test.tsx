@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter } from 'react-router-dom';
 import { AiSummaryReview } from './AiSummaryReview';
 import { AI_SUMMARY_POLL_MS } from '../hooks/useAiSummary';
 import type { AiSummary } from '../types/aiSummary';
@@ -85,7 +86,9 @@ function renderReview(
   });
   render(
     <QueryClientProvider client={queryClient}>
-      <AiSummaryReview consultationId={CONSULTATION} {...props} />
+      <MemoryRouter>
+        <AiSummaryReview consultationId={CONSULTATION} {...props} />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
   return queryClient;
@@ -269,6 +272,17 @@ describe('AiSummaryReview (ENG-214)', () => {
 
     expect(await screen.findByText(/No encontramos la grabación/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Volver a intentar' })).not.toBeInTheDocument();
+  });
+
+  it('test_should_link_to_clinical_record_given_saved_summary', async () => {
+    mockApi(summary({ state: 'VALIDADO', draft: null, entryId: 'e-1', patientId: 'p-1' }));
+    renderReview();
+
+    // ENG-297: el resumen guardado lleva a la HC del paciente.
+    expect(await screen.findByRole('link', { name: 'Ver la historia clínica' })).toHaveAttribute(
+      'href',
+      '/pacientes/p-1/historia-clinica',
+    );
   });
 
   it('test_should_move_to_real_state_given_409_because_summary_was_accepted_elsewhere', async () => {
