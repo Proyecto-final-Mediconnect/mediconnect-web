@@ -135,11 +135,30 @@ describe('Panel del profesional', () => {
 
       const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
       await user.click(within(seccion).getByRole('button', { name: 'Mostrar 2 turnos más' }));
-      expect(within(panel).getAllByRole('listitem')).toHaveLength(8);
+      const filas = within(panel).getAllByRole('listitem');
+      expect(filas).toHaveLength(8);
+      // Ninguno se repite ni se pierde en el corte de los primeros seis.
+      expect(filas.map((f) => f.textContent?.slice(0, 5))).toEqual(horas);
       expect(within(seccion).getByRole('button', { name: 'Mostrar menos' })).toHaveAttribute(
         'aria-expanded',
         'true',
       );
+      // ENG-274: expandida, la lista se desplaza adentro del panel y no empuja
+      // el resto del inicio.
+      expect(panel).toHaveClass('overflow-y-auto');
+
+      await user.click(within(seccion).getByRole('button', { name: 'Mostrar menos' }));
+      expect(within(panel).getAllByRole('listitem')).toHaveLength(6);
+      expect(panel).not.toHaveClass('overflow-y-auto');
+    });
+
+    it('con pocos turnos no agrega scroll interno (ENG-274)', async () => {
+      conTurnos([turno('t-1', '2026-08-18', '09:00'), turno('t-2', '2026-08-18', '09:30')]);
+      renderWithRouter(<ProfessionalDashboardPage />);
+
+      const seccion = await screen.findByRole('region', { name: 'Próximos turnos' });
+      expect(within(seccion).getByRole('tabpanel')).not.toHaveClass('overflow-y-auto');
+      expect(within(seccion).queryByRole('button', { name: /^Mostrar/ })).toBeNull();
     });
 
     it('la consulta en curso va resaltada y con la sala abierta ofrece entrar', async () => {
