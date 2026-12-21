@@ -116,9 +116,28 @@ afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
   cleanup();
+  vi.unstubAllGlobals();
 });
 
 describe('ProfessionalEarningsPage (ENG-194)', () => {
+  it('en el celular muestra una tarjeta por cobro, sin la tabla (ENG-298)', async () => {
+    vi.stubGlobal(
+      'matchMedia',
+      (query: string) =>
+        ({
+          matches: query === '(max-width: 767px)',
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }) as unknown as MediaQueryList,
+    );
+    renderPage(() => json(COBROS));
+
+    expect(await screen.findByText('Julián Sosa', { selector: 'span' })).toBeVisible();
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    expect(screen.getAllByText('Neto').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Cargo de MercadoPago').length).toBeGreaterThan(0);
+  });
+
   it('muestra los totales del mes y los cobros por turno, con el reembolso parcial', async () => {
     renderPage(() => json(COBROS));
 
