@@ -4,7 +4,7 @@ import { useMediaQuery, WIDE_QUERY } from '../../../shared/hooks/useMediaQuery';
 import { SideDrawer } from '../../../shared/ui/SideDrawer';
 import { useNow } from '../../../shared/hooks/useNow';
 import { useSession } from '../../auth/hooks/useSession';
-import { canPay } from '../../payments/lib/checkout';
+import { canPay, paymentDeadlineOf } from '../../payments/lib/checkout';
 import { joinStateOf, timeUntilOpen } from '../../video/lib/joinWindow';
 import { useMyAppointments } from '../hooks/useAppointments';
 import {
@@ -310,12 +310,13 @@ function PrimaryAction({
     );
   }
   if (isPatient && canPay(appointment, now)) {
+    const payBy = paymentDeadlineOf(appointment, now);
     return (
       <Link
         to={`/turnos/${appointment.id}/pago`}
         className={`${base} ${onDark ? 'bg-brand text-ink-deep hover:bg-brand-bright' : 'bg-brand-deep text-white hover:bg-night'}`}
       >
-        Pagar
+        {payBy ? `Pagar antes de las ${payBy}` : 'Pagar'}
       </Link>
     );
   }

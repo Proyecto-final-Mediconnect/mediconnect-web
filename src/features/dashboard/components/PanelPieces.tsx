@@ -1,3 +1,4 @@
+import { paymentDeadlineOf } from '../../payments/lib/checkout';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { StatusChip } from '../../appointments/components/agenda/StatusChip';
@@ -70,6 +71,7 @@ export function NextAppointmentCard({
   const now = useNow();
   const joinState = joinStateOf(appointment, now);
   const sinPagar = canPay && appointment.status === 'RESERVADO_SIN_PAGAR';
+  const payBy = sinPagar ? paymentDeadlineOf(appointment, now) : null;
 
   return (
     <article className="rounded-[14px] border border-night bg-night p-7 text-white lg:p-8">
@@ -129,6 +131,12 @@ export function NextAppointmentCard({
           Ver el detalle
         </Link>
       </div>
+
+      {joinState.kind !== 'OPEN' && payBy && (
+        <p className="mt-4 text-sm font-semibold text-tag-warm">
+          Pagalo antes de las {payBy} o se libera el horario.
+        </p>
+      )}
 
       {/* Mismo criterio que "Mis turnos": el aviso solo aparece dentro de las 24
           horas. En un turno de la semana que viene, "se abre en 6 días" es ruido. */}
