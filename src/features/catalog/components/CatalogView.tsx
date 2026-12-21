@@ -4,7 +4,13 @@ import { CatalogSearchBox } from './CatalogSearchBox';
 import { ProfessionalsList } from './ProfessionalsList';
 import { useProfessionalsCatalog } from '../hooks/useProfessionalsCatalog';
 import { validatePriceRange } from '../lib/priceRange';
-import { EMPTY_FILTERS, hasAnyFilter, type CatalogFilters } from '../types/catalog';
+import {
+  CATALOG_ORDER_LABELS,
+  EMPTY_FILTERS,
+  hasAnyFilter,
+  type CatalogFilters,
+  type CatalogOrder,
+} from '../types/catalog';
 import { useDebouncedValue } from '../../../shared/hooks/useDebouncedValue';
 
 /**
@@ -63,6 +69,21 @@ export function CatalogView({ basePath }: CatalogViewProps) {
             value={filters.search}
             onChange={(search) => setFilters({ ...filters, search })}
           />
+
+          <label className="flex items-center justify-end gap-2 text-sm font-semibold text-muted">
+            Ordenar por
+            <select
+              value={filters.orden}
+              onChange={(e) => setFilters({ ...filters, orden: e.target.value as CatalogOrder })}
+              className="rounded-full border border-line-strong bg-white px-3.5 py-2 text-sm font-semibold text-brand-deep focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            >
+              {(Object.keys(CATALOG_ORDER_LABELS) as CatalogOrder[]).map((o) => (
+                <option key={o} value={o}>
+                  {CATALOG_ORDER_LABELS[o]}
+                </option>
+              ))}
+            </select>
+          </label>
 
           <ProfessionalsList
             basePath={basePath}

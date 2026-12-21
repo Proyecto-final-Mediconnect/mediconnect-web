@@ -92,6 +92,18 @@ export type CatalogFilters = {
    * (`search`, ENG-233) sobre el catálogo entero, sin mayúsculas ni tildes.
    */
   search: string;
+  /** Orden de la lista (ENG-294). No es un filtro: no recorta resultados. */
+  orden: CatalogOrder;
+};
+
+/** Los órdenes que acepta `GET /catalog/professionals?orden=` (ENG-294). */
+export type CatalogOrder = 'nombre' | 'precio-asc' | 'precio-desc' | 'calificacion';
+
+export const CATALOG_ORDER_LABELS: Record<CatalogOrder, string> = {
+  nombre: 'Nombre (A-Z)',
+  calificacion: 'Mejor calificados',
+  'precio-asc': 'Menor precio',
+  'precio-desc': 'Mayor precio',
 };
 
 export const EMPTY_FILTERS: CatalogFilters = {
@@ -99,6 +111,7 @@ export const EMPTY_FILTERS: CatalogFilters = {
   minPrice: '',
   maxPrice: '',
   search: '',
+  orden: 'nombre',
 };
 
 /** `true` si hay al menos un filtro puesto. */
