@@ -171,24 +171,45 @@ export function Checkout({
   const pagable = payabilityOf(appointment);
 
   if (pagable.kind !== 'PAYABLE') {
+    // ENG-295: una reserva vencida se puede volver a pedir con el mismo profesional.
+    const reservarDeNuevo =
+      appointment.status === 'LIBERADO' && appointment.professional
+        ? appointment.professional
+        : null;
     return (
       <div className="max-w-[620px] rounded-[14px] border border-line bg-white p-7">
         <h2 className="font-display text-[26px] leading-[1.2] text-brand-deep">
           {pagable.kind === 'ALREADY_PAID'
             ? 'Este turno ya está confirmado.'
-            : 'Este turno no se puede pagar.'}
+            : reservarDeNuevo
+              ? 'Tu reserva venció.'
+              : 'Este turno no se puede pagar.'}
         </h2>
         <p className="mt-2.5 text-sm leading-[1.6] text-muted">
           {pagable.kind === 'ALREADY_PAID'
             ? 'El pago ya se acreditó. No hace falta que hagas nada más.'
             : pagable.reason}
         </p>
-        <Link
-          to="/mis-turnos"
-          className="mt-6 inline-flex items-center rounded-[9px] bg-brand-deep px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-night focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
-        >
-          Volver a mis turnos
-        </Link>
+        <div className="mt-6 flex flex-wrap gap-3">
+          {reservarDeNuevo && (
+            <Link
+              to={`/profesionales/${reservarDeNuevo.id}/turnos`}
+              className="inline-flex items-center rounded-[9px] bg-brand-deep px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-night focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+            >
+              Reservar de nuevo con {reservarDeNuevo.firstName}
+            </Link>
+          )}
+          <Link
+            to="/mis-turnos"
+            className={
+              reservarDeNuevo
+                ? 'inline-flex items-center rounded-[9px] border border-line px-5 py-3 text-sm font-bold text-brand-deep transition-colors hover:bg-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2'
+                : 'inline-flex items-center rounded-[9px] bg-brand-deep px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-night focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2'
+            }
+          >
+            Volver a mis turnos
+          </Link>
+        </div>
       </div>
     );
   }

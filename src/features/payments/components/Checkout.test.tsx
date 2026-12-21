@@ -269,6 +269,27 @@ describe('Checkout (ENG-63)', () => {
   });
 });
 
+describe('Reserva vencida (ENG-295)', () => {
+  it('test_should_offer_rebooking_given_released_appointment', () => {
+    const t = turno({ status: 'LIBERADO' });
+    renderCheckout(t);
+
+    expect(screen.getByRole('heading', { name: /tu reserva venció/i })).toBeVisible();
+    expect(screen.getByText(/no se te cobró nada/i)).toBeVisible();
+    expect(
+      screen.getByRole('link', { name: `Reservar de nuevo con ${t.professional!.firstName}` }),
+    ).toHaveAttribute('href', `/profesionales/${t.professional!.id}/turnos`);
+    expect(screen.getByRole('link', { name: /volver a mis turnos/i })).toBeVisible();
+    expect(screen.queryByRole('button', { name: /pagar/i })).not.toBeInTheDocument();
+  });
+
+  it('un turno cancelado no ofrece reservar de nuevo', () => {
+    renderCheckout(turno({ status: 'CANCELADO' }));
+
+    expect(screen.queryByRole('link', { name: /reservar de nuevo/i })).not.toBeInTheDocument();
+  });
+});
+
 describe('Pagar con QR desde el celular (ENG-211)', () => {
   const QR = { name: /código qr para pagar/i };
   /** Reservado hace 14:57: a la retención le quedan 3 segundos. */
