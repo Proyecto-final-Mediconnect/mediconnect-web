@@ -188,9 +188,43 @@ describe('ScheduleBlocks con turnos tomados (ENG-206)', () => {
     await user.type(screen.getByLabelText('Fecha'), '2099-09-02');
     await user.selectOptions(screen.getByLabelText('Desde'), '16:00');
     await user.selectOptions(screen.getByLabelText('Hasta'), '14:00');
-    await user.click(screen.getByRole('button', { name: 'Agregar bloqueo' }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(/posterior a la de inicio/);
+    const boton = screen.getByRole('button', { name: 'Agregar bloqueo' });
+    expect(boton).toBeDisabled();
+    expect(boton).toHaveAccessibleDescription(/posterior a la de inicio/);
+    await user.click(boton);
     expect(posts).toHaveLength(0);
+  });
+});
+
+describe('Habilitación de "Agregar bloqueo" (ENG-272)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    cleanup();
+  });
+
+  it('test_should_stay_disabled_given_no_date', () => {
+    renderBlocks();
+    expect(screen.getByRole('button', { name: 'Agregar bloqueo' })).toBeDisabled();
+  });
+
+  it('test_should_enable_given_date_and_valid_range_without_reason', async () => {
+    const user = userEvent.setup();
+    renderBlocks();
+    const boton = screen.getByRole('button', { name: 'Agregar bloqueo' });
+
+    await user.type(screen.getByLabelText('Fecha'), '2099-09-02');
+    await user.selectOptions(screen.getByLabelText('Desde'), '09:00');
+    expect(boton).toBeDisabled();
+
+    await user.selectOptions(screen.getByLabelText('Hasta'), '12:00');
+    expect(boton).toBeEnabled();
+  });
+
+  it('test_should_enable_given_only_a_date_for_full_day', async () => {
+    const user = userEvent.setup();
+    renderBlocks();
+    await user.type(screen.getByLabelText('Fecha'), '2099-09-02');
+    expect(screen.getByRole('button', { name: 'Agregar bloqueo' })).toBeEnabled();
   });
 });
