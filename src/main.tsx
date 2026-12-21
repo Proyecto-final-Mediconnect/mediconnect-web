@@ -13,6 +13,7 @@ import { onLegalNotAccepted } from './shared/api/apiFetch';
 import { redirectOldDomain } from './shared/lib/redirectOldDomain';
 import { reloadOnStaleChunk } from './shared/lib/reloadOnStaleChunk';
 import { ErrorBoundary } from './shared/ui/ErrorBoundary';
+import { ScrollToTop } from './shared/ui/ScrollToTop';
 
 const queryClient = new QueryClient();
 
@@ -37,6 +38,7 @@ if (!redirectOldDomain()) {
       <ErrorBoundary>
         <QueryClientProvider client={queryClient}>
           <BrowserRouter>
+            <ScrollToTop />
             {/* El `Suspense` de las pantallas que se cargan aparte va por ruta (ver `App`). */}
             <App />
           </BrowserRouter>
