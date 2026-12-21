@@ -115,3 +115,12 @@ export function customRangeError(desde: string, hasta: string): string | null {
   if (dias > MAX_RANGE_DAYS) return `El período no puede pasar los ${MAX_RANGE_DAYS} días.`;
   return null;
 }
+
+/**
+ * Los meses desde el primero con turnos (ENG-303): en 12 meses, los meses antes
+ * de que arrancara la plataforma salían todos en 0. Si ninguno tiene, quedan todos.
+ */
+export function desdeElPrimerMesConTurnos<T extends { turnos: number }>(meses: T[]): T[] {
+  const primero = meses.findIndex((m) => m.turnos > 0);
+  return primero <= 0 ? meses : meses.slice(primero);
+}

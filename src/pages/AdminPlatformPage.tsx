@@ -7,6 +7,7 @@ import {
   barHeights,
   DEFAULT_ACTIVITY_PERIOD,
   formatRating,
+  desdeElPrimerMesConTurnos,
   monthLong,
   monthShort,
   plural,
@@ -194,7 +195,9 @@ function Metricas({ datos, recaudacion }: { datos: PlatformStats; recaudacion: s
           )}
         </section>
 
-        <section aria-label="Turnos por estado" className={TARJETA}>
+        {/* ENG-303: la tarjeta se estira a la altura de la de al lado; el pie va
+            al fondo para que no quede un hueco abajo. */}
+        <section aria-label="Turnos por estado" className={`${TARJETA} flex flex-col`}>
           <p className={ROTULO}>Turnos del período por estado</p>
           <dl className="mt-3 grid gap-2 text-sm">
             <Fila etiqueta="Completados" valor={turnos.completados} />
@@ -206,7 +209,7 @@ function Metricas({ datos, recaudacion }: { datos: PlatformStats; recaudacion: s
             <Fila etiqueta="El paciente no asistió" valor={turnos.noAsistio} />
             <Fila etiqueta="Liberados por falta de pago" valor={turnos.liberados} />
           </dl>
-          <p className="mt-4 text-xs text-muted">
+          <p className="mt-auto pt-4 text-xs text-muted">
             {plural(cobros.pagos, 'pago acreditado', 'pagos acreditados')} en el período.
           </p>
         </section>
@@ -263,13 +266,24 @@ function Fila({
 }
 
 /** Turnos por mes, con la parte completada resaltada. Divs, sin librería de gráficos. */
-function PorMes({ meses }: { meses: PlatformStats['turnos']['porMes'] }) {
+function PorMes({ meses: todos }: { meses: PlatformStats['turnos']['porMes'] }) {
+  // ENG-303: en 12 meses los primeros siete salían en 0 porque la plataforma
+  // todavía no existía. Se muestra desde el primer mes con turnos.
+  const meses = desdeElPrimerMesConTurnos(todos);
+  const recortados = todos.length - meses.length;
   const altos = barHeights(meses.map((m) => m.turnos));
   const max = Math.max(0, ...meses.map((m) => m.turnos));
   return (
     <div className={TARJETA}>
       <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <p className={ROTULO}>Turnos por mes</p>
+        <p className={ROTULO}>
+          Turnos por mes
+          {recortados > 0 && (
+            <span className="ml-2 normal-case tracking-normal">
+              · desde {monthLong(meses[0].mes)}, el primer mes con turnos
+            </span>
+          )}
+        </p>
         <p className="flex items-center gap-3 text-xs text-muted">
           <span className="flex items-center gap-1.5">
             <span aria-hidden="true" className="size-2.5 rounded-sm bg-brand" />
