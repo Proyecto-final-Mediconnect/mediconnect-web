@@ -102,6 +102,13 @@ describe('refundOutcome (ENG-65)', () => {
     expect(refundOutcome({ amount: 7500, status }, monto)).toMatchObject({ tone, title });
   });
 
+  it('test_should_say_transfer_given_rejected_refund_like_the_notices', () => {
+    // ENG-276: lo mismo que la campanita, el mail y la app.
+    expect(refundOutcome({ amount: 7500, status: 'RECHAZADO' }, monto)?.detail).toBe(
+      'MercadoPago no aceptó la devolución. Te la devolvemos por transferencia: te escribimos para coordinarlo.',
+    );
+  });
+
   it('test_should_say_available_now_given_partial_refund_to_account_money', () => {
     expect(
       refundOutcome(

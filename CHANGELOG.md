@@ -5,6 +5,11 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Changed
+
+- Después de cancelar, una devolución que MercadoPago rechazó dice que te la devolvemos por
+  transferencia y te escribimos, igual que la campanita, el mail y la app (ENG-276).
+
 ### Fixed
 
 - Videoconsulta: cuando el profesional finaliza, el paciente sale de la sala y pasa a la pantalla
