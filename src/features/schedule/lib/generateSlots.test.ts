@@ -159,6 +159,9 @@ describe('buildWeekPreview', () => {
     const days = buildWeekPreview(rules, [], WEEK_START);
 
     expect(countSlots(days)).toBe(27);
+    // ENG-301: desde el último día de la semana, solo cuentan los de ese día.
+    expect(countSlots(days, days[6]!.date)).toBe(days[6]!.slots.length);
+    expect(countSlots(days, days[0]!.date)).toBe(27);
     expect(days.filter((d) => d.slots.length > 0)).toHaveLength(3);
   });
 });

@@ -121,6 +121,13 @@ export function buildWeekPreview(
 }
 
 /** Total de turnos de una semana, para el resumen de la preview. */
-export function countSlots(days: PreviewDay[]): number {
-  return days.reduce((total, day) => total + day.slots.length, 0);
+/**
+ * Los turnos de la semana. Con `desde` (YYYY-MM-DD) solo cuenta los días desde
+ * esa fecha: en "Esta semana" los días que ya pasaron no se pueden reservar y
+ * sumarlos inflaba el número (ENG-301).
+ */
+export function countSlots(days: PreviewDay[], desde?: string): number {
+  return days
+    .filter((day) => !desde || day.date >= desde)
+    .reduce((total, day) => total + day.slots.length, 0);
 }

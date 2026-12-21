@@ -88,7 +88,7 @@ const PASOS = [
     n: '02',
     titulo: 'Reservás y pagás online',
     texto:
-      'Elegís el servicio, el día y la hora. Pagás con Mercado Pago y recibís la confirmación por email.',
+      'Elegís el servicio, el día y la hora. Pagás con MercadoPago y recibís la confirmación por email.',
   },
   {
     n: '03',

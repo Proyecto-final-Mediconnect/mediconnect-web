@@ -72,9 +72,10 @@ function preview() {
 
 beforeEach(() => {
   // La preview se ancla a "hoy": con el reloj real, el test pasaría o no según
-  // el día en que se corra. Miércoles 2 de septiembre de 2026, 12:00 local.
+  // el día en que se corra. Lunes 31 de agosto de 2026, 12:00 local: los
+  // martes de las reglas todavía no pasaron (ENG-301 no cuenta los pasados).
   vi.useFakeTimers({ shouldAdvanceTime: true });
-  vi.setSystemTime(new Date(2026, 8, 2, 12, 0, 0));
+  vi.setSystemTime(new Date(2026, 7, 31, 12, 0, 0));
 });
 
 afterEach(() => {

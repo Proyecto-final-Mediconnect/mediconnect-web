@@ -52,7 +52,9 @@ export function SchedulePreview({ rules, blocks }: SchedulePreviewProps) {
     [rules, blocks, weekStart],
   );
 
-  const total = countSlots(days);
+  // ENG-301: en la semana actual, los días que ya pasaron no suman.
+  const hoy = todayAR();
+  const total = countSlots(days, weekOffset === 0 ? hoy : undefined);
 
   return (
     <section
@@ -94,13 +96,19 @@ export function SchedulePreview({ rules, blocks }: SchedulePreviewProps) {
         <p className="mt-1 text-[13px] leading-[1.6] text-muted">
           {total === 0
             ? 'Con esta configuración no se genera ningún turno.'
-            : `${total} turno${total === 1 ? '' : 's'} en la semana del ${formatDate(weekStart)}.`}
+            : weekOffset === 0
+              ? `${total} turno${total === 1 ? '' : 's'} de hoy al domingo.`
+              : `${total} turno${total === 1 ? '' : 's'} en la semana del ${formatDate(weekStart)}.`}
         </p>
       </header>
 
       <ul className="divide-y divide-line-soft">
         {days.map((day) => (
-          <li key={day.date} className="px-5 py-3.5">
+          <li
+            key={day.date}
+            // Un día que ya pasó se ve apagado: sus turnos no se ofrecen (ENG-301).
+            className={`px-5 py-3.5 ${day.date < hoy ? 'opacity-45' : ''}`}
+          >
             <div className="flex items-baseline justify-between gap-3">
               <p className="text-[13px] font-bold text-brand-deep">
                 {WEEKDAY_NAMES[day.weekday]}{' '}
