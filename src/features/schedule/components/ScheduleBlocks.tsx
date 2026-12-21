@@ -1,11 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useCreateBlock, useDeleteBlock, usePreviewBlock } from '../hooks/useSchedule';
-import {
-  createBlockSchema,
-  type AffectedAppointment,
-  type CreateBlockPayload,
-  type ScheduleBlock,
-} from '../types/schedule';
+import type { AffectedAppointment, CreateBlockPayload, ScheduleBlock } from '../types/schedule';
+import { checkBlockForm } from '../lib/blockForm';
 import { BlockAppointmentsDialog } from './BlockAppointmentsDialog';
 import { TimeSelect } from '../../../shared/ui/TimeSelect';
 import { formatDate } from '../../appointments/lib/weeks';
@@ -43,6 +39,10 @@ export function ScheduleBlocks({ blocks }: ScheduleBlocksProps) {
   const createBlock = useCreateBlock();
   const deleteBlock = useDeleteBlock();
   const preview = usePreviewBlock();
+  // ENG-272: el botón se habilita solo con datos válidos, y dice por qué no.
+  const check = checkBlockForm(form, todayAR());
+  const tocado = Boolean(form.blockDate || form.startTime || form.endTime);
+  const ocupado = createBlock.isPending || preview.isPending;
 
   function crear(payload: CreateBlockPayload) {
     createBlock.mutate(payload, {
@@ -68,29 +68,16 @@ export function ScheduleBlocks({ blocks }: ScheduleBlocksProps) {
   function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError(null);
-
-    // Los inputs vacíos llegan como '' — el backend espera que las horas estén
-    // ausentes, no vacías, para interpretar "día completo".
-    const payload = {
-      blockDate: form.blockDate,
-      startTime: form.startTime || undefined,
-      endTime: form.endTime || undefined,
-      reason: form.reason.trim() || undefined,
-    };
-
-    const parsed = createBlockSchema.safeParse(payload);
-    if (!parsed.success) {
-      setError(parsed.error.issues[0].message);
-      return;
-    }
+    if (!check.ok) return;
+    const payload = check.payload;
     setNotice(null);
 
     // ENG-206: antes de bloquear se mira si el horario tiene turnos tomados. Si
     // los tiene, el profesional los ve y confirma; si no, se bloquea directo.
-    preview.mutate(parsed.data, {
+    preview.mutate(payload, {
       onSuccess: ({ affected }) => {
-        if (affected.length === 0) crear(parsed.data);
-        else setPending({ payload: parsed.data, affected });
+        if (affected.length === 0) crear(payload);
+        else setPending({ payload, affected });
       },
       onError: (err: Error) => setError(err.message),
     });
@@ -161,10 +148,17 @@ export function ScheduleBlocks({ blocks }: ScheduleBlocksProps) {
           />
         </label>
 
+        {tocado && !check.ok && (
+          <p id="block-hint" className="text-[12.5px] leading-[1.5] text-muted">
+            {check.message}
+          </p>
+        )}
+
         <button
           type="submit"
-          disabled={createBlock.isPending || preview.isPending}
-          className="rounded-[9px] border border-line-strong bg-white py-2.5 text-[13px] font-bold text-brand-deep transition-colors hover:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+          disabled={!check.ok || ocupado}
+          aria-describedby={tocado && !check.ok ? 'block-hint' : undefined}
+          className="rounded-[9px] bg-brand-deep py-2.5 text-[13px] font-bold text-white transition-colors hover:bg-night focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-line-strong disabled:text-muted"
         >
           {preview.isPending
             ? 'Revisando tus turnos…'
