@@ -89,6 +89,8 @@ export function AccessHistory() {
             </button>
           )}
 
+          {/* ENG-303: el botón que no aplica en esta página se oculta, no queda
+              deshabilitado a la vista. */}
           {verTodos && (pagina > 1 || history.data.hayMas) && (
             <nav
               aria-label="Páginas del historial"
@@ -98,7 +100,7 @@ export function AccessHistory() {
                 type="button"
                 onClick={() => setPagina((p) => p - 1)}
                 disabled={pagina === 1 || history.isFetching}
-                className="rounded-[9px] border border-line-strong bg-white px-4 py-2 text-[13px] font-bold text-brand-deep disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                className={`rounded-[9px] border border-line-strong bg-white px-4 py-2 text-[13px] font-bold text-brand-deep disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${pagina === 1 ? 'invisible' : ''}`}
               >
                 ← Más recientes
               </button>
@@ -107,7 +109,7 @@ export function AccessHistory() {
                 type="button"
                 onClick={() => setPagina((p) => p + 1)}
                 disabled={!history.data.hayMas || history.isFetching}
-                className="rounded-[9px] border border-line-strong bg-white px-4 py-2 text-[13px] font-bold text-brand-deep disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+                className={`rounded-[9px] border border-line-strong bg-white px-4 py-2 text-[13px] font-bold text-brand-deep disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${history.data.hayMas ? '' : 'invisible'}`}
               >
                 Anteriores →
               </button>
