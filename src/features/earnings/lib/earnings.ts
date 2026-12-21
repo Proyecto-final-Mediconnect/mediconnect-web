@@ -125,8 +125,12 @@ const AR_DATE = new Intl.DateTimeFormat('es-AR', {
 /** Cuándo se puede usar la plata del cobro (ENG-213). `null` si MercadoPago no lo informó. */
 export function releaseLabel(row: Pick<EarningRow, 'release' | 'releaseAt'>): string | null {
   if (row.release === 'LIBERADO') return 'Disponible';
-  if (row.release === 'A_LIBERAR' && row.releaseAt) {
-    return `Se libera el ${AR_DATE.format(new Date(row.releaseAt))}`;
+  // ENG-281: lo libera MercadoPago solo; el profesional no tiene que hacer nada.
+  // Sin fecha conocida no se presenta como disponible.
+  if (row.release === 'A_LIBERAR') {
+    return row.releaseAt
+      ? `MercadoPago lo libera el ${AR_DATE.format(new Date(row.releaseAt))}`
+      : 'Pendiente de liberación';
   }
   return null;
 }

@@ -5,6 +5,18 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Changed
+
+- Cobros: los mismos nombres en todas las pantallas. "Cobrado" es lo que pagó el paciente (la
+  columna "Monto" de Mis cobros pasa a llamarse así), "Neto profesional" lo que le queda al
+  profesional y "Cobrado menos reembolsos" el total de Plataforma, que antes decía "Cobrado neto"
+  (ENG-279).
+- Dinero pendiente: "A liberar" pasa a "Pendiente de liberación". Cada cobro dice cuándo lo
+  libera MercadoPago, y Mis cobros aclara que el profesional no tiene que hacer nada (ENG-281).
+- Comisiones: "Días hasta la baja del catálogo" pasa a "Plazo para saldar una deuda", con una
+  ayuda que explica que el profesional se suspende del catálogo pero su cuenta no se elimina.
+  En Deudas, "Dado de baja del catálogo" pasa a "Suspendido del catálogo" (ENG-278).
+
 ### Fixed
 
 - Videoconsulta: cuando el profesional finaliza, el paciente sale de la sala y pasa a la pantalla

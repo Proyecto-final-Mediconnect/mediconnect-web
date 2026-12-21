@@ -54,8 +54,11 @@ const CAMPOS: {
   },
   {
     clave: 'debtDelistDays',
-    label: 'Días hasta la baja del catálogo',
-    ayuda: 'Cuánto tiene un profesional para saldar una deuda antes de salir del catálogo.',
+    // ENG-278: "baja" sonaba a eliminar la cuenta. Es una suspensión: el
+    // profesional deja de aparecer en el catálogo hasta que salde.
+    label: 'Plazo para saldar una deuda',
+    ayuda:
+      'Días que tiene un profesional para saldar lo que debe. Si no lo salda, se lo suspende del catálogo: deja de aparecer en las búsquedas hasta que pague. Su cuenta no se elimina.',
     sufijo: 'días',
     alcance: 'nuevas',
   },
@@ -63,7 +66,7 @@ const CAMPOS: {
 
 const TEXTO_ALCANCE: Record<Alcance, string> = {
   nuevas:
-    'Las comisiones y el plazo de baja rigen para las reservas nuevas: los turnos ya reservados conservan su comisión y las deudas ya registradas, su plazo.',
+    'Las comisiones y el plazo para saldar deudas rigen para las reservas nuevas: los turnos ya reservados conservan su comisión y las deudas ya registradas, su plazo.',
   inmediato: 'El tope de recupero se aplica de inmediato, también a las deudas abiertas.',
 };
 

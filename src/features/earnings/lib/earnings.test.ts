@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  releaseLabel,
   currentMonth,
   earningChip,
   monthLabel,
@@ -59,6 +60,26 @@ describe('Mis cobros: otros períodos (ENG-194)', () => {
     );
     expect(periodRange('RANGO', { ...sin, desde: '2026-10-01', hasta: '2026-10-15' }, NOW)).toEqual(
       { from: '2026-10-01', to: '2026-10-15' },
+    );
+  });
+});
+
+describe('releaseLabel (ENG-281)', () => {
+  it('test_should_name_mercadopago_given_pending_release_with_date', () => {
+    expect(releaseLabel({ release: 'A_LIBERAR', releaseAt: '2026-11-25T15:00:00Z' })).toBe(
+      'MercadoPago lo libera el 25/11',
+    );
+  });
+
+  it('test_should_not_show_available_given_pending_release_without_date', () => {
+    expect(releaseLabel({ release: 'A_LIBERAR', releaseAt: null })).toBe(
+      'Pendiente de liberación',
+    );
+  });
+
+  it('test_should_say_disponible_given_released', () => {
+    expect(releaseLabel({ release: 'LIBERADO', releaseAt: '2026-11-25T15:00:00Z' })).toBe(
+      'Disponible',
     );
   });
 });

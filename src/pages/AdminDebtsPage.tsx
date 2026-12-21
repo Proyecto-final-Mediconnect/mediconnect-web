@@ -318,7 +318,7 @@ function Tabla({ deudas, onSaldar }: { deudas: AdminDebt[]; onSaldar: (d: AdminD
                   <td className="px-5 py-3">
                     {d.overdue ? (
                       <span className="rounded-full bg-danger/10 px-2.5 py-0.5 text-xs font-semibold text-danger">
-                        Dado de baja del catálogo
+                        Suspendido del catálogo
                       </span>
                     ) : (
                       <span className="rounded-full bg-tag-warm px-2.5 py-0.5 text-xs font-semibold text-tag-warm-ink">
