@@ -34,8 +34,9 @@ export function AdminDebtsPage() {
 
   return (
     <DashboardLayout
-      barTitle="Deudas"
-      greeting="Deudas de profesionales"
+      // ENG-303: el título va una vez (antes «Deudas» arriba y «Deudas de
+      // profesionales» abajo, con dos tipografías).
+      barTitle="Deudas de profesionales"
       subtitle="Lo que los profesionales le deben a MediConnect por reembolsos que la plataforma cubrió. Se descuenta solo de sus próximos cobros."
     >
       {/* `minmax(0,1fr)`: sin esto la columna crece al ancho mínimo de las tablas

@@ -155,8 +155,9 @@ export function AdminCommissionsPage() {
 
   return (
     <DashboardLayout
+      // ENG-303: sin `greeting`, el título va una vez y con la tipografía de
+      // las demás pantallas del admin (antes salía arriba y otra vez abajo).
       barTitle="Comisiones"
-      greeting="Comisiones"
       subtitle="Los porcentajes que cobra MediConnect y las reglas para recuperar deudas de los profesionales."
     >
       {settings.isPending ? (

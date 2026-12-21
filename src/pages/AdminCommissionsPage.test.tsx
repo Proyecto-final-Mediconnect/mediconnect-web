@@ -86,6 +86,14 @@ describe('Comisiones', () => {
     cleanup();
   });
 
+  it('test_should_show_title_once_given_commissions_page', async () => {
+    // ENG-303: el título salía arriba y otra vez en la página.
+    renderPage();
+
+    await screen.findByLabelText('Comisión de la primera consulta');
+    expect(screen.getAllByText('Comisiones', { selector: 'h1, h2' })).toHaveLength(1);
+  });
+
   it('carga los valores vigentes con su sufijo y aclara que aplica a reservas nuevas', async () => {
     renderPage();
 
