@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   downloadAdminEarningsXlsx,
   type AdminEarningsView,
@@ -14,7 +14,12 @@ import {
   type EarningsSort,
 } from '../features/admin/lib/earnings';
 import { PeriodPicker, type PeriodValue } from '../features/earnings/components/PeriodPicker';
-import { currentMonth, monthLabel, periodRange } from '../features/earnings/lib/earnings';
+import {
+  currentMonth,
+  monthLabel,
+  periodFromQuery,
+  periodRange,
+} from '../features/earnings/lib/earnings';
 import { formatMoney } from '../shared/lib/formatMoney';
 import { Button } from '../shared/ui/Button';
 import { matchesAll } from '../features/admin/lib/adminFilters';
@@ -51,12 +56,17 @@ const COLUMNAS: { key: EarningsColumn; label: string; numero: boolean }[] = [
  * (ENG-254), que no dependen del período.
  */
 export function AdminEarningsPage() {
-  const [periodo, setPeriodo] = useState<PeriodValue>(() => ({
-    tipo: 'MES',
-    mes: currentMonth(),
-    desde: '',
-    hasta: '',
-  }));
+  // ENG-301: desde Plataforma llega el período que se estaba mirando.
+  const [params] = useSearchParams();
+  const [periodo, setPeriodo] = useState<PeriodValue>(
+    () =>
+      periodFromQuery(params.get('desde'), params.get('hasta')) ?? {
+        tipo: 'MES',
+        mes: currentMonth(),
+        desde: '',
+        hasta: '',
+      },
+  );
   const [orden, setOrden] = useState<EarningsSort>(DEFAULT_SORT);
   const [excel, setExcel] = useState<{ cargando: boolean; error: string | null }>({
     cargando: false,
