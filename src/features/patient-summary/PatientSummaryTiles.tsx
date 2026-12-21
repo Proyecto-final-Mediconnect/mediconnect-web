@@ -3,7 +3,10 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { formatPrice } from '../appointments/lib/weeks';
 import { getMySummary, type PatientSummary } from './api';
-import { PERIOD_LABELS, periodRange, type SummaryPeriod } from './period';
+import { PERIOD_LABELS, periodLabel, periodRange, type SummaryPeriod } from './period';
+import { customRangeError } from '../activity/lib/activity';
+import { todayAR } from '../../shared/lib/dates';
+import { DateRangeDropdown } from '../../shared/ui/FilterDropdown';
 import { summaryPdf } from './summaryPdf';
 import { SESSION_QUERY_KEY } from '../auth/hooks/useSession';
 import { displayNameOf, type SessionUser } from '../auth/types/session';
@@ -18,7 +21,11 @@ import { nombreDeArchivo } from '../../shared/lib/pdf/hoja';
  */
 export function PatientSummaryTiles() {
   const [periodo, setPeriodo] = useState<SummaryPeriod>('30D');
-  const { from, to } = periodRange(periodo);
+  // ENG-280: "Elegir fechas…" con el calendario compartido. El tope de 366
+  // días del backend se controla antes de aplicar.
+  const [propio, setPropio] = useState({ from: '', to: '' });
+  const { from, to } = periodRange(periodo, undefined, propio);
+  const nombre = periodLabel(periodo, { from, to });
   const resumen = useQuery({
     queryKey: ['patient-summary', from, to] as const,
     queryFn: () => getMySummary(from, to),
@@ -44,30 +51,32 @@ export function PatientSummaryTiles() {
           Tu resumen
         </h2>
         <div className="flex flex-wrap items-center gap-2">
-          <div role="group" aria-label="Período" className="inline-flex gap-1">
-            {(Object.keys(PERIOD_LABELS) as SummaryPeriod[]).map((p) => (
-              <button
-                key={p}
-                type="button"
-                aria-pressed={periodo === p}
-                onClick={() => setPeriodo(p)}
-                className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
-                  periodo === p
-                    ? 'bg-brand-deep text-white'
-                    : 'border border-line bg-white text-muted hover:border-brand'
-                }`}
-              >
-                {PERIOD_LABELS[p]}
-              </button>
-            ))}
-          </div>
+          <DateRangeDropdown
+            label="Período"
+            value={periodo}
+            presets={(Object.keys(PERIOD_LABELS) as (keyof typeof PERIOD_LABELS)[]).map((p) => ({
+              value: p,
+              label: PERIOD_LABELS[p],
+            }))}
+            customValue="RANGO"
+            from={propio.from}
+            to={propio.to}
+            max={todayAR()}
+            defaultValue="30D"
+            validate={customRangeError}
+            onPreset={setPeriodo}
+            onRange={(desde, hasta) => {
+              setPropio({ from: desde, to: hasta });
+              setPeriodo('RANGO');
+            }}
+          />
           <ExportPdfButton
             onClick={() => {
               if (!datos) return;
               void pdf.descargar(() => ({
                 doc: summaryPdf({
                   datos,
-                  periodo: PERIOD_LABELS[periodo],
+                  periodo: nombre,
                   persona: usuario ? displayNameOf(usuario) : undefined,
                 }),
                 archivo: `${nombreDeArchivo('mi resumen', datos.from, 'a', datos.to)}.pdf`,
@@ -106,8 +115,8 @@ export function PatientSummaryTiles() {
         </div>
       ) : datos && sinActividad ? (
         <p className="rounded-[14px] border border-line bg-white p-4 text-sm text-muted">
-          Sin actividad en {PERIOD_LABELS[periodo].toLowerCase()}: no tuviste consultas, pagos ni
-          accesos a tu información.
+          Sin actividad en {periodo === 'RANGO' ? 'esas fechas' : nombre.toLowerCase()}: no tuviste
+          consultas, pagos ni accesos a tu información.
         </p>
       ) : datos ? (
         <div className="grid grid-cols-2 divide-line overflow-hidden rounded-[14px] border border-line bg-white lg:grid-cols-4 lg:divide-x">
