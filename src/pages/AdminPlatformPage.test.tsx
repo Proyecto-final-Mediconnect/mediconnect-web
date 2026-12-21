@@ -114,7 +114,7 @@ describe('Plataforma', () => {
     const usuarios = await screen.findByRole('group', { name: 'Usuarios' });
     expect(usuarios).toHaveTextContent('48');
     expect(usuarios).toHaveTextContent('40 pacientes y 8 profesionales · 6 nuevos en el período');
-    expect(screen.getByRole('group', { name: 'Cobrado neto' })).toHaveTextContent('285.000');
+    expect(screen.getByRole('group', { name: 'Cobrado menos reembolsos' })).toHaveTextContent('285.000');
     expect(screen.getByRole('group', { name: 'Reseñas' })).toHaveTextContent('4,6 ★');
 
     const meses = within(screen.getByRole('list', { name: 'Turnos por mes' })).getAllByRole(

@@ -134,7 +134,11 @@ describe('ProfessionalEarningsPage (ENG-194)', () => {
     // ENG-213: neto, comisión y costos, y cuánto falta liberar.
     expect(screen.getByText(/22\.680/)).toBeVisible();
     expect(screen.getByText(/MediConnect \$\s?2\.700/)).toBeVisible();
-    expect(screen.getByText(/15\.120.* a liberar/)).toBeVisible();
+    expect(screen.getByText(/15\.120.* pendiente de liberación/)).toBeVisible();
+    // ENG-281: queda claro que lo libera MercadoPago, no el profesional.
+    expect(screen.getByText(/MercadoPago libera el dinero pendiente solo/)).toHaveTextContent(
+      'No tenés que hacer nada',
+    );
     const fetches = vi.mocked(globalThis.fetch).mock.calls.map(([u]) => String(u));
     expect(fetches.some((u) => u.includes('from=2026-11-01&to=2026-11-30'))).toBe(true);
   });
@@ -147,7 +151,7 @@ describe('ProfessionalEarningsPage (ENG-194)', () => {
     expect(within(fila).getByText('10 %')).toBeVisible();
     expect(within(fila).getByText(/1\.080/)).toBeVisible();
     expect(within(fila).getByText(/15\.120/)).toBeVisible();
-    expect(within(fila).getByText(/Se libera el 25\/11/)).toBeVisible();
+    expect(within(fila).getByText(/MercadoPago lo libera el 25\/11/)).toBeVisible();
     const otra = screen.getByRole('cell', { name: 'Julián Sosa' }).closest('tr')!;
     expect(within(otra).getByText('Disponible')).toBeVisible();
     expect(screen.getByRole('columnheader', { name: 'Cargo de MercadoPago' })).toBeVisible();

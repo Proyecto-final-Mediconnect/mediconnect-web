@@ -35,7 +35,7 @@ const COLUMNAS: { key: EarningsColumn; label: string; numero: boolean }[] = [
   { key: 'comision', label: 'Comisión', numero: true },
   { key: 'costoMercadoPago', label: 'Cargo de MercadoPago', numero: true },
   { key: 'neto', label: 'Neto profesional', numero: true },
-  { key: 'aLiberar', label: 'A liberar', numero: true },
+  { key: 'aLiberar', label: 'Pendiente de liberación', numero: true },
   { key: 'saldoAdeudado', label: 'Saldo adeudado', numero: true },
 ];
 
@@ -48,8 +48,8 @@ const COLUMNAS: { key: EarningsColumn; label: string; numero: boolean }[] = [
  * todos del backend; acá solo se ordenan.
  *
  * Con el split no hay liquidaciones: el neto va directo a la cuenta de
- * MercadoPago del profesional. "A liberar" es lo que MercadoPago todavía
- * retiene; "Saldo adeudado", lo que el profesional le debe a MediConnect por
+ * MercadoPago del profesional. "Pendiente de liberación" es lo que MercadoPago
+ * todavía retiene y libera solo, sin que nadie haga nada; "Saldo adeudado", lo que el profesional le debe a MediConnect por
  * reembolsos que cubrió (ADR-019 §5).
  *
  * Al pie, las diferencias con MercadoPago que encontró la conciliación diaria
@@ -198,10 +198,10 @@ function Contenido({
             .join(' · ')}
         />
         <Total
-          etiqueta="Neto a profesionales"
+          etiqueta="Neto profesional"
           valor={monto(totals.neto)}
           detalle={`Cargo de MercadoPago ${monto(totals.costoMercadoPago)}${
-            totals.aLiberar > 0 ? ` · ${monto(totals.aLiberar)} a liberar` : ''
+            totals.aLiberar > 0 ? ` · ${monto(totals.aLiberar)} pendiente de liberación` : ''
           }`}
         />
         <Total

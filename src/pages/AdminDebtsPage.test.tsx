@@ -107,7 +107,7 @@ describe('Deudas', () => {
     const filas = within(tabla).getAllByRole('row').slice(1);
     expect(filas).toHaveLength(2);
     expect(filas[0]).toHaveTextContent('Bruno Díaz');
-    expect(filas[0]).toHaveTextContent('Dado de baja del catálogo');
+    expect(filas[0]).toHaveTextContent('Suspendido del catálogo');
     expect(filas[1]).toHaveTextContent('Ana García');
     expect(filas[1]).toHaveTextContent(/Vence el 31 de diciembre/);
     // Recuperado = monto − saldo.
