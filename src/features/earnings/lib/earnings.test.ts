@@ -65,21 +65,43 @@ describe('Mis cobros: otros períodos (ENG-194)', () => {
 });
 
 describe('releaseLabel (ENG-281)', () => {
+  const COBRO = { state: 'COBRADO' as const, net: 15120 };
+
   it('test_should_name_mercadopago_given_pending_release_with_date', () => {
-    expect(releaseLabel({ release: 'A_LIBERAR', releaseAt: '2026-11-25T15:00:00Z' })).toBe(
-      'MercadoPago lo libera el 25/11',
-    );
+    expect(
+      releaseLabel({ ...COBRO, release: 'A_LIBERAR', releaseAt: '2026-11-25T15:00:00Z' }),
+    ).toBe('MercadoPago lo libera el 25/11');
   });
 
   it('test_should_not_show_available_given_pending_release_without_date', () => {
-    expect(releaseLabel({ release: 'A_LIBERAR', releaseAt: null })).toBe(
+    expect(releaseLabel({ ...COBRO, release: 'A_LIBERAR', releaseAt: null })).toBe(
       'Pendiente de liberación',
     );
   });
 
   it('test_should_say_disponible_given_released', () => {
-    expect(releaseLabel({ release: 'LIBERADO', releaseAt: '2026-11-25T15:00:00Z' })).toBe(
+    expect(releaseLabel({ ...COBRO, release: 'LIBERADO', releaseAt: '2026-11-25T15:00:00Z' })).toBe(
       'Disponible',
     );
+  });
+
+  it.each([
+    ['REEMBOLSADO', 0],
+    ['CONTRACARGO', 0],
+  ] as const)('test_should_hide_release_given_%s', (state, net) => {
+    expect(
+      releaseLabel({ state, net, release: 'A_LIBERAR', releaseAt: '2027-01-01T15:00:00Z' }),
+    ).toBeNull();
+  });
+
+  it('test_should_keep_release_given_partial_refund_with_net_left', () => {
+    expect(
+      releaseLabel({
+        state: 'REEMBOLSO_PARCIAL',
+        net: 7560,
+        release: 'A_LIBERAR',
+        releaseAt: '2026-11-25T15:00:00Z',
+      }),
+    ).toBe('MercadoPago lo libera el 25/11');
   });
 });

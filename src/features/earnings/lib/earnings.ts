@@ -123,7 +123,12 @@ const AR_DATE = new Intl.DateTimeFormat('es-AR', {
 });
 
 /** Cuándo se puede usar la plata del cobro (ENG-213). `null` si MercadoPago no lo informó. */
-export function releaseLabel(row: Pick<EarningRow, 'release' | 'releaseAt'>): string | null {
+export function releaseLabel(
+  row: Pick<EarningRow, 'release' | 'releaseAt' | 'state' | 'net'>,
+): string | null {
+  // Un cobro devuelto entero o retenido por contracargo no deja nada para
+  // liberar: MercadoPago igual informa una fecha, pero mostrarla confunde.
+  if (row.state === 'REEMBOLSADO' || row.state === 'CONTRACARGO' || row.net <= 0) return null;
   if (row.release === 'LIBERADO') return 'Disponible';
   // ENG-281: lo libera MercadoPago solo; el profesional no tiene que hacer nada.
   // Sin fecha conocida no se presenta como disponible.
