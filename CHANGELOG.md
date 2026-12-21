@@ -5,6 +5,12 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Changed
+
+- Panel del profesional: con más de 6 próximos turnos, "Mostrar N turnos más" los muestra adentro
+  del panel con scroll propio, en vez de empujar la actividad y los pacientes hacia abajo. El día
+  queda fijo arriba mientras se baja y el turno más cercano sigue resaltado (ENG-274).
+
 ### Fixed
 
 - Videoconsulta: cuando el profesional finaliza, el paciente sale de la sala y pasa a la pantalla

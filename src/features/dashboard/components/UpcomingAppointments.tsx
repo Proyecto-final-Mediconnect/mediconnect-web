@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent } from 'react';
+import { useRef, useState, type KeyboardEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { DateBadge } from '../../appointments/components/agenda/DateBadge';
 import { StatusChip } from '../../appointments/components/agenda/StatusChip';
@@ -11,6 +11,13 @@ import type { UpcomingAgenda, UpcomingDay } from '../lib/dashboard';
 
 /** Cuántos turnos se muestran por pestaña antes de "Mostrar más". */
 export const UPCOMING_VISIBLE = 6;
+
+/**
+ * ENG-274: con todos los turnos a la vista, la lista crece adentro del panel con
+ * scroll propio en vez de empujar la actividad y los pacientes hacia abajo. La
+ * altura deja ver unos seis turnos, los mismos que antes de expandir.
+ */
+const SCROLL_EXPANDIDO = 'max-h-[min(460px,60vh)] overflow-y-auto overscroll-contain';
 
 type Tab = 'hoy' | 'manana' | 'semana';
 
@@ -168,6 +175,7 @@ export function UpcomingAppointments({
   const now = useNow();
   const [tab, setTab] = useState<Tab>(() => pestanaInicial(agenda));
   const [expandido, setExpandido] = useState(false);
+  const panel = useRef<HTMLDivElement>(null);
 
   const pestanas: { id: Tab; label: string; count: number }[] = [
     { id: 'hoy', label: 'Hoy', count: agenda.counts.today },
@@ -187,6 +195,13 @@ export function UpcomingAppointments({
   const elegir = (t: Tab) => {
     setTab(t);
     setExpandido(false);
+    panel.current?.scrollTo?.({ top: 0 });
+  };
+
+  const alternar = () => {
+    // Al volver a la lista corta, que arranque desde el primero.
+    if (expandido) panel.current?.scrollTo?.({ top: 0 });
+    setExpandido((v) => !v);
   };
 
   // Flechas entre pestañas, como pide el patrón de ARIA para un tablist.
@@ -246,11 +261,12 @@ export function UpcomingAppointments({
         </div>
 
         <div
+          ref={panel}
           id="panel-proximos"
           role="tabpanel"
           aria-labelledby={`tab-proximos-${tab}`}
           tabIndex={0}
-          className="focus:outline-none"
+          className={`focus:outline-none ${expandido && ocultos > 0 ? SCROLL_EXPANDIDO : ''}`}
         >
           {total === 0 ? (
             <div className="grid gap-1 px-4 py-4">
@@ -265,7 +281,7 @@ export function UpcomingAppointments({
             visibles.map((day) => (
               <div key={day.date}>
                 {tab === 'semana' && (
-                  <h3 className="border-b border-line-soft bg-surface px-4 py-1.5 text-xs font-bold uppercase tracking-[0.08em] text-muted">
+                  <h3 className="sticky top-0 z-[1] border-b border-line-soft bg-surface px-4 py-1.5 text-xs font-bold uppercase tracking-[0.08em] text-muted">
                     {day.label}
                   </h3>
                 )}
@@ -293,7 +309,7 @@ export function UpcomingAppointments({
               type="button"
               aria-expanded={expandido}
               aria-controls="panel-proximos"
-              onClick={() => setExpandido((v) => !v)}
+              onClick={alternar}
               className="font-semibold text-brand-hover hover:underline focus:outline-none focus-visible:underline"
             >
               {expandido
