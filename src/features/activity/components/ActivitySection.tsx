@@ -195,8 +195,7 @@ function Contenido({ datos }: { datos: ProfessionalStats }) {
             <Numero valor={pacientes.recurrentes} detalle="volvieron más de una vez" />
           </div>
           <dl className="mt-4 grid gap-2 border-t border-line-soft pt-4 text-sm">
-            <Fila etiqueta="Turnos cancelados" valor={turnos.cancelados} />
-            <Fila etiqueta="Turnos sin el paciente" valor={turnos.noAsistio} />
+            {/* ENG-299: cancelados y sin el paciente ya están en las tarjetas de arriba. */}
             <Fila etiqueta="Reservas sin pagar liberadas" valor={turnos.liberados} />
           </dl>
           {/* ENG-237 (ADR-018, caso 9): lo que le pasó al profesional, a la vista. */}

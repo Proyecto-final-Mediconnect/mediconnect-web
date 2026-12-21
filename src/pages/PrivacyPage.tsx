@@ -28,7 +28,7 @@ export function PrivacyPage() {
   return (
     <DashboardLayout barTitle="Privacidad y datos">
       <div className="grid max-w-[760px] gap-5">
-        <DescargarDatos />
+        <DescargarDatos esPaciente={esPaciente} />
         {esPaciente && <ExportarFhir />}
         <Rectificar rol={user?.role} />
         {esPaciente && <Recordatorios />}
@@ -75,14 +75,17 @@ const BOTON_SECUNDARIO =
   'justify-self-start rounded-full border border-line-strong bg-white px-5 py-2.5 text-[14px] font-semibold text-brand-deep disabled:cursor-wait disabled:opacity-60 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand';
 
 /** Acceso (art. 14). */
-function DescargarDatos() {
+function DescargarDatos({ esPaciente }: { esPaciente: boolean }) {
   const descargar = useDownloadMyData();
   return (
     <Tarjeta id="acceso" titulo="Descargar tus datos">
       <p className={TEXTO}>
-        Un archivo con todo lo que MediConnect guarda de vos: tu cuenta, tus turnos y pagos, tu
-        historia clínica completa, quién la leyó, tu MediPass, tus mensajes y tus reseñas. Está en
-        formato JSON, que se puede abrir con cualquier editor de texto o llevar a otro sistema.
+        {/* ENG-299: el profesional no tiene historia clínica ni MediPass propios. */}
+        {esPaciente
+          ? 'Un archivo con todo lo que MediConnect guarda de vos: tu cuenta, tus turnos y pagos, tu historia clínica completa, quién la leyó, tu MediPass, tus mensajes y tus reseñas.'
+          : 'Un archivo con todo lo que MediConnect guarda de vos: tu cuenta, tu perfil y tu agenda, tus turnos y cobros, las entradas de historia clínica que escribiste, tus mensajes y las reseñas que recibiste.'}{' '}
+        Está en formato JSON, que se puede abrir con cualquier editor de texto o llevar a otro
+        sistema.
       </p>
       <button
         type="button"

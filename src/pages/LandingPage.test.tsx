@@ -61,3 +61,36 @@ describe('Landing', () => {
     expect(container).toHaveTextContent('Sabés qué profesional la abrió y cuándo.');
   });
 });
+
+describe('Landing con la sesión iniciada (ENG-299)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    cleanup();
+    localStorage.clear();
+  });
+
+  it('test_should_offer_dashboard_given_logged_in_user_on_landing', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(() =>
+      Promise.resolve(
+        new Response(
+          JSON.stringify({
+            id: 'u-1',
+            email: 'julian@test.test',
+            role: 'PACIENTE',
+            firstName: 'Julián',
+            lastName: 'Sosa',
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      ),
+    );
+    const { container } = renderLanding();
+
+    expect((await screen.findAllByRole('link', { name: 'Ir a mi panel' })).length).toBe(3);
+    expect(screen.queryByRole('link', { name: /Crear mi cuenta/ })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('link', { name: 'Registrarme como profesional' }),
+    ).not.toBeInTheDocument();
+    expect(container).not.toHaveTextContent('Crear la cuenta lleva dos minutos');
+  });
+});

@@ -13,11 +13,14 @@ export function LegalConsentField({
   onChange,
   error,
   id = 'acceptedLegal',
+  profesional = false,
 }: {
   checked: boolean;
   onChange: (checked: boolean) => void;
   error?: string;
   id?: string;
+  /** ENG-299: el profesional no da consentimiento por "mis datos de salud". */
+  profesional?: boolean;
 }) {
   const errorId = `${id}-error`;
 
@@ -36,10 +39,22 @@ export function LegalConsentField({
         />
         <span>
           Leí y acepto los <Enlace to="/legales#terminos">términos y condiciones</Enlace>, la{' '}
-          <Enlace to="/legales#privacidad">política de privacidad</Enlace> y doy mi{' '}
-          <Enlace to="/legales#consentimiento">
-            consentimiento para el tratamiento de mis datos de salud
-          </Enlace>
+          <Enlace to="/legales#privacidad">política de privacidad</Enlace>
+          {profesional ? (
+            <>
+              {' '}
+              y me comprometo a tratar los datos de salud de mis pacientes según el{' '}
+              <Enlace to="/legales#consentimiento">consentimiento informado</Enlace>
+            </>
+          ) : (
+            <>
+              {' '}
+              y doy mi{' '}
+              <Enlace to="/legales#consentimiento">
+                consentimiento para el tratamiento de mis datos de salud
+              </Enlace>
+            </>
+          )}
           .
         </span>
       </label>

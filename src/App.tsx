@@ -1,5 +1,5 @@
 import { lazy } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Route, Routes } from 'react-router-dom';
 import { RequireAuth } from './features/auth/components/RequireAuth';
 import { AppointmentConfirmedPage } from './pages/AppointmentConfirmedPage';
 import { AppointmentDetailPage } from './pages/AppointmentDetailPage';
@@ -7,6 +7,7 @@ import { BookAppointmentPage } from './pages/BookAppointmentPage';
 import { CatalogPage } from './pages/CatalogPage';
 import { EmergencyViewPage } from './pages/EmergencyViewPage';
 import { MediPassPage } from './pages/MediPassPage';
+import { NotFoundPage } from './pages/NotFoundPage';
 import { PrivacyPage } from './pages/PrivacyPage';
 import { MessagesPage } from './pages/MessagesPage';
 import { LandingPage } from './pages/LandingPage';
@@ -438,7 +439,7 @@ function App() {
         />
       )}
 
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
 }

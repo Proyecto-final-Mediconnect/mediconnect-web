@@ -8,7 +8,19 @@
 export type ApiError = Error & { status: number };
 
 export function apiError(status: number, message: string): ApiError {
-  return Object.assign(new Error(message), { status });
+  return Object.assign(new Error(readableApiMessage(message)), { status });
+}
+
+/**
+ * ENG-299: un id mal formado en la URL llega como el mensaje en inglés del
+ * `ParseUUIDPipe` de Nest ("Validation failed (uuid is expected)"). No es algo
+ * que la persona pueda corregir salvo volviendo atrás, así que se dice eso.
+ */
+export const INVALID_LINK_MESSAGE =
+  'El link no es válido o está incompleto. Volvé atrás y entrá de nuevo desde la lista.';
+
+export function readableApiMessage(message: string): string {
+  return /^Validation failed \(uuid/i.test(message) ? INVALID_LINK_MESSAGE : message;
 }
 
 /** Un 4xx no se arregla reintentando (el 401 menos que ninguno). */
@@ -26,10 +38,7 @@ export function isUnauthorized(error: unknown): boolean {
  * Nest devuelve `message` como string o como array de strings (un ítem por
  * validación que falló); las dos formas se aplanan a un solo texto legible.
  */
-export async function toApiError(
-  response: Response,
-  fallback: string,
-): Promise<ApiError> {
+export async function toApiError(response: Response, fallback: string): Promise<ApiError> {
   const data = (await response.json().catch(() => null)) as {
     message?: string | string[];
   } | null;
