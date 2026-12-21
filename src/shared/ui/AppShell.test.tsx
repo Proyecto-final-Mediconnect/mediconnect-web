@@ -156,6 +156,48 @@ describe('AppShell', () => {
     expect(screen.getByText('VO')).toBeVisible();
   });
 
+  describe('en el celular, el menú es un cajón (ENG-291)', () => {
+    it('test_should_open_drawer_given_menu_button', async () => {
+      const user = userEvent.setup();
+      renderShell(PACIENTE);
+      await screen.findByText('Marina Sosa');
+      const boton = screen.getByRole('button', { name: 'Abrir el menú' });
+      expect(boton).toHaveAttribute('aria-expanded', 'false');
+      expect(boton).toHaveAttribute('aria-controls', 'menu-principal');
+
+      await user.click(boton);
+
+      expect(boton).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    it('test_should_close_drawer_given_escape_or_close_button', async () => {
+      const user = userEvent.setup();
+      renderShell(PACIENTE);
+      await screen.findByText('Marina Sosa');
+      const boton = screen.getByRole('button', { name: 'Abrir el menú' });
+
+      await user.click(boton);
+      await user.keyboard('{Escape}');
+      expect(boton).toHaveAttribute('aria-expanded', 'false');
+
+      await user.click(boton);
+      await user.click(screen.getByRole('button', { name: 'Cerrar el menú' }));
+      expect(boton).toHaveAttribute('aria-expanded', 'false');
+    });
+
+    it('test_should_close_drawer_given_a_section_is_chosen', async () => {
+      const user = userEvent.setup();
+      renderShell(PACIENTE);
+      await screen.findByText('Marina Sosa');
+      const boton = screen.getByRole('button', { name: 'Abrir el menú' });
+
+      await user.click(boton);
+      await user.click(screen.getByRole('link', { name: 'Mis turnos' }));
+
+      expect(boton).toHaveAttribute('aria-expanded', 'false');
+    });
+  });
+
   it('ofrece cerrar sesión', async () => {
     renderShell(PACIENTE);
     await screen.findByText('Marina Sosa');

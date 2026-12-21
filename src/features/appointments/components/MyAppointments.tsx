@@ -397,7 +397,9 @@ function UpcomingCard({
         selected={selected}
         onSelect={onSelect}
         label={`Ver el turno con ${name}`}
-        className="flex min-w-0 flex-1 items-center gap-4 rounded-[10px] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+        // En el celular (ENG-291) ocupa la primera línea entera: compartiéndola
+        // con el estado y las acciones, el nombre quedaba en "Ana …".
+        className="flex min-w-0 flex-1 items-center gap-4 rounded-[10px] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand max-sm:basis-full"
       >
         <DateBadge date={appointment.date} />
         <span className="min-w-0">
@@ -441,11 +443,16 @@ function HistoryRow({ appointment, userId, wide, selectedId, onSelect }: ListIte
       selected={selected}
       onSelect={onSelect}
       label={`Ver el turno con ${name}`}
-      className={`flex items-center gap-4 px-4 py-3 transition-colors focus:outline-none focus-visible:bg-surface ${
+      // En el celular (ENG-291) el estado baja abajo del nombre: en una sola
+      // fila de 350 px al nombre le quedaban 90 px y el importe ocupaba 4
+      // renglones.
+      className={`grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 px-4 py-3 transition-colors focus:outline-none focus-visible:bg-surface sm:flex sm:gap-4 ${
         selected ? 'bg-surface-teal' : 'hover:bg-surface'
       }`}
     >
-      <DateBadge date={appointment.date} muted={muted} />
+      <span className="row-span-2">
+        <DateBadge date={appointment.date} muted={muted} />
+      </span>
       <span className="min-w-0 flex-1">
         <span
           className={`block truncate text-[15px] font-semibold ${muted ? 'text-muted' : 'text-brand-deep'}`}
@@ -464,8 +471,10 @@ function HistoryRow({ appointment, userId, wide, selectedId, onSelect }: ListIte
           )}
         </span>
       </span>
-      <StatusChip status={appointment.status} />
-      <span aria-hidden="true" className="text-muted-soft">
+      <span className="col-start-2 row-start-2 justify-self-start">
+        <StatusChip status={appointment.status} />
+      </span>
+      <span aria-hidden="true" className="col-start-3 row-span-2 row-start-1 text-muted-soft">
         ›
       </span>
     </OpenLink>

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { useMyAppointments } from '../../features/appointments/hooks/useAppointments';
 import { useLogout, useSession } from '../../features/auth/hooks/useSession';
@@ -53,9 +53,13 @@ import {
  * si no a la próxima, cuya sala de espera dice cuánto falta. Sin ningún turno por
  * delante queda apagada, en vez de llevar a ningún lado.
  *
- * En pantalla chica la barra lateral pasa a ser una fila de pestañas arriba del
- * contenido: apilar seis ítems a lo alto empujaría la pantalla entera fuera de
- * vista.
+ * **En el celular (ENG-291) la barra lateral es un cajón.** Antes pasaba a ser
+ * un bloque arriba del contenido con el logo, una fila de pestañas que se movía
+ * de costado, el usuario y "Cerrar sesión": 270 px —casi media pantalla— antes
+ * de lo que la persona vino a ver. Ahora la barra de arriba es una sola línea
+ * (botón de menú, título y avisos) y el menú se abre encima, con el mismo
+ * contenido que en la computadora. Se cierra al elegir una sección, con Escape,
+ * con la ✕ o tocando afuera.
  *
  * **En pantalla ancha la barra vive plegada** —72 px, solo el corazón del logo y
  * los iconos— y se abre sola al pasarle el mouse por encima. Recupera unos 160 px
@@ -213,7 +217,7 @@ function IconSalir() {
  * para leer, y una columna de texto muy larga cansa. Estas son para operar —
  * grillas de tarjetas, tablas, calendarios— y ahí el ancho se aprovecha.
  */
-const CONTENIDO = 'mx-auto w-full max-w-[1440px] px-6 lg:px-9';
+const CONTENIDO = 'mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-9';
 
 type AppShellProps = {
   /** Título de la barra superior. */
@@ -230,6 +234,17 @@ export function AppShell({ title, displayTitle = false, children }: AppShellProp
   /** Cerrar sesión pide confirmación: es un click de un solo paso que corta el
    *  trabajo en curso, y en un turno o una consulta abierta eso duele. */
   const [confirmandoSalida, setConfirmandoSalida] = useState(false);
+  /** El cajón del menú en el celular. En la computadora no se usa. */
+  const [menuAbierto, setMenuAbierto] = useState(false);
+
+  useEffect(() => {
+    if (!menuAbierto) return;
+    const alTeclear = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuAbierto(false);
+    };
+    document.addEventListener('keydown', alTeclear);
+    return () => document.removeEventListener('keydown', alTeclear);
+  }, [menuAbierto]);
 
   /** Los turnos se piden recién cuando la sesión resolvió (`user` no nulo). El
    *  administrador no tiene turnos: no se le piden. */
@@ -263,7 +278,20 @@ export function AppShell({ title, displayTitle = false, children }: AppShellProp
     <div className="min-h-svh bg-surface lg:grid lg:grid-cols-[auto_minmax(0,1fr)]">
       {/* `group` para que los hijos reaccionen al hover de la barra entera, y no
           cada uno al suyo. */}
-      <aside className="group/rail bg-night px-4 py-6 transition-[width] duration-200 ease-out motion-reduce:transition-none lg:sticky lg:top-0 lg:grid lg:h-svh lg:w-[72px] lg:grid-rows-[auto_auto_1fr] lg:gap-6 lg:overflow-hidden lg:px-3 lg:hover:w-[268px] lg:focus-within:w-[268px]">
+      {/* Fondo del cajón en el celular: tocar afuera lo cierra. */}
+      {menuAbierto && (
+        <div
+          aria-hidden="true"
+          onClick={() => setMenuAbierto(false)}
+          className="fixed inset-0 z-40 bg-night/50 lg:hidden"
+        />
+      )}
+      <aside
+        id="menu-principal"
+        className={`group/rail bg-night px-4 py-6 transition-[width] duration-200 ease-out motion-reduce:transition-none max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-50 max-lg:w-[min(300px,85vw)] max-lg:flex-col max-lg:overflow-y-auto ${
+          menuAbierto ? 'max-lg:flex' : 'max-lg:hidden'
+        } lg:sticky lg:top-0 lg:grid lg:h-svh lg:w-[72px] lg:grid-rows-[auto_auto_1fr] lg:gap-6 lg:overflow-hidden lg:px-3 lg:hover:w-[268px] lg:focus-within:w-[268px]`}
+      >
         {/* Plegada, el isotipo se centra en la columna igual que los iconos; al
             abrirse, el lockup se alinea a la izquierda con el resto. */}
         <Link
@@ -285,15 +313,39 @@ export function AppShell({ title, displayTitle = false, children }: AppShellProp
             className="h-[23px] max-w-none lg:hidden lg:group-hover/rail:block lg:group-focus-within/rail:block"
           />
         </Link>
+        <button
+          type="button"
+          onClick={() => setMenuAbierto(false)}
+          aria-label="Cerrar el menú"
+          className="absolute right-3 top-4 flex h-10 w-10 items-center justify-center rounded-lg text-on-night hover:bg-white/5 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-bright lg:hidden"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+            aria-hidden="true"
+            className="h-5 w-5"
+          >
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
+        </button>
 
-        <nav className="mt-6 flex gap-1 overflow-x-auto lg:mt-0 lg:grid lg:content-start lg:gap-4 lg:overflow-visible">
+        {/* Elegir una sección cierra el cajón del celular. */}
+        <nav
+          onClick={(e) => {
+            if ((e.target as HTMLElement).closest('a')) setMenuAbierto(false);
+          }}
+          className="mt-6 grid content-start gap-4 lg:mt-0"
+        >
           {grupos.map((grupo, i) => (
             <div
               key={i}
-              className={`flex gap-1 lg:grid lg:gap-[3px] ${
+              className={`grid gap-[3px] ${
                 // El filete separa los dos bloques y se ve igual plegada, que es
                 // lo que un rótulo de sección no lograría.
-                i > 0 ? 'lg:border-t lg:border-white/10 lg:pt-4' : ''
+                i > 0 ? 'border-t border-white/10 pt-4' : ''
               }`}
             >
               {grupo.map((item) => (
@@ -327,7 +379,7 @@ export function AppShell({ title, displayTitle = false, children }: AppShellProp
         {/* `self-end` sobre la tercera fila, que es la que se lleva el espacio
             sobrante: la sesión y el botón de salir quedan al pie de la barra y no
             pegados al último ítem del menú. */}
-        <div className="mt-6 grid gap-3.5 border-t border-white/10 pt-4 lg:mt-0 lg:self-end lg:pt-[18px]">
+        <div className="mt-6 grid gap-3.5 border-t border-white/10 pt-4 max-lg:mt-auto lg:mt-0 lg:self-end lg:pt-[18px]">
           <div className="flex items-center gap-2.5 px-1.5 lg:justify-center lg:gap-0 lg:px-0 lg:group-hover/rail:justify-start lg:group-hover/rail:gap-2.5 lg:group-hover/rail:px-[9px] lg:group-focus-within/rail:justify-start lg:group-focus-within/rail:gap-2.5 lg:group-focus-within/rail:px-[9px]">
             {/* Las iniciales son el ancla de la fila plegada: ocupan lo mismo que
                 un icono y ya identifican a quién tiene la sesión abierta. */}
@@ -359,17 +411,39 @@ export function AppShell({ title, displayTitle = false, children }: AppShellProp
       </aside>
 
       <div className="min-w-0">
-        <div className="sticky top-0 z-30 flex h-[66px] items-center border-b border-line bg-white">
+        <div className="sticky top-0 z-30 flex h-14 items-center border-b border-line bg-white lg:h-[66px]">
           {/* El título usa el MISMO contenedor que el contenido: si la barra
               arrancara en el borde y el contenido fuera centrado, en un monitor
               ancho el título quedaría a medio metro de la pantalla que titula. */}
-          <div className={`${CONTENIDO} flex items-center justify-between gap-4`}>
+          <div className={`${CONTENIDO} flex items-center justify-between gap-3 lg:gap-4`}>
+            {/* En el celular, el botón del menú abre el cajón; en la computadora
+                la barra lateral siempre está. */}
+            <button
+              type="button"
+              onClick={() => setMenuAbierto(true)}
+              aria-label="Abrir el menú"
+              aria-expanded={menuAbierto}
+              aria-controls="menu-principal"
+              className="-ml-2 flex h-10 w-10 flex-none items-center justify-center rounded-lg text-brand-deep hover:bg-surface-teal focus:outline-none focus-visible:ring-2 focus-visible:ring-brand lg:hidden"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2}
+                strokeLinecap="round"
+                aria-hidden="true"
+                className="h-5 w-5"
+              >
+                <path d="M4 7h16M4 12h16M4 17h16" />
+              </svg>
+            </button>
             <h1
-              className={
+              className={`min-w-0 flex-1 truncate ${
                 displayTitle
-                  ? 'font-display text-[26px] font-semibold leading-none text-brand-deep'
-                  : 'text-[22px] font-bold text-brand-deep'
-              }
+                  ? 'font-display text-[22px] font-semibold leading-none text-brand-deep lg:text-[26px]'
+                  : 'text-lg font-bold text-brand-deep lg:text-[22px]'
+              }`}
             >
               {title}
             </h1>
@@ -380,7 +454,7 @@ export function AppShell({ title, displayTitle = false, children }: AppShellProp
           </div>
         </div>
 
-        <main className="pb-[72px] pt-8">
+        <main className="pb-[72px] pt-6 lg:pt-8">
           <div className={CONTENIDO}>{children}</div>
         </main>
       </div>
