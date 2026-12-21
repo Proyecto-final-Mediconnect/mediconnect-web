@@ -45,6 +45,9 @@ export function CatalogView({ basePath }: CatalogViewProps) {
   }
 
   const catalog = useProfessionalsCatalog(appliedFilters);
+  // También cuenta como "buscando" la espera del debounce: si no, los 300 ms
+  // entre la última tecla y el pedido se ven como una lista que no reacciona.
+  const esperandoDebounce = filters !== debouncedFilters;
 
   return (
     <>
@@ -69,7 +72,7 @@ export function CatalogView({ basePath }: CatalogViewProps) {
             professionals={catalog.professionals}
             total={catalog.total}
             isLoading={catalog.isLoading}
-            isFiltering={catalog.isFiltering}
+            isFiltering={catalog.isFiltering || esperandoDebounce}
             isError={catalog.isError}
             errorMessage={catalog.error?.message}
             onRetry={() => void catalog.refetch()}
