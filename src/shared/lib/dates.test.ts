@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { addDays, mondayOf, todayAR, weekdayOf } from './dates';
+import { addDays, mondayOf, todayAR, weekdayOf, rangeLabel } from './dates';
 
 describe('todayAR', () => {
   it('da el día argentino aunque en UTC ya sea el siguiente', () => {
@@ -38,5 +38,15 @@ describe('mondayOf', () => {
 
   it('un domingo pertenece a la semana que ya arrancó, no a la siguiente', () => {
     expect(mondayOf('2026-09-06')).toBe('2026-08-31');
+  });
+});
+
+describe('rangeLabel (ENG-294)', () => {
+  it('describe el rango elegido en pocas palabras', () => {
+    expect(rangeLabel('2026-12-16', '2026-12-18')).toBe('16 dic – 18 dic');
+    expect(rangeLabel('2026-12-16', '2026-12-16')).toBe('16 dic');
+    expect(rangeLabel('2026-12-16', '')).toBe('Desde el 16 dic');
+    expect(rangeLabel('', '2026-12-18')).toBe('Hasta el 18 dic');
+    expect(rangeLabel('', '')).toBeNull();
   });
 });

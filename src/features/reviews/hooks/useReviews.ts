@@ -1,4 +1,11 @@
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { EMPTY_RECEIVED_FILTERS, type ReceivedFilters } from '../lib/receivedFilters';
+import {
+  keepPreviousData,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { isClientError } from '../../../shared/api/apiError';
 import {
   createReview,
@@ -77,10 +84,13 @@ export function useDismissPendingReview() {
 const RECEIVED = ['reviews', 'received'] as const;
 
 /** Las reseñas que recibió el profesional, de a páginas (ENG-106). */
-export function useReceivedReviews() {
+export function useReceivedReviews(filtros: ReceivedFilters = EMPTY_RECEIVED_FILTERS) {
   return useInfiniteQuery({
-    queryKey: RECEIVED,
-    queryFn: ({ pageParam }) => getReceivedReviews(pageParam),
+    // Los filtros van en la clave: cada combinación es su propia lista desde
+    // la página 1. `RECEIVED` sigue siendo el prefijo que se invalida.
+    queryKey: [...RECEIVED, filtros],
+    queryFn: ({ pageParam }) => getReceivedReviews(pageParam, filtros),
+    placeholderData: keepPreviousData,
     initialPageParam: 1,
     getNextPageParam: (ultima) => (ultima.hasMore ? ultima.page + 1 : undefined),
     retry: retryServerErrorsOnly,

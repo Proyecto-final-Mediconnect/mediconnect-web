@@ -164,8 +164,36 @@ describe('Plataforma', () => {
     await screen.findByRole('group', { name: 'Usuarios' });
 
     expect(pedidos(spy)[0]).toContain('from=2026-09-01&to=2026-11-30');
+    await user.click(screen.getByRole('button', { name: 'Período: Últimos 3 meses' }));
     await user.click(screen.getByRole('button', { name: 'Últimos 12 meses' }));
     await waitFor(() => expect(pedidos(spy).at(-1)).toContain('from=2025-12-01&to=2026-11-30'));
+  });
+
+  it('elegir fechas pide ese rango y no deja aplicar uno de más de 366 días (ENG-294)', async () => {
+    const spy = renderPage();
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    await screen.findByRole('group', { name: 'Usuarios' });
+
+    await user.click(screen.getByRole('button', { name: /^Período:/ }));
+    await user.click(screen.getByRole('button', { name: 'Elegir fechas…' }));
+    expect(screen.getByRole('button', { name: 'Aplicar' })).toBeDisabled();
+
+    // Más de 366 días: el backend no lo acepta, así que no se puede aplicar.
+    for (let i = 0; i < 13; i++)
+      await user.click(screen.getByRole('button', { name: 'Mes anterior' }));
+    await user.click(screen.getByRole('button', { name: /\s1 de octubre de 2025$/ }));
+    for (let i = 0; i < 13; i++)
+      await user.click(screen.getByRole('button', { name: 'Mes siguiente' }));
+    await user.click(screen.getByRole('button', { name: /\s20 de noviembre de 2026$/ }));
+    expect(screen.getByRole('alert')).toHaveTextContent(/366/);
+    expect(screen.getByRole('button', { name: 'Aplicar' })).toBeDisabled();
+
+    // Un rango válido se pide al aplicar.
+    await user.click(screen.getByRole('button', { name: /\s10 de noviembre de 2026$/ }));
+    await user.click(screen.getByRole('button', { name: /\s20 de noviembre de 2026$/ }));
+    await user.click(screen.getByRole('button', { name: 'Aplicar' }));
+    await waitFor(() => expect(pedidos(spy).at(-1)).toContain('from=2026-11-10&to=2026-11-20'));
+    expect(screen.getByRole('button', { name: 'Período: 10 nov – 20 nov' })).toBeInTheDocument();
   });
 
   it('si falla, avisa y deja reintentar', async () => {

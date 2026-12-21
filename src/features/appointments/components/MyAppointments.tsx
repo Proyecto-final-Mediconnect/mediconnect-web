@@ -11,6 +11,7 @@ import {
   agendaSections,
   EMPTY_AGENDA_FILTERS,
   filterAgenda,
+  isFilteringAgenda,
   type AgendaFilters,
 } from '../lib/agenda';
 import { canCancel, counterpartOf, formatLongDate, isSettled } from '../lib/myAppointments';
@@ -67,12 +68,11 @@ export function MyAppointments() {
   const isPatient = user?.role === 'PACIENTE';
   const counterpart = (a: Appointment) => counterpartOf(a, userId);
   const visible = filterAgenda(appointments.data, filters, counterpart, now);
-  const sections = agendaSections(visible, now);
+  const sections = agendaSections(visible, now, filters.order);
   const upcoming = sections[0]?.kind === 'upcoming' ? sections[0] : null;
   const history = sections.filter((s) => s.kind === 'history');
   const [next, ...restUpcoming] = upcoming?.data ?? [];
-  const filtering =
-    filters.search.trim() !== '' || filters.period !== 'todos' || filters.status !== 'todos';
+  const filtering = isFilteringAgenda(filters);
 
   // En pantalla ancha, tocar un turno abre su detalle en un panel lateral sin
   // perder la lista; queda en la URL (`?turno=`) para recargar o compartir. En
@@ -99,7 +99,7 @@ export function MyAppointments() {
             {isPatient && (
               <Link
                 to="/buscar"
-                className="inline-flex items-center gap-1.5 rounded-full bg-brand-deep px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-night focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+                className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full bg-brand-deep px-4 text-sm font-bold text-white transition-colors hover:bg-night focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
               >
                 <span aria-hidden="true">+</span> Sacar un turno
               </Link>

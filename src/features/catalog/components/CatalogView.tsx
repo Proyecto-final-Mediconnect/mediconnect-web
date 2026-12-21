@@ -4,8 +4,15 @@ import { CatalogSearchBox } from './CatalogSearchBox';
 import { ProfessionalsList } from './ProfessionalsList';
 import { useProfessionalsCatalog } from '../hooks/useProfessionalsCatalog';
 import { validatePriceRange } from '../lib/priceRange';
-import { EMPTY_FILTERS, hasAnyFilter, type CatalogFilters } from '../types/catalog';
+import {
+  CATALOG_ORDER_LABELS,
+  EMPTY_FILTERS,
+  hasAnyFilter,
+  type CatalogFilters,
+  type CatalogOrder,
+} from '../types/catalog';
 import { useDebouncedValue } from '../../../shared/hooks/useDebouncedValue';
+import { FilterDropdown } from '../../../shared/ui/FilterDropdown';
 
 /**
  * El catálogo en sí: filtros, buscador y resultados, sin ninguna cabecera.
@@ -63,6 +70,20 @@ export function CatalogView({ basePath }: CatalogViewProps) {
             value={filters.search}
             onChange={(search) => setFilters({ ...filters, search })}
           />
+
+          <div className="flex justify-end">
+            <FilterDropdown
+              label="Orden"
+              variant="sort"
+              align="right"
+              value={filters.orden}
+              options={(Object.keys(CATALOG_ORDER_LABELS) as CatalogOrder[]).map((o) => ({
+                value: o,
+                label: CATALOG_ORDER_LABELS[o],
+              }))}
+              onChange={(orden) => setFilters({ ...filters, orden })}
+            />
+          </div>
 
           <ProfessionalsList
             basePath={basePath}
