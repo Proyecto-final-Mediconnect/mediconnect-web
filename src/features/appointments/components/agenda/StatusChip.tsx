@@ -8,7 +8,8 @@ const CHIPS: Record<string, { label: string; tone: 'ok' | 'warn' | 'neutral' | '
   RESERVADO_SIN_PAGAR: { label: 'Sin pagar', tone: 'warn' },
   COMPLETADO: { label: 'Completado', tone: 'neutral' },
   CANCELADO: { label: 'Cancelado', tone: 'neutral' },
-  LIBERADO: { label: 'Liberado', tone: 'neutral' },
+  // ENG-303: «Liberado» no le decía nada al paciente; es una reserva que venció sin pago.
+  LIBERADO: { label: 'Reserva vencida', tone: 'neutral' },
   NO_ASISTIO: { label: 'No asistió', tone: 'bad' },
   // ENG-204: el profesional canceló y el paciente tiene que elegir. Pide algo.
   A_REPROGRAMAR: { label: 'A reprogramar', tone: 'warn' },

@@ -126,6 +126,24 @@ describe('AppointmentDetail (ENG-178)', () => {
     const cotiza = (percent: number) => () =>
       jsonResponse({ percent, amount: 150 * percent, status: null });
 
+    it('test_should_say_loading_given_policy_not_loaded_yet', async () => {
+      // ENG-303: mientras llegaba el perfil decía «los define cada profesional»
+      // y a los segundos cambiaba a los plazos exactos.
+      const api = mockApi({ mine: () => jsonResponse([LATER]), quote: cotiza(100) });
+      const base = api.getMockImplementation()!;
+      api.mockImplementation((input, init) =>
+        String(input).includes(`/professionals/${LATER.professional.id}`)
+          ? new Promise<Response>(() => {})
+          : base(input, init),
+      );
+      renderDetail(LATER.id);
+
+      expect(await screen.findByText('Cargando la política…')).toBeInTheDocument();
+      expect(
+        screen.queryByText('El plazo y la devolución los define cada profesional.'),
+      ).not.toBeInTheDocument();
+    });
+
     it('confirmado y en plazo dice que devuelven el 100 %', async () => {
       mockApi({
         mine: () => jsonResponse([LATER]),

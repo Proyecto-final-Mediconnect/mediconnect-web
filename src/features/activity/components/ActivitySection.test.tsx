@@ -132,20 +132,16 @@ describe('Mi actividad', () => {
     expect(pedidos()).toEqual([
       expect.stringContaining('/professionals/me/stats?from=2026-09-01&to=2026-11-30'),
     ]);
-    expect(screen.getByRole('button', { name: 'Últimos 3 meses' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    expect(screen.getByRole('button', { name: 'Período: Últimos 3 meses' })).toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Últimos 12 meses' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Período:/ }));
+    await userEvent.click(screen.getByRole('option', { name: 'Últimos 12 meses' }));
     await waitFor(() => expect(pedidos().at(-1)).toContain('from=2025-12-01&to=2026-11-30'));
 
-    await userEvent.click(screen.getByRole('button', { name: 'Este mes' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Período:/ }));
+    await userEvent.click(screen.getByRole('option', { name: 'Este mes' }));
     await waitFor(() => expect(pedidos().at(-1)).toContain('from=2026-11-01&to=2026-11-30'));
-    expect(screen.getByRole('button', { name: 'Este mes' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    expect(screen.getByRole('button', { name: 'Período: Este mes' })).toBeInTheDocument();
   });
 
   it('sin turnos ni reseñas muestra el estado vacío y ningún 0 %', async () => {

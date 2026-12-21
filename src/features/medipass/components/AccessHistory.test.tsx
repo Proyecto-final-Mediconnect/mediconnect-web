@@ -111,6 +111,8 @@ describe('AccessHistory', () => {
 
     await screen.findByText('Martín Olivares');
     await user.click(screen.getByRole('button', { name: 'Ver todos los accesos' }));
+    // ENG-303: en la primera página «Más recientes» no se muestra.
+    expect(screen.getByRole('button', { name: '← Más recientes' })).toHaveClass('invisible');
     await user.click(screen.getByRole('button', { name: 'Anteriores →' }));
 
     expect(await screen.findByText('Guardia — Hospital Privado')).toBeVisible();
@@ -119,6 +121,7 @@ describe('AccessHistory', () => {
       expect.anything(),
     );
     expect(screen.getByRole('button', { name: 'Anteriores →' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Anteriores →' })).toHaveClass('invisible');
 
     await user.click(screen.getByRole('button', { name: '← Más recientes' }));
     expect(await screen.findByText('Martín Olivares')).toBeVisible();
@@ -148,5 +151,18 @@ describe('AccessHistory', () => {
 
     expect(screen.getByText('Consultante 6')).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Ver todos los accesos' })).toBeNull();
+  });
+
+  it('test_should_ask_backend_by_date_given_date_filter', async () => {
+    // ENG-294: el historial del MediPass también se filtra por fecha.
+    const fetchMock = renderHistory({ 1: { pagina: 1, hayMas: false, accesos: [] } });
+
+    await screen.findByText('Nadie abrió tu MediPass todavía.');
+    await userEvent.click(screen.getByRole('button', { name: /^Fecha:/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Últimos 7 días' }));
+
+    expect(await screen.findByText('Nadie abrió tu MediPass en esas fechas.')).toBeInTheDocument();
+    const url = new URL(String(fetchMock.mock.calls.at(-1)?.[0]));
+    expect(url.searchParams.get('from')).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 });

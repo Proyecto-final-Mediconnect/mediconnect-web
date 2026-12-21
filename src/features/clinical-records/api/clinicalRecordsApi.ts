@@ -1,3 +1,4 @@
+import { rangeQuery, type DateRange } from '../../../shared/lib/dates';
 import { apiFetch } from '../../../shared/api/apiFetch';
 import { toApiError } from '../../../shared/api/apiError';
 import type {
@@ -107,8 +108,14 @@ export async function recordClinicalRecordExport(
  * `GET /patients/me/clinical-record/accesses`: quién abrió mi historia clínica
  * (ENG-165), de a 10. Las lecturas propias no vienen.
  */
-export async function getMyClinicalRecordAccesses(pagina = 1): Promise<ClinicalRecordAccessPage> {
-  const response = await apiFetch(`/patients/me/clinical-record/accesses?pagina=${pagina}`);
+export async function getMyClinicalRecordAccesses(
+  pagina = 1,
+  rango?: DateRange,
+): Promise<ClinicalRecordAccessPage> {
+  // ENG-294: desde/hasta opcionales.
+  const response = await apiFetch(
+    `/patients/me/clinical-record/accesses?pagina=${pagina}${rangeQuery(rango)}`,
+  );
   if (!response.ok)
     throw await toApiError(response, 'No pudimos cargar quién vio tu historia clínica.');
   return (await response.json()) as ClinicalRecordAccessPage;

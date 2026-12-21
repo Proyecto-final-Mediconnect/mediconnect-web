@@ -17,6 +17,7 @@ import { PeriodPicker, type PeriodValue } from '../features/earnings/components/
 import { currentMonth, monthLabel, periodRange } from '../features/earnings/lib/earnings';
 import { formatMoney } from '../shared/lib/formatMoney';
 import { Button } from '../shared/ui/Button';
+import { matchesAll } from '../features/admin/lib/adminFilters';
 import { DashboardLayout } from './DashboardLayout';
 
 const ROTULO = 'text-[11px] font-semibold uppercase tracking-[0.12em]';
@@ -158,7 +159,13 @@ function Contenido({
 }) {
   const monto = (n: number) => formatMoney(n, datos.currency, 2);
   const { totals } = datos;
-  const filas = sortEarnings(datos.rows, orden);
+  // ENG-294: buscar un profesional en la tabla. Los totales de arriba siguen
+  // siendo los del período entero.
+  const [busqueda, setBusqueda] = useState('');
+  const filas = sortEarnings(
+    datos.rows.filter((r) => matchesAll(busqueda, [r.name])),
+    orden,
+  );
 
   return (
     <>
@@ -215,6 +222,18 @@ function Contenido({
           <h2 id="recaudacion-por-profesional" className="sr-only">
             Recaudación por profesional
           </h2>
+          <div className="border-b border-line-soft p-3">
+            <label className="block max-w-[360px]">
+              <span className="sr-only">Buscar profesional</span>
+              <input
+                type="search"
+                value={busqueda}
+                onChange={(e) => setBusqueda(e.target.value)}
+                placeholder="Buscar profesional"
+                className="h-10 w-full rounded-full border border-line-strong bg-white px-4 text-sm text-ink placeholder:text-muted-soft focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+              />
+            </label>
+          </div>
           <div className="overflow-x-auto">
             <table
               aria-labelledby="recaudacion-por-profesional"
@@ -251,6 +270,13 @@ function Contenido({
                 </tr>
               </thead>
               <tbody className="divide-y divide-line-soft tabular-nums">
+                {filas.length === 0 && (
+                  <tr>
+                    <td colSpan={COLUMNAS.length} className="px-5 py-6 text-center text-muted">
+                      Ningún profesional coincide con «{busqueda.trim()}».
+                    </td>
+                  </tr>
+                )}
                 {filas.map((f) => (
                   <tr key={f.professionalId}>
                     <td className="px-5 py-3">

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { AuthLayout } from '../features/auth/components/AuthLayout';
 import { ResetPasswordForm } from '../features/auth/components/ResetPasswordForm';
+import { usePageTitle } from '../shared/hooks/usePageTitle';
 
 /**
  * Destino del enlace del mail de recuperación (ENG-142):
@@ -15,6 +16,8 @@ import { ResetPasswordForm } from '../features/auth/components/ResetPasswordForm
  * manda `Referer`: ningún recurso externo se entera de la URL.
  */
 export function ResetPasswordPage() {
+  // ENG-303: la pestaña dice dónde está, no solo «MediConnect».
+  usePageTitle('Nueva contraseña');
   const [params] = useSearchParams();
   // Se congela al montar: después de limpiar la URL, `params` ya no lo tiene.
   const [tokenHash] = useState(() =>

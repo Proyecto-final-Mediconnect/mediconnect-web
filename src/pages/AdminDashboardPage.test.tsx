@@ -16,10 +16,12 @@ function json(body: unknown, status = 200): Response {
   });
 }
 
-function renderPage(adminMe: () => Response) {
+function renderPage(adminMe: () => Response, reembolsos: unknown[] = [], deudas: unknown[] = []) {
   vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
     const url = String(input);
     if (url.includes('/admin/me')) return Promise.resolve(adminMe());
+    if (url.includes('/admin/manual-refunds')) return Promise.resolve(json(reembolsos));
+    if (url.includes('/admin/debts')) return Promise.resolve(json(deudas));
     if (url.includes('/admin/professionals/licenses')) {
       return Promise.resolve(json([{ id: 'p1' }, { id: 'p2' }]));
     }
@@ -62,6 +64,42 @@ describe('Panel del administrador', () => {
     expect(
       await screen.findByText('2 profesionales esperan la validación de su matrícula.'),
     ).toBeInTheDocument();
+  });
+
+  it('lleva a las seis secciones del menú (ENG-297)', async () => {
+    renderPage(() => json(ADMIN));
+
+    for (const [nombre, ruta] of [
+      [/^Matrículas.+/, '/admin/matriculas'],
+      [/^Profesionales.+/, '/admin/profesionales'],
+      [/^Plataforma.+/, '/admin/plataforma'],
+      [/^Recaudación.+/, '/admin/recaudacion'],
+      [/^Comisiones.+/, '/admin/comisiones'],
+      [/^Deudas.+/, '/admin/deudas'],
+    ] as const) {
+      // El menú lateral tiene los mismos nombres solos: la tarjeta suma la descripción.
+      expect(await screen.findByRole('link', { name: nombre })).toHaveAttribute('href', ruta);
+    }
+    expect(
+      await screen.findByText('Ningún profesional debe plata a la plataforma.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/para devolver a mano/)).not.toBeInTheDocument();
+  });
+
+  it('avisa de los reembolsos para devolver a mano (ENG-297)', async () => {
+    renderPage(
+      () => json(ADMIN),
+      [
+        { id: 'r1', returnedAt: null },
+        { id: 'r2', returnedAt: null },
+      ],
+      [{ id: 'd1', status: 'ABIERTA' }],
+    );
+
+    const aviso = await screen.findByRole('alert');
+    expect(aviso).toHaveTextContent('Hay 2 reembolsos para devolver a mano');
+    expect(aviso).toHaveAttribute('href', '/admin/deudas#reembolsos-a-mano');
+    expect(await screen.findByText('1 deuda abierta de un profesional.')).toBeInTheDocument();
   });
 
   it('si el backend no lo deja entrar, lo dice y deja reintentar', async () => {

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   ACTIVITY_PERIODS,
   activityRange,
+  customRangeError,
   barHeights,
   DEFAULT_ACTIVITY_PERIOD,
   formatRating,
@@ -16,6 +17,8 @@ import { IntegrityCard } from '../features/admin/components/IntegrityCard';
 import { usePlatformStats } from '../features/admin/hooks/useAdmin';
 import { formatPrice } from '../features/appointments/lib/weeks';
 import { useNow } from '../shared/hooks/useNow';
+import { todayAR } from '../shared/lib/dates';
+import { DateRangeDropdown } from '../shared/ui/FilterDropdown';
 import { DashboardLayout } from './DashboardLayout';
 
 const ROTULO = 'text-[11px] font-semibold uppercase tracking-[0.12em] text-muted';
@@ -33,31 +36,34 @@ const TARJETA = 'rounded-[14px] border border-line bg-white p-5';
  */
 export function AdminPlatformPage() {
   const now = useNow(60 * 60_000);
-  const [periodo, setPeriodo] = useState<ActivityPeriod>(DEFAULT_ACTIVITY_PERIOD);
-  const stats = usePlatformStats(activityRange(periodo, now));
+  const [periodo, setPeriodo] = useState<ActivityPeriod | 'RANGO'>(DEFAULT_ACTIVITY_PERIOD);
+  // "Elegir fechas" (ENG-294): el calendario compartido. El tope de 366 días
+  // del backend se controla antes de aplicar.
+  const [rango, setRango] = useState({ desde: '', hasta: '' });
+  const stats = usePlatformStats(
+    periodo === 'RANGO' ? { from: rango.desde, to: rango.hasta } : activityRange(periodo, now),
+  );
 
   return (
     <DashboardLayout barTitle="Plataforma">
       <div className="grid gap-6">
-        <div role="group" aria-label="Período" className="flex flex-wrap gap-2">
-          {ACTIVITY_PERIODS.map((p) => {
-            const activo = p.value === periodo;
-            return (
-              <button
-                key={p.value}
-                type="button"
-                aria-pressed={activo}
-                onClick={() => setPeriodo(p.value)}
-                className={`rounded-full border px-3.5 py-1.5 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-brand ${
-                  activo
-                    ? 'border-brand-deep bg-brand-deep text-white'
-                    : 'border-line-strong bg-white text-brand-deep hover:border-brand'
-                }`}
-              >
-                {p.label}
-              </button>
-            );
-          })}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <DateRangeDropdown
+            label="Período"
+            value={periodo}
+            presets={ACTIVITY_PERIODS}
+            customValue="RANGO"
+            from={rango.desde}
+            to={rango.hasta}
+            max={todayAR(now)}
+            defaultValue={DEFAULT_ACTIVITY_PERIOD}
+            validate={customRangeError}
+            onPreset={setPeriodo}
+            onRange={(desde, hasta) => {
+              setRango({ desde, hasta });
+              setPeriodo('RANGO');
+            }}
+          />
         </div>
 
         {stats.isPending ? (

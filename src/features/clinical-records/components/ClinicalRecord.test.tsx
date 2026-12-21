@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ClinicalRecord } from './ClinicalRecord';
@@ -361,7 +361,8 @@ describe('ClinicalRecord', () => {
       renderRecord();
       await screen.findByText('La consulta');
 
-      await userEvent.selectOptions(screen.getByLabelText(/profesional/i), 'Martín Olivares');
+      await userEvent.click(screen.getByRole('button', { name: /^Profesional:/ }));
+      await userEvent.click(screen.getByRole('option', { name: 'Martín Olivares' }));
 
       expect(screen.queryByText('La consulta')).not.toBeInTheDocument();
       expect(screen.getByText('La prescripción')).toBeInTheDocument();
@@ -371,9 +372,10 @@ describe('ClinicalRecord', () => {
       renderRecord();
       await screen.findByText('La consulta');
 
-      // `fireEvent` y no `userEvent`: el input de fecha es controlado y `type`
-      // dispara un cambio por carácter, con fechas intermedias inválidas.
-      fireEvent.change(screen.getByLabelText(/desde/i), { target: { value: '2030-01-01' } });
+      // Los registros son de agosto y septiembre de 2026: en el último mes no
+      // hay ninguno.
+      await userEvent.click(screen.getByRole('button', { name: /^Fecha:/ }));
+      await userEvent.click(screen.getByRole('button', { name: 'Último mes' }));
 
       expect(screen.getByText(/ninguna entrada coincide con esos filtros/i)).toBeInTheDocument();
 

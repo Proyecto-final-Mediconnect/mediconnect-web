@@ -170,10 +170,10 @@ describe('BookAppointment', () => {
     mockApi();
     renderBooking();
 
-    expect(await screen.findByRole('button', { name: /^lunes 17 de agosto/i })).toHaveAttribute(
-      'aria-current',
-      'date',
-    );
+    const hoy = await screen.findByRole('button', { name: /^lunes 17 de agosto/i });
+    expect(hoy).toHaveAttribute('aria-current', 'date');
+    // ENG-303: antes era solo un punto al lado del día; ahora lo dice.
+    expect(hoy).toHaveTextContent(/^Hoy/);
   });
 
   it('muestra los horarios no disponibles en vez de esconderlos', async () => {

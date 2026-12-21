@@ -163,6 +163,11 @@ describe('statusLabel', () => {
     expect(statusLabel('RESERVADO_SIN_PAGAR')).toBe('Sin pagar');
   });
 
+  it('test_should_say_reserva_vencida_given_liberado', () => {
+    // ENG-303: «Liberado» no le decía nada al paciente.
+    expect(statusLabel('LIBERADO')).toBe('Reserva vencida');
+  });
+
   it('un estado desconocido se muestra crudo en vez de romper la fila', () => {
     expect(statusLabel('ESTADO_NUEVO')).toBe('ESTADO_NUEVO');
   });

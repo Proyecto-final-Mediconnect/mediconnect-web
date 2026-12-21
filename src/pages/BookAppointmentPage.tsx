@@ -25,7 +25,9 @@ export function BookAppointmentPage() {
       barTitle={rescheduleId ? 'Reprogramar turno' : 'Elegí día y horario'}
       subtitle={
         rescheduleId
-          ? 'Elegí el nuevo horario. Es el mismo turno: no se vuelve a cobrar.'
+          ? // ENG-303: «no se vuelve a cobrar» no aplica a un turno sin pagar; si
+            // ya está pago o no, lo aclara el resumen de la derecha.
+            'Elegí el nuevo horario. Es el mismo turno, con el mismo precio.'
           : undefined
       }
     >

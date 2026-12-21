@@ -17,14 +17,12 @@ import type {
 } from '../features/my-patients/types';
 import { useDebouncedValue } from '../shared/hooks/useDebouncedValue';
 import { Button } from '../shared/ui/Button';
+import { FilterDropdown } from '../shared/ui/FilterDropdown';
 import { DashboardLayout } from './DashboardLayout';
 import { AR_TIME_ZONE } from '../shared/lib/dates';
 
 const BUSCADOR =
   'w-full rounded-full border border-line-strong bg-white py-2 pl-10 pr-4 text-sm text-ink placeholder:text-muted-soft focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand';
-
-const SELECT =
-  'rounded-full border border-line-strong bg-white px-3.5 py-2 text-sm font-semibold text-brand-deep focus:border-brand focus:outline-none focus-visible:ring-2 focus-visible:ring-brand';
 
 /** Hoy en Argentina, `YYYY-MM-DD`, para el nombre del archivo. */
 function hoyAR(): string {
@@ -125,46 +123,24 @@ export function ProfessionalPatientsPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2 border-t border-line-soft pt-3">
-            <label>
-              <span className="sr-only">Próximo turno</span>
-              <select
-                value={filtros.proximo ?? ''}
-                onChange={(e) =>
-                  setFiltros((f) => ({
-                    ...f,
-                    proximo: (e.target.value || undefined) as Filtros['proximo'],
-                  }))
-                }
-                className={SELECT}
-              >
-                <option value="">Con y sin próximo turno</option>
-                {NEXT_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              <span className="sr-only">Última consulta</span>
-              <select
-                value={filtros.ultima ?? ''}
-                onChange={(e) =>
-                  setFiltros((f) => ({
-                    ...f,
-                    ultima: (e.target.value || undefined) as Filtros['ultima'],
-                  }))
-                }
-                className={SELECT}
-              >
-                <option value="">Cualquier última consulta</option>
-                {LAST_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <FilterDropdown
+              label="Próximo turno"
+              value={filtros.proximo ?? ''}
+              defaultValue=""
+              options={[{ value: '', label: 'Con y sin próximo turno' }, ...NEXT_OPTIONS]}
+              onChange={(v) =>
+                setFiltros((f) => ({ ...f, proximo: (v || undefined) as Filtros['proximo'] }))
+              }
+            />
+            <FilterDropdown
+              label="Última consulta"
+              value={filtros.ultima ?? ''}
+              defaultValue=""
+              options={[{ value: '', label: 'Cualquier última consulta' }, ...LAST_OPTIONS]}
+              onChange={(v) =>
+                setFiltros((f) => ({ ...f, ultima: (v || undefined) as Filtros['ultima'] }))
+              }
+            />
             {hayFiltros && (
               <button
                 type="button"
