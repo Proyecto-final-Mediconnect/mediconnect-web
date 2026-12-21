@@ -187,6 +187,19 @@ describe('Reembolsos para devolver a mano', () => {
     expect(screen.queryByText(/para devolver a mano/)).toBeNull();
   });
 
+  it('test_should_explain_reason_given_refund_without_reason', async () => {
+    // ENG-303: sin motivo guardado la celda «Motivo» quedaba vacía.
+    renderPage(
+      () => json([VIGENTE]),
+      undefined,
+      () => json([{ ...REEMBOLSO, reason: null }]),
+    );
+
+    expect(
+      await screen.findByText('No se llegó a pedir a MercadoPago: devolverlo a mano.'),
+    ).toBeVisible();
+  });
+
   it('test_should_list_manual_refunds_given_rejected_refunds', async () => {
     renderPage(
       () => json([VIGENTE]),

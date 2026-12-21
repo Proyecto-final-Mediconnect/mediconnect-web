@@ -213,7 +213,13 @@ function Reembolsos({
                     {monto(r.amount)}
                   </td>
                   <td className="max-w-[280px] px-5 py-3 text-xs text-muted">
-                    {r.reason ?? '—'}
+                    {/* ENG-303: sin motivo guardado la celda quedaba vacía. Con id de
+                        MercadoPago es que lo rechazó sin decir por qué; sin id,
+                        nunca se le llegó a pedir. */}
+                    {r.reason ??
+                      (r.mercadopagoRefundId
+                        ? 'MercadoPago lo rechazó sin informar el motivo.'
+                        : 'No se llegó a pedir a MercadoPago: devolverlo a mano.')}
                     {r.mercadopagoRefundId && (
                       <p className="mt-1 font-semibold text-tag-warm-ink">
                         Verificá en MercadoPago el reembolso {r.mercadopagoRefundId} antes de
