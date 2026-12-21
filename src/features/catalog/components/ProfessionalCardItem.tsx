@@ -77,7 +77,11 @@ export function ProfessionalCardItem({
           </div>
 
           <p className="mt-1.5 text-sm font-medium text-muted">
-            {professional.primarySpecialty?.name ?? 'Especialidad a confirmar'}
+            {/* ENG-301: las demás especialidades van al lado de la principal;
+                como píldora gris después de la calificación quedaban lejos. */}
+            {primary
+              ? [primary, ...otherSpecialties].map((s) => s.name).join(' · ')
+              : 'Especialidad a confirmar'}
           </p>
 
           {/* Sin bio ni números, la fila de datos pasa a ser de píldoras: dos
@@ -99,14 +103,6 @@ export function ProfessionalCardItem({
                 Sin reseñas todavía
               </li>
             )}
-            {otherSpecialties.map((specialty) => (
-              <li
-                key={specialty.id}
-                className="max-w-full break-words rounded-full border border-line bg-surface px-2.5 py-1 text-xs font-medium text-muted"
-              >
-                {specialty.name}
-              </li>
-            ))}
           </ul>
         </div>
 
@@ -122,6 +118,7 @@ export function ProfessionalCardItem({
             professionalId={professional.id}
             label="Reservar turno"
             layout="mt-2.5"
+            sinAviso
             botonClassName="rounded-[9px] bg-brand-deep py-3 text-center text-sm font-bold text-white transition-colors hover:bg-night focus:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
           />
           <Link

@@ -6,6 +6,7 @@ import { useProfessionalsCatalog } from '../hooks/useProfessionalsCatalog';
 import { validatePriceRange } from '../lib/priceRange';
 import { EMPTY_FILTERS, hasAnyFilter, type CatalogFilters } from '../types/catalog';
 import { useDebouncedValue } from '../../../shared/hooks/useDebouncedValue';
+import { AvisoSoloPacientes } from './ReservarTurnoCta';
 
 /**
  * El catálogo en sí: filtros, buscador y resultados, sin ninguna cabecera.
@@ -51,6 +52,7 @@ export function CatalogView({ basePath }: CatalogViewProps) {
       {/* El título vive en cada marco, no acá: la pública lo pone en su hero y
           la de adentro de la app ya lo tiene en la barra superior. Repetirlo
           dejaría dos "Buscar profesionales" en la misma pantalla. */}
+      <AvisoSoloPacientes />
       <div className="grid items-start gap-6 lg:grid-cols-[262px_minmax(0,1fr)]">
         <CatalogFiltersPanel
           filters={filters}

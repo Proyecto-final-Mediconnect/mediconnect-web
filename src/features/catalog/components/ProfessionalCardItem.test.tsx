@@ -117,7 +117,7 @@ describe('ProfessionalCardItem', () => {
       expect(container.textContent).not.toMatch(/undefined|null|NaN/);
     });
 
-    it('las especialidades secundarias van como píldoras, sin repetir la principal', () => {
+    it('las especialidades secundarias van junto a la principal, sin repetirla', () => {
       renderCard({
         specialties: [
           { id: 'spec-1', name: 'Cardiología' },
@@ -125,8 +125,8 @@ describe('ProfessionalCardItem', () => {
         ],
       });
 
-      expect(screen.getAllByText('Cardiología')).toHaveLength(1);
-      expect(screen.getByText('Clínica Médica')).toBeVisible();
+      // ENG-301: en el mismo renglón que la principal.
+      expect(screen.getByText('Cardiología · Clínica Médica')).toBeVisible();
     });
 
     it('no repite una especialidad que llega duplicada', () => {
@@ -139,8 +139,7 @@ describe('ProfessionalCardItem', () => {
         ],
       });
 
-      expect(screen.getAllByText(/cardiolog/i)).toHaveLength(1);
-      expect(screen.getAllByText('Clínica Médica')).toHaveLength(1);
+      expect(screen.getByText('Cardiología · Clínica Médica')).toBeVisible();
     });
   });
 });
