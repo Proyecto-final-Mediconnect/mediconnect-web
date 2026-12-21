@@ -58,6 +58,7 @@ const ICONS: Record<string, (p: IconProps) => React.JSX.Element> = {
   TURNO_CANCELADO: IconCancelado,
   TURNO_CANCELADO_PROFESIONAL: IconCancelado,
   CANCELACION_CONFIRMADA: IconCancelado,
+  RESERVA_VENCIDA: IconCancelado,
   REEMBOLSO_TOTAL: IconPago,
   REEMBOLSO_ACTUALIZADO: IconPago,
   TURNO_REEMBOLSADO: IconPago,

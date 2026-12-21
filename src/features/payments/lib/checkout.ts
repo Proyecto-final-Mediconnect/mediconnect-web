@@ -90,7 +90,7 @@ export function payabilityOf(appointment: Appointment, now: Date = new Date()): 
         appointment.status === 'CANCELADO'
           ? 'Este turno está cancelado.'
           : appointment.status === 'LIBERADO'
-            ? 'Este turno se liberó por falta de pago y el horario volvió a quedar disponible.'
+            ? 'No se pagó a tiempo, así que el horario se liberó y no se te cobró nada.'
             : 'Este turno ya no admite un pago.',
     };
   }
